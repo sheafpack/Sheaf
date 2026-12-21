@@ -1,0 +1,31 @@
+[package]
+name = "sheaf-pack"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["encode"]
+# Packing uses the C zstd library (best compression; publishers and build
+# machines only). Unpacking always uses pure-Rust ruzstd, so apps can build
+# with default-features = false and stay free of C code here (PLAN.md D4).
+encode = ["dep:zstd"]
+
+[dependencies]
+base64 = "0.23.1"
+ed25519-dalek = { version = "3.0.0", features = ["zeroize"] }
+getrandom = "0.4.3"
+rusqlite = { version = "0.40", features = ["bundled"] }
+ruzstd = "0.9.1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.2"
+sheaf-core = { path = "../sheaf-core" }
+thiserror = "2"
+zstd = { version = "0.13", optional = true }
+
+[dev-dependencies]
+serde_json = "1.0.154"
+sha2 = "0.11.2"
+sheaf-refs = { path = "../sheaf-refs" }
+

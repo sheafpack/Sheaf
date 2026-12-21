@@ -1,0 +1,1016 @@
+//! `sheaf`: command-line tool for Sheaf resources.
+
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use anyhow::{Context, Result, bail};
+use clap::{Parser, Subcommand};
+use sheaf_core::Resource;
+use sheaf_refs::parse_verse;
+
+#[derive(Parser)]
+#[command(name = "sheaf", version, about = "Create, inspect and query Sheaf (.sheaf) resources")]
+struct Cli {
+    #[command(subcommand)]
+    cmd: Cmd,
+}
+
+#[derive(Subcommand)]
+enum Cmd {
+    /// Download a file (e.g. a repository catalogue or pack) over HTTPS, optionally through Tor
+    Fetch {
+        url: String,
+        #[arg(short, long)]
+        output: PathBuf,
+        /// Go through a running Tor (Orbot, the tor service or Tor Browser), found on 127.0.0.1:9050 or 9150
+        #[arg(long, conflicts_with = "proxy")]
+        tor: bool,
+        /// Go through this SOCKS5 proxy, e.g. 127.0.0.1:9050
+        #[arg(long)]
+        proxy: Option<std::net::SocketAddr>,
+        /// Refuse downloads larger than this many MB
+        #[arg(long, default_value_t = 600)]
+        max_mb: u64,
+        /// Expected SHA-256 (hex); the download is refused if it differs
+        #[arg(long)]
+        sha256: Option<String>,
+    },
+    /// Import a source into a new .sheaf file
+    Import {
+        #[command(subcommand)]
+        source: ImportSource,
+    },
+    /// Show metadata, layers and counts
+    Info { file: PathBuf },
+    /// Print a verse (e.g. "Gen 1:1" or Gen.1.1)
+    Verse {
+        file: PathBuf,
+        reference: String,
+        /// Scheme the reference is numbered in (default: the resource's own)
+        #[arg(long)]
+        scheme: Option<String>,
+        /// Show one line per word with its annotations
+        #[arg(long)]
+        words: bool,
+    },
+    /// Find tokens by an annotation value (e.g. --layer strongs H430)
+    Find {
+        file: PathBuf,
+        value: String,
+        #[arg(long, default_value = "strongs")]
+        layer: String,
+        /// How many hits to list (counts are always complete)
+        #[arg(long, default_value_t = 10)]
+        limit: usize,
+    },
+    /// Map a reference between versification schemes
+    Map {
+        file: PathBuf,
+        reference: String,
+        #[arg(long)]
+        from: String,
+        #[arg(long)]
+        to: String,
+    },
+    /// Check a file against the Sheaf schema rules
+    Validate { file: PathBuf },
+    /// Build optional indexes in an installed file (search layers and/or full-text)
+    Index {
+        file: PathBuf,
+        /// Index every layer the resource marks as searchable
+        #[arg(long)]
+        search_layers: bool,
+        /// Also index these layers
+        #[arg(long, value_delimiter = ',')]
+        layers: Vec<String>,
+        /// Build the verse-level full-text index
+        #[arg(long)]
+        fts: bool,
+        /// Remove all optional indexes instead (e.g. before packing)
+        #[arg(long, conflicts_with_all = ["search_layers", "layers", "fts"])]
+        drop: bool,
+    },
+    /// Pack a .sheaf file into a compact .sheafpack for distribution
+    Pack {
+        file: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+        /// Secret key file(s) to sign with (repeatable)
+        #[arg(long = "key")]
+        keys: Vec<PathBuf>,
+        /// Increasing number per resource; installs refuse to go back to a lower one
+        #[arg(long)]
+        sequence: u64,
+        /// zstd level (1-22)
+        #[arg(long, default_value_t = 19)]
+        level: i32,
+        /// Certificate(s) for the signing key(s), from `sheaf cert` (repeatable)
+        #[arg(long = "cert")]
+        certs: Vec<PathBuf>,
+    },
+    /// Generate a signing key: writes <prefix>.key (secret) and <prefix>.pub
+    Keygen {
+        /// Name shown to users, e.g. "Barley reference builds"
+        #[arg(long)]
+        name: String,
+        #[arg(short, long)]
+        output: PathBuf,
+        /// A root key: kept offline, it only certifies other keys and signs
+        /// trust updates (its .pub is a sheaf-root line)
+        #[arg(long)]
+        root: bool,
+    },
+    /// Show the fingerprint of the key in a .pub file, for people to compare
+    Fingerprint { public: PathBuf },
+    /// Certify a key with a root key, for the given roles
+    Cert {
+        /// The root's secret key file
+        #[arg(long)]
+        root: PathBuf,
+        /// The .pub file of the key to certify
+        #[arg(long)]
+        subject: PathBuf,
+        /// publisher and/or repository (repeatable)
+        #[arg(long = "role", required = true)]
+        roles: Vec<String>,
+        #[arg(short, long)]
+        output: PathBuf,
+    },
+    /// Signed trust updates: carry revocations, new roots and keys to devices
+    #[command(subcommand, name = "trust-update")]
+    TrustUpdate(TrustUpdateCmd),
+    /// Add a signature (e.g. an endorsement) to an existing pack
+    Sign {
+        pack: PathBuf,
+        #[arg(long)]
+        key: PathBuf,
+        /// Write to this file instead of replacing the pack
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
+    /// Check a pack's signatures and integrity against a trust store
+    Verify {
+        pack: PathBuf,
+        /// Trust store: lines `sheaf-key ed25519 <base64> <name>` / `revoked ed25519 <base64> <reason>`
+        #[arg(long)]
+        trust: PathBuf,
+    },
+    /// Verify and install a pack as a .sheaf file
+    Install {
+        pack: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+        #[arg(long)]
+        trust: Option<PathBuf>,
+        /// Install even without a trusted signature (development only)
+        #[arg(long)]
+        allow_unsigned: bool,
+        /// Replace an installed copy (only with a higher sequence)
+        #[arg(long)]
+        replace: bool,
+    },
+    /// Signed repositories: a folder servable as a static site, mirror or USB copy
+    Repo {
+        #[command(subcommand)]
+        cmd: RepoCmd,
+    },
+    /// Find verses containing all the given words
+    Search {
+        file: PathBuf,
+        #[arg(required = true)]
+        words: Vec<String>,
+        #[arg(long, default_value_t = 10)]
+        limit: usize,
+    },
+}
+
+#[derive(Subcommand)]
+enum TrustUpdateCmd {
+    /// Write a trust update signed by root key(s)
+    Build {
+        /// Root secret key file(s)
+        #[arg(long = "root", required = true)]
+        roots: Vec<PathBuf>,
+        /// Increasing number per update from these roots
+        #[arg(long)]
+        sequence: u64,
+        /// Why, for people
+        #[arg(long)]
+        note: String,
+        /// Trust lines to add (sheaf-key, sheaf-root, revoked); repeatable
+        #[arg(long = "line")]
+        lines: Vec<String>,
+        /// Also take trust lines from these files (e.g. a .pub file)
+        #[arg(long = "lines-from")]
+        lines_from: Vec<PathBuf>,
+        #[arg(short, long)]
+        output: PathBuf,
+    },
+    /// Verify a trust update against a trust store and show it
+    Show {
+        file: PathBuf,
+        #[arg(long)]
+        trust: PathBuf,
+    },
+    /// Verify a trust update and add its lines to a trust store file
+    Apply {
+        file: PathBuf,
+        #[arg(long)]
+        trust: PathBuf,
+    },
+}
+
+#[derive(Subcommand)]
+enum RepoCmd {
+    /// Build a repository folder from packs and sign its index
+    Build {
+        #[arg(required = true)]
+        packs: Vec<PathBuf>,
+        #[arg(short, long)]
+        output: PathBuf,
+        #[arg(long)]
+        name: String,
+        /// Repository signing key(s)
+        #[arg(long = "key", required = true)]
+        keys: Vec<PathBuf>,
+        /// Increasing number per published index
+        #[arg(long)]
+        sequence: u64,
+        /// Certificate(s) for the repository key(s), from `sheaf cert` (repeatable)
+        #[arg(long = "cert")]
+        certs: Vec<PathBuf>,
+    },
+    /// Publish the next version of a repository: replace, add or remove
+    /// packs and re-sign. Writes a complete new repository folder; files no
+    /// longer listed are left out.
+    Update {
+        /// The current repository (signed by --key)
+        current: PathBuf,
+        /// A new, empty folder for the next version
+        #[arg(short, long)]
+        output: PathBuf,
+        /// New packs; each replaces the listed pack of the same resource (repeatable)
+        #[arg(long = "add")]
+        add: Vec<PathBuf>,
+        /// Resource ids to drop (repeatable)
+        #[arg(long = "remove")]
+        remove: Vec<String>,
+        /// Rename the repository
+        #[arg(long)]
+        name: Option<String>,
+        /// Publish this signed trust update (else the current one is kept)
+        #[arg(long)]
+        trust_update: Option<PathBuf>,
+        /// Repository signing key(s)
+        #[arg(long = "key", required = true)]
+        keys: Vec<PathBuf>,
+        /// Higher than the current index's sequence
+        #[arg(long)]
+        sequence: u64,
+        /// Certificate(s) for the repository key(s) (repeatable)
+        #[arg(long = "cert")]
+        certs: Vec<PathBuf>,
+    },
+    /// List a repository's resources (verifies the index signature)
+    List {
+        repo: PathBuf,
+        #[arg(long)]
+        trust: PathBuf,
+    },
+    /// Verify the index and every pack in a repository
+    Verify {
+        repo: PathBuf,
+        #[arg(long)]
+        trust: PathBuf,
+        /// Refuse an index older than this sequence (last one seen)
+        #[arg(long, default_value_t = 0)]
+        min_sequence: u64,
+    },
+    /// Verify and install a resource from a repository
+    Install {
+        repo: PathBuf,
+        resource_id: String,
+        #[arg(short, long)]
+        output: PathBuf,
+        #[arg(long)]
+        trust: PathBuf,
+        #[arg(long)]
+        replace: bool,
+        #[arg(long, default_value_t = 0)]
+        min_sequence: u64,
+    },
+}
+
+#[derive(Subcommand)]
+#[allow(clippy::large_enum_variant)] // parsed once per run
+enum ImportSource {
+    /// Open Scriptures Hebrew Bible: path to the `wlc/` directory of a morphhb checkout
+    Oshb {
+        wlc_dir: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+        /// Source revision (git commit) to record as provenance
+        #[arg(long, default_value = "unknown")]
+        revision: String,
+    },
+    /// STEPBible TAGNT (Greek NT): the TAGNT .txt files in canonical order
+    Tagnt {
+        #[arg(required = true)]
+        files: Vec<PathBuf>,
+        #[arg(short, long)]
+        output: PathBuf,
+        /// STEPBible-Data commit to record as provenance
+        #[arg(long, default_value = "unknown")]
+        revision: String,
+        /// Edition whose words form the main text (NA28 NA27 Tyn SBL WH Treg TR Byz)
+        #[arg(long, default_value = "NA28")]
+        edition: String,
+    },
+    /// Berean Standard Bible from bsb_tables.tsv, aligned to Sheaf Hebrew/Greek
+    /// resources; with --msb-nt, the Majority Standard Bible
+    Bsb {
+        tables: PathBuf,
+        /// msb_nt_tables.tsv: write the MSB, with the Old Testament of the BSB tables (the same text)
+        #[arg(long)]
+        msb_nt: Option<PathBuf>,
+        #[arg(short, long)]
+        output: PathBuf,
+        /// Sheaf WLC resource to align Hebrew/Aramaic words to
+        #[arg(long)]
+        wlc: Option<PathBuf>,
+        /// Sheaf Greek NT resource to align Greek words to
+        #[arg(long)]
+        gnt: Option<PathBuf>,
+        /// Tables revision (e.g. download date or checksum) to record as provenance
+        #[arg(long, default_value = "unknown")]
+        revision: String,
+    },
+    /// A book from an EPUB file (SPEC §14); `sheaf-epub` is the same converter on its own
+    Epub {
+        epub: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+        /// SPDX licence; never assumed (LicenseRef-public-domain for public-domain texts)
+        #[arg(long)]
+        license: String,
+        /// license.permitted_uses (comma list)
+        #[arg(long, default_value = "display")]
+        permitted_uses: String,
+        #[arg(long)]
+        license_notes: Option<String>,
+        #[arg(long)]
+        attribution: Option<String>,
+        /// Resource id (default: from the EPUB's identifier)
+        #[arg(long)]
+        id: Option<String>,
+        #[arg(long)]
+        title: Option<String>,
+        /// Short label for tabs
+        #[arg(long)]
+        abbrev: Option<String>,
+        /// Where the book came from (default: the EPUB's identifier)
+        #[arg(long)]
+        source: Option<String>,
+        /// resource.version (default: the EPUB's modification date)
+        #[arg(long)]
+        revision: Option<String>,
+        /// Year of the printed edition
+        #[arg(long)]
+        published: Option<String>,
+        /// Leave out the element with this id (repeatable)
+        #[arg(long = "skip", value_name = "ID")]
+        skip: Vec<String>,
+        /// Don't link Bible references found in the text
+        #[arg(long)]
+        no_scripture: bool,
+    },
+    /// A commentary in CCEL's ThML (volumes laid out like Matthew Henry's)
+    Thml {
+        /// The volumes, in order
+        #[arg(required = true)]
+        files: Vec<PathBuf>,
+        #[arg(short, long)]
+        output: PathBuf,
+        /// Resource id, e.g. org.ccel.henry.mhc
+        #[arg(long)]
+        id: String,
+        #[arg(long)]
+        title: String,
+        /// Short label, e.g. MHC
+        #[arg(long)]
+        abbrev: String,
+        /// Where the text came from (URL)
+        #[arg(long)]
+        source: String,
+        #[arg(long)]
+        revision: String,
+        /// SPDX licence; never assumed
+        #[arg(long)]
+        license: String,
+        #[arg(long)]
+        license_notes: String,
+        #[arg(long)]
+        attribution: Option<String>,
+        /// license.permitted_uses (comma list)
+        #[arg(long, default_value = "display")]
+        permitted_uses: String,
+        /// Corrected sections, tab-separated: `<Book.Chapter.> <id in the file>`, then the right passage
+        #[arg(long)]
+        corrections: Option<PathBuf>,
+    },
+    /// A USFM Bible: a folder of book files (e.g. an eBible.org USFM zip, unpacked)
+    Usfm {
+        /// Folder of .usfm/.sfm files
+        dir: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+        /// eBible.org translation id (e.g. eng-web): title, licence and dates come from --catalog
+        #[arg(long, requires = "catalog")]
+        ebible: Option<String>,
+        /// eBible.org's translations.csv
+        #[arg(long)]
+        catalog: Option<PathBuf>,
+        /// SPDX licence; required unless the eBible catalogue says public domain
+        #[arg(long)]
+        license: Option<String>,
+        /// Without --ebible: resource id, e.g. org.example.mybible
+        #[arg(long)]
+        id: Option<String>,
+        #[arg(long)]
+        title: Option<String>,
+        /// Short label, e.g. WEB
+        #[arg(long)]
+        abbrev: Option<String>,
+        #[arg(long, default_value = "en")]
+        language: String,
+        /// Where the text came from (URL)
+        #[arg(long)]
+        source: Option<String>,
+        #[arg(long, default_value = "unknown")]
+        revision: String,
+        #[arg(long)]
+        attribution: Option<String>,
+        #[arg(long)]
+        license_notes: Option<String>,
+        /// license.permitted_uses (comma list)
+        #[arg(long, default_value = "display,redistribute,modify,commercial,ai-ingest")]
+        permitted_uses: String,
+        /// Explicit mapping to the KJV's numbering (tab-separated; see mappings/)
+        #[arg(long)]
+        map: Option<PathBuf>,
+        /// Leave out the source's Strong's numbers, giving the reason (recorded)
+        #[arg(long, value_name = "REASON")]
+        drop_strongs: Option<String>,
+    },
+    /// STEPBible brief lexicon: TBESG (Greek), or TBESH (Hebrew) with OSHB HebrewStrong.xml definitions
+    Lexicon {
+        /// The TBESG or TBESH .txt file
+        tbes: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+        /// STEPBible-Data commit to record as provenance
+        #[arg(long, default_value = "unknown")]
+        revision: String,
+        /// Hebrew only: OSHB HebrewLexicon's HebrewStrong.xml (definitions)
+        #[arg(long)]
+        hebrew_strongs: Option<PathBuf>,
+        /// Hebrew only: HebrewLexicon commit to record as provenance
+        #[arg(long, default_value = "unknown")]
+        hebrew_strongs_revision: String,
+    },
+}
+
+/// `println!` that returns an error instead of panicking (e.g. on a closed pipe).
+macro_rules! out {
+    ($($t:tt)*) => {{
+        use std::io::Write as _;
+        writeln!(std::io::stdout(), $($t)*)?
+    }};
+}
+
+fn main() -> ExitCode {
+    match run(Cli::parse()) {
+        Ok(code) => code,
+        // output piped into e.g. `head` that exited early: not an error
+        Err(e) if e.downcast_ref::<std::io::Error>().is_some_and(|io| io.kind() == std::io::ErrorKind::BrokenPipe) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("error: {e:#}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run(cli: Cli) -> Result<ExitCode> {
+    match cli.cmd {
+        Cmd::Import { source: ImportSource::Oshb { wlc_dir, output, revision } } => {
+            let t = std::time::Instant::now();
+            let stats = sheaf_import_oshb::import(&sheaf_import_oshb::Source { wlc_dir: &wlc_dir, revision: &revision }, &output)
+                .context("OSHB import failed")?;
+            let size = std::fs::metadata(&output)?.len();
+            out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
+            out!("{stats:#?}");
+        }
+        Cmd::Import { source: ImportSource::Tagnt { files, output, revision, edition } } => {
+            let t = std::time::Instant::now();
+            let src = sheaf_import_stepbible::TagntSource { files: &files, revision: &revision, main_edition: &edition };
+            let stats = sheaf_import_stepbible::import_tagnt(&src, &output).context("TAGNT import failed")?;
+            let size = std::fs::metadata(&output)?.len();
+            out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
+            out!("{stats:#?}");
+        }
+        Cmd::Import { source: ImportSource::Bsb { tables, msb_nt, output, wlc, gnt, revision } } => {
+            let t = std::time::Instant::now();
+            let src = sheaf_import_bsb::Source { tables: &tables, msb_nt: msb_nt.as_deref(), revision: &revision, wlc: wlc.as_deref(), gnt: gnt.as_deref() };
+            let stats = sheaf_import_bsb::import(&src, &output).context("BSB import failed")?;
+            let size = std::fs::metadata(&output)?.len();
+            out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
+            out!("{stats:#?}");
+        }
+        Cmd::Import {
+            source: ImportSource::Epub { epub, output, license, permitted_uses, license_notes, attribution, id, title, abbrev, source, revision, published, skip, no_scripture },
+        } => {
+            let t = std::time::Instant::now();
+            let book = sheaf_import_epub::read(&epub, &sheaf_import_epub::Options { skip_ids: skip, no_scripture, ..Default::default() })?;
+            let licence = sheaf_import_epub::Licence { spdx: license, permitted_uses, notes: license_notes, attribution };
+            let naming = sheaf_import_epub::Naming { id, title, abbrev, source, version: revision, published };
+            let w = sheaf_import_epub::write(&book, &licence, &naming, &output)?;
+            let size = std::fs::metadata(&output)?.len();
+            let st = &book.stats;
+            out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
+            out!("sections {}  runs {}  words {}  links {}  footnotes {}", w.entries, w.runs, w.words, w.refs, w.footnotes);
+            out!("Bible references {}  notes {} (left out {})  images left out {}  links left plain {}", st.scripture, st.notes, st.notes_lost, st.images, w.dead_links);
+            if !st.empty_sections.is_empty() {
+                out!("sections left out (only a heading): {}", st.empty_sections.join("; "));
+            }
+        }
+        Cmd::Import {
+            source: ImportSource::Thml { files, output, id, title, abbrev, source, revision, license, license_notes, attribution, permitted_uses, corrections },
+        } => {
+            let t = std::time::Instant::now();
+            let fixes: Vec<(String, String)> = match &corrections {
+                None => vec![],
+                Some(p) => std::fs::read_to_string(p)
+                    .with_context(|| format!("reading {}", p.display()))?
+                    .lines()
+                    .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
+                    .map(|l| l.split_once('\t').map(|(a, b)| (a.trim().to_string(), b.trim().to_string())).with_context(|| format!("corrections: no tab in {l:?}")))
+                    .collect::<Result<_>>()?,
+            };
+            let paths: Vec<&std::path::Path> = files.iter().map(PathBuf::as_path).collect();
+            let (entries, st) = sheaf_import_commentary::thml::read(&paths, &fixes)?;
+            let mut meta: Vec<(String, String)> = [
+                ("resource.id", id.as_str()),
+                ("resource.version", &revision),
+                ("resource.title", &title),
+                ("resource.abbreviation", &abbrev),
+                ("resource.language", "en"),
+                ("license.spdx", &license),
+                ("license.notes", &license_notes),
+                ("license.permitted_uses", &permitted_uses),
+                ("provenance.source", &source),
+                ("provenance.revision", &revision),
+                ("provenance.converter", concat!("sheaf-import-commentary ", env!("CARGO_PKG_VERSION"))),
+                ("text.direction", "ltr"),
+                ("text.normalization", "source"),
+            ]
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .to_vec();
+            if let Some(a) = attribution {
+                meta.push(("license.attribution".into(), a));
+            }
+            let slug = id.rsplit('.').next().unwrap_or(&id).to_ascii_lowercase();
+            let w = sheaf_import_commentary::write(&entries, &meta, &slug, &output)?;
+            let size = std::fs::metadata(&output)?.len();
+            out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
+            out!("sections {}  entries {}  runs {}  words {}  refs {}  footnotes {}", st.sections, w.entries, w.runs, w.words, w.refs, w.footnotes);
+            out!("rights stated in the files: {:?}", st.rights);
+            out!("sections left out by a correction: {:?}", st.left_out);
+            out!("parts without a passage: {:?}", st.front_matter);
+            out!("cited references without a link: {}", st.bad_refs.len());
+            for r in st.bad_refs.iter().take(8) {
+                out!("  {r}");
+            }
+            out!("verses in no section: {} {}", w.uncovered.len(), w.uncovered.iter().take(40).cloned().collect::<Vec<_>>().join(" "));
+            if !st.unknown.is_empty() {
+                out!("elements passed over: {:?}", st.unknown);
+            }
+        }
+        Cmd::Import {
+            source: ImportSource::Usfm { dir, output, ebible, catalog, license, id, title, abbrev, language, source, revision, attribution, license_notes, permitted_uses, map, drop_strongs },
+        } => {
+            let t = std::time::Instant::now();
+            let mut meta = match (&ebible, &catalog) {
+                (Some(eid), Some(cat)) => {
+                    let csv = std::fs::read_to_string(cat).with_context(|| format!("reading {}", cat.display()))?;
+                    let e = sheaf_import_usfm::ebible::find(&csv, eid)?;
+                    sheaf_import_usfm::ebible::meta(&e, license.as_deref())?
+                }
+                _ => {
+                    let need = |o: &Option<String>, what: &str| o.clone().ok_or_else(|| anyhow::anyhow!("--{what} is required without --ebible"));
+                    let id = need(&id, "id")?;
+                    sheaf_import_usfm::Meta {
+                        scheme_slug: id.rsplit('.').next().unwrap_or(&id).to_lowercase(),
+                        title: need(&title, "title")?,
+                        abbreviation: need(&abbrev, "abbrev")?,
+                        license_spdx: need(&license, "license")?,
+                        source: need(&source, "source")?,
+                        id,
+                        language: language.clone(),
+                        license_notes: None,
+                        attribution: None,
+                        permitted_uses: permitted_uses.clone(),
+                        revision: revision.clone(),
+                        ref_map: vec![],
+                        drop_strongs: None,
+                    }
+                }
+            };
+            if let Some(a) = attribution {
+                meta.attribution = Some(a);
+            }
+            if let Some(n) = license_notes {
+                meta.license_notes = Some(n);
+            }
+            if let Some(a) = abbrev {
+                meta.abbreviation = a;
+            }
+            meta.drop_strongs = drop_strongs;
+            if let Some(p) = &map {
+                meta.ref_map = sheaf_core::bible::parse_ref_map(&std::fs::read_to_string(p)?)?;
+            }
+            let files = sheaf_import_usfm::usfm_files(&dir)?;
+            let stats = sheaf_import_usfm::import(&files, &meta, &output).context("USFM import failed")?;
+            let size = std::fs::metadata(&output)?.len();
+            out!("wrote {} ({:.1} MB) in {:.1?}: {} ({}), {}", output.display(), size as f64 / 1e6, t.elapsed(), meta.title, meta.abbreviation, meta.license_spdx);
+            out!(
+                "books {}  chapters {}  verses {} ({} empty)  words {}  strongs {}  footnotes {}  crossrefs {}  headings {}",
+                stats.books, stats.chapters, stats.verses, stats.empty_verses, stats.tokens, stats.strongs, stats.footnotes, stats.crossrefs, stats.headings
+            );
+            out!("versification: {}", stats.versification);
+            if !stats.unmapped_chapters.is_empty() {
+                out!("  {} verses mapped to bible.kjv; {} chapters not mapped: {}", stats.mapped_verses, stats.unmapped_chapters.len(), stats.unmapped_chapters.iter().take(30).cloned().collect::<Vec<_>>().join(", "));
+            }
+            for f in &stats.skipped_files {
+                out!("  skipped {f}");
+            }
+            if stats.skipped_lines > 0 {
+                out!("  skipped {} introduction/title lines", stats.skipped_lines);
+            }
+            if !stats.unknown_markers.is_empty() {
+                out!("  unknown markers (text kept): {:?}", stats.unknown_markers);
+            }
+            for x in stats.text_outside_verses.iter().take(10) {
+                out!("  text outside any verse: {x}");
+            }
+            if stats.text_outside_verses.len() > 10 {
+                out!("  … {} more pieces of text outside verses", stats.text_outside_verses.len() - 10);
+            }
+        }
+        Cmd::Import { source: ImportSource::Lexicon { tbes, output, revision, hebrew_strongs, hebrew_strongs_revision } } => {
+            let t = std::time::Instant::now();
+            let src = sheaf_import_stepbible::lexicon::LexiconSource {
+                tbes: &tbes,
+                revision: &revision,
+                hebrew_strongs: hebrew_strongs.as_deref().map(|p| (p, hebrew_strongs_revision.as_str())),
+            };
+            let stats = sheaf_import_stepbible::lexicon::import_lexicon(&src, &output).context("lexicon import failed")?;
+            let size = std::fs::metadata(&output)?.len();
+            out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
+            out!(
+                "entries: {}  tokens: {}  refs: {}  gloss-only entries: {}  unresolved refs: {}",
+                stats.entries,
+                stats.tokens,
+                stats.refs,
+                stats.gloss_only,
+                stats.unresolved_refs.len()
+            );
+            for r in stats.unresolved_refs.iter().take(10) {
+                out!("  unresolved ref: {r:?}");
+            }
+        }
+        Cmd::Fetch { url, output, tor, proxy, max_mb, sha256 } => {
+            let proxy = if tor {
+                Some(sheaf_fetch::detect_tor().context("no Tor found on 127.0.0.1:9050 or 9150: start Orbot, the tor service or Tor Browser")?)
+            } else {
+                proxy
+            };
+            if let Some(p) = proxy {
+                out!("using the SOCKS proxy at {p}");
+            }
+            let f = sheaf_fetch::Fetcher::new(sheaf_fetch::Options { proxy, ..Default::default() }).context("could not start the fetcher")?;
+            let t = std::time::Instant::now();
+            let n = match sha256 {
+                Some(h) => {
+                    let bytes = f.fetch_bytes(&url, max_mb << 20).context("download failed")?;
+                    use sha2::Digest as _;
+                    let got = sha2::Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect::<String>();
+                    if got != h.to_lowercase() {
+                        bail!("SHA-256 mismatch: expected {h}, got {got}");
+                    }
+                    std::fs::write(&output, &bytes)?;
+                    bytes.len() as u64
+                }
+                None => f.fetch_to_file(&url, &output, max_mb << 20, None).context("download failed")?,
+            };
+            out!("fetched {n} bytes to {} in {:.1?}", output.display(), t.elapsed());
+        }
+        Cmd::Info { file } => {
+            let r = Resource::open(&file)?;
+            for (k, v) in r.all_meta()? {
+                out!("{k:32} {v}");
+            }
+            out!("\nverses: {}", r.verse_count()?);
+            for (s, n) in r.stream_counts()? {
+                out!("tokens[{s}]: {n}");
+            }
+            out!("\nlayers:");
+            for (id, kind, desc, n) in r.layers()? {
+                out!("  {id:16} {kind:10} {n:>8}  {desc}");
+            }
+        }
+        Cmd::Verse { file, reference, scheme, words } => {
+            let r = Resource::open(&file)?;
+            let own = r.versification()?;
+            let scheme = scheme.unwrap_or(own.clone());
+            let vref = parse_verse(&reference)?;
+            let verses = r.verses(&scheme, &vref)?;
+            for v in &verses {
+                let label = if v.ref_ == vref.osis() && scheme == own { v.ref_.clone() } else { format!("{} ({own}; asked {} in {scheme})", v.ref_, vref.osis()) };
+                out!("{label}\n{}", v.text());
+                if v.tokens.is_empty() {
+                    out!("  (this verse number has no text in this resource)");
+                }
+                let alt: Vec<_> = v.tokens.iter().filter(|t| t.stream == "alt").collect();
+                if v.text().is_empty() && !alt.is_empty() {
+                    out!("  (not in the main edition's text)");
+                }
+                if !alt.is_empty() {
+                    let mut by_editions: Vec<(String, Vec<&str>)> = Vec::new();
+                    for t in &alt {
+                        let eds = r.token_values("editions", t.pos)?.join("+");
+                        match by_editions.last_mut() {
+                            Some((e, ws)) if *e == eds => ws.push(&t.text),
+                            _ => by_editions.push((eds, vec![&t.text])),
+                        }
+                    }
+                    for (eds, ws) in by_editions {
+                        out!("  [other editions: {eds}] {}", ws.join(" "));
+                    }
+                }
+                if words {
+                    let layer_ids: Vec<String> = r.layers()?.into_iter().map(|l| l.0).filter(|l| l != "lang").collect();
+                    for t in &v.tokens {
+                        let mut parts = Vec::new();
+                        for l in &layer_ids {
+                            let vals = r.token_values(l, t.pos)?;
+                            if !vals.is_empty() {
+                                let joined = vals.join(",");
+                                let short: String = joined.chars().take(60).collect();
+                                parts.push(format!("{l}={short}"));
+                            }
+                        }
+                        out!("  {:16} {:5} {:14} {}", t.tid, t.stream, t.text, parts.join("  "));
+                    }
+                }
+                for rd in r.readings(v.first_pos, v.last_pos)? {
+                    let join = |ts: &[sheaf_core::Token]| ts.iter().map(|t| t.text.as_str()).collect::<Vec<_>>().join(" ");
+                    out!("  [{}] written: {}  read: {}", rd.kind, or_dash(&join(&rd.base)), or_dash(&join(&rd.alt)));
+                }
+            }
+        }
+        Cmd::Find { file, value, layer, limit } => {
+            let r = Resource::open(&file)?;
+            let hits = r.find_token_attr(&layer, &value)?;
+            let main = hits.iter().filter(|h| h.stream == "main").count();
+            let verses: std::collections::BTreeSet<_> = hits.iter().filter(|h| h.stream == "main").map(|h| h.ref_.as_str()).collect();
+            out!("{layer}={value}: {main} tokens in main text ({} verses); {} in other streams", verses.len(), hits.len() - main);
+            for h in hits.iter().take(limit) {
+                out!("  {:12} {:5} {:16} {}", h.ref_, h.stream, h.tid, h.text);
+            }
+            if hits.len() > limit {
+                out!("  … {} more", hits.len() - limit);
+            }
+        }
+        Cmd::Map { file, reference, from, to } => {
+            let r = Resource::open(&file)?;
+            let vref = parse_verse(&reference)?;
+            for m in r.map_ref(&from, &to, &vref.osis())? {
+                out!("{} {} -> {} {} ({})", from, vref.osis(), m.scheme, m.ref_, m.kind);
+            }
+        }
+        Cmd::Index { file, search_layers, layers, fts, drop } => {
+            let t = std::time::Instant::now();
+            let before = std::fs::metadata(&file)?.len();
+            let names = if drop {
+                sheaf_core::drop_indexes(&file)?
+            } else {
+                sheaf_core::build_indexes(&file, &sheaf_core::IndexPlan { search_layers, layers, fts })?
+            };
+            let after = std::fs::metadata(&file)?.len();
+            out!("{} {:?} in {:.1?}; file {:.1} MB -> {:.1} MB", if drop { "dropped" } else { "built" }, names, t.elapsed(), before as f64 / 1e6, after as f64 / 1e6);
+        }
+        Cmd::Pack { file, output, keys, sequence, level, certs } => {
+            let t = std::time::Instant::now();
+            let secrets: Vec<sheaf_pack::SecretKey> = keys.iter().map(|k| sheaf_pack::SecretKey::load(k)).collect::<Result<_, _>>()?;
+            let refs: Vec<&sheaf_pack::SecretKey> = secrets.iter().collect();
+            let certs: Vec<sheaf_pack::Certificate> = certs.iter().map(|c| sheaf_pack::Certificate::load(c)).collect::<Result<_, _>>()?;
+            let st = sheaf_pack::pack_with_certs(&file, &output, level, sequence, &refs, &certs)?;
+            let src = std::fs::metadata(&file)?.len();
+            out!(
+                "packed {} ({:.1} MB) -> {} ({:.2} MB) in {:.1?}: {} tables, {} rows",
+                file.display(), src as f64 / 1e6, output.display(), st.pack_bytes as f64 / 1e6, t.elapsed(), st.tables, st.rows
+            );
+            out!("content sha256 {}", st.manifest.content_sha256);
+            if st.signers.is_empty() {
+                out!("WARNING: unsigned pack; installers will refuse it unless --allow-unsigned");
+            } else {
+                out!("signed by: {}", st.signers.join(", "));
+            }
+        }
+        Cmd::Keygen { name, output, root } => {
+            let k = sheaf_pack::SecretKey::generate(&name)?;
+            let secret = output.with_extension("key");
+            let public = output.with_extension("pub");
+            if public.exists() {
+                anyhow::bail!("{} already exists", public.display());
+            }
+            k.save(&secret)?;
+            let line = if root { k.public().to_root_line() } else { k.public().to_line() };
+            std::fs::write(&public, format!("{line}\n"))?;
+            out!("secret key: {} (keep offline; mode 0600)", secret.display());
+            out!("public key: {} (key id {})", public.display(), sheaf_pack::key_id_hex(&k.public().id()));
+            out!("fingerprint: {}", k.public().fingerprint());
+            if root {
+                out!("a root: certify signing keys with `sheaf cert --root`, and ship the .pub line in apps' trust stores");
+            } else {
+                out!("add the .pub line to a trust store, or certify it with a root (`sheaf cert`)");
+            }
+        }
+        Cmd::Fingerprint { public } => {
+            let store = sheaf_pack::TrustStore::load(&public)?;
+            for k in store.trusted_keys().chain(store.roots()) {
+                out!("{}  {}", k.fingerprint(), k.name);
+            }
+        }
+        Cmd::Cert { root, subject, roles, output } => {
+            let root = sheaf_pack::SecretKey::load(&root)?;
+            let text = std::fs::read_to_string(&subject)?;
+            let line = text.lines().find(|l| l.starts_with("sheaf-key ")).with_context(|| format!("no sheaf-key line in {}", subject.display()))?;
+            let store = sheaf_pack::TrustStore::parse(line)?;
+            let key = store.trusted_keys().next().context("no key")?.clone();
+            let roles: Vec<&str> = roles.iter().map(String::as_str).collect();
+            let cert = sheaf_pack::Certificate::issue(&root, &key, &roles)?;
+            if output.exists() {
+                anyhow::bail!("{} already exists", output.display());
+            }
+            std::fs::write(&output, format!("{}\n", cert.to_line()))?;
+            out!("certified {} ({}) for {} by {}: {}", key.name, sheaf_pack::key_id_hex(&key.id()), roles.join(", "), root.name, output.display());
+        }
+        Cmd::TrustUpdate(TrustUpdateCmd::Build { roots, sequence, note, mut lines, lines_from, output }) => {
+            for f in lines_from {
+                lines.extend(std::fs::read_to_string(&f)?.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(str::to_string));
+            }
+            let secrets: Vec<sheaf_pack::SecretKey> = roots.iter().map(|k| sheaf_pack::SecretKey::load(k)).collect::<Result<_, _>>()?;
+            let refs: Vec<&sheaf_pack::SecretKey> = secrets.iter().collect();
+            let u = sheaf_pack::trust_update::TrustUpdate { update_format: 1, sequence, note, lines };
+            sheaf_pack::trust_update::build(&u, &refs, &output)?;
+            out!("wrote trust update {} ({} lines) to {}", u.sequence, u.lines.len(), output.display());
+        }
+        Cmd::TrustUpdate(TrustUpdateCmd::Show { file, trust }) => {
+            let store = sheaf_pack::TrustStore::load(&trust)?;
+            let v = sheaf_pack::trust_update::read(&file, &store)?;
+            out!("trust update {} signed by {}: {}", v.update.sequence, v.signers.iter().map(|(id, n)| format!("{n} ({id})")).collect::<Vec<_>>().join(", "), v.update.note);
+            for l in &v.update.lines {
+                out!("  {l}");
+            }
+        }
+        Cmd::TrustUpdate(TrustUpdateCmd::Apply { file, trust }) => {
+            let text = std::fs::read_to_string(&trust)?;
+            let store = sheaf_pack::TrustStore::parse(&text)?;
+            let v = sheaf_pack::trust_update::read(&file, &store)?;
+            let new = sheaf_pack::trust_update::apply(&text, &v);
+            let added = new.lines().count().saturating_sub(text.lines().count());
+            let tmp = trust.with_extension("new");
+            std::fs::write(&tmp, &new)?;
+            std::fs::rename(&tmp, &trust)?;
+            out!("applied trust update {} to {} ({} lines added). Note: this tool does not track sequence numbers; apps should refuse older updates.", v.update.sequence, trust.display(), added);
+        }
+        Cmd::Sign { pack, key, output } => {
+            let k = sheaf_pack::SecretKey::load(&key)?;
+            let out = output.unwrap_or_else(|| pack.clone());
+            sheaf_pack::add_signature(&pack, &out, &k)?;
+            out!("added signature by {} ({}) -> {}", k.name, sheaf_pack::key_id_hex(&k.public().id()), out.display());
+        }
+        Cmd::Verify { pack, trust } => {
+            let store = sheaf_pack::TrustStore::load(&trust)?;
+            let v = sheaf_pack::verify(&pack, &store)?;
+            let m = &v.manifest;
+            out!("OK: {} {} (sequence {}) — {}", m.resource_id, m.resource_version, m.sequence, m.resource_title);
+            out!("  signed by trusted: {}", v.trusted_signers.join(", "));
+            if !v.unknown_signers.is_empty() {
+                out!("  also signed by unknown keys: {}", v.unknown_signers.join(", "));
+            }
+            if !v.revoked_signers.is_empty() {
+                out!("  also signed by REVOKED keys: {}", v.revoked_signers.join(", "));
+            }
+            out!("  license {}; content sha256 {}", m.license_spdx, m.content_sha256);
+        }
+        Cmd::Install { pack, output, trust, allow_unsigned, replace } => {
+            let t = std::time::Instant::now();
+            let store = match &trust {
+                Some(p) => sheaf_pack::TrustStore::load(p)?,
+                None if allow_unsigned => sheaf_pack::TrustStore::default(),
+                None => anyhow::bail!("--trust is required (or --allow-unsigned for development)"),
+            };
+            let r = sheaf_pack::install(&pack, &output, &sheaf_pack::InstallOptions { trust: &store, allow_unsigned, replace })?;
+            let m = &r.verified.manifest;
+            let size = std::fs::metadata(&output)?.len();
+            out!("installed {} {} -> {} ({:.1} MB) in {:.1?}", m.resource_id, m.resource_version, output.display(), size as f64 / 1e6, t.elapsed());
+            if r.verified.trusted_signers.is_empty() {
+                out!("  WARNING: no trusted signature (installed because of --allow-unsigned)");
+            } else {
+                out!("  signed by: {}", r.verified.trusted_signers.join(", "));
+            }
+            out!("  content verified: sha256 {}", m.content_sha256);
+        }
+        Cmd::Repo { cmd } => match cmd {
+            RepoCmd::Build { packs, output, name, keys, sequence, certs } => {
+                let secrets: Vec<sheaf_pack::SecretKey> = keys.iter().map(|k| sheaf_pack::SecretKey::load(k)).collect::<Result<_, _>>()?;
+                let refs: Vec<&sheaf_pack::SecretKey> = secrets.iter().collect();
+                let certs: Vec<sheaf_pack::Certificate> = certs.iter().map(|c| sheaf_pack::Certificate::load(c)).collect::<Result<_, _>>()?;
+                let idx = sheaf_pack::repo::build_with_certs(&packs, &output, &name, sequence, &refs, &certs)?;
+                out!("built repository {} (index sequence {}) in {}: {} packs", idx.repo_name, idx.sequence, output.display(), idx.packs.len());
+                for e in &idx.packs {
+                    out!("  {:40} {:24} {:>8.2} MB  {}", e.resource_id, e.resource_version, e.pack_bytes as f64 / 1e6, e.file);
+                }
+            }
+            RepoCmd::Update { current, output, add, remove, name, trust_update, keys, sequence, certs } => {
+                let secrets: Vec<sheaf_pack::SecretKey> = keys.iter().map(|k| sheaf_pack::SecretKey::load(k)).collect::<Result<_, _>>()?;
+                let refs: Vec<&sheaf_pack::SecretKey> = secrets.iter().collect();
+                let certs: Vec<sheaf_pack::Certificate> = certs.iter().map(|c| sheaf_pack::Certificate::load(c)).collect::<Result<_, _>>()?;
+                let change = sheaf_pack::repo::Update { add: &add, remove: &remove, name: name.as_deref(), trust_update: trust_update.as_deref() };
+                let idx = sheaf_pack::repo::update(&current, &output, &change, sequence, &refs, &certs)?;
+                out!("updated repository {} to index sequence {} in {}: {} packs", idx.repo_name, idx.sequence, output.display(), idx.packs.len());
+                for e in &idx.packs {
+                    out!("  {:40} {:24} {:>8.2} MB  {}", e.resource_id, e.resource_version, e.pack_bytes as f64 / 1e6, e.file);
+                }
+            }
+            RepoCmd::List { repo, trust } => {
+                let store = sheaf_pack::TrustStore::load(&trust)?;
+                let v = sheaf_pack::repo::read_index(&repo, &store, 0)?;
+                out!("{} (index sequence {}), signed by {}", v.index.repo_name, v.index.sequence, v.trusted_signers.join(", "));
+                for e in &v.index.packs {
+                    out!("  {:40} {:24} {:>8.2} MB  {}  [{}]", e.resource_id, e.resource_version, e.pack_bytes as f64 / 1e6, e.license_spdx, e.resource_title);
+                }
+            }
+            RepoCmd::Verify { repo, trust, min_sequence } => {
+                let store = sheaf_pack::TrustStore::load(&trust)?;
+                let r = sheaf_pack::repo::verify_repo(&repo, &store, min_sequence)?;
+                out!("index OK: {} (sequence {}), signed by {}", r.index.index.repo_name, r.index.index.sequence, r.index.trusted_signers.join(", "));
+                for (id, ver, signers) in &r.ok {
+                    out!("  OK   {id} {ver} — signed by {}", signers.join(", "));
+                }
+                for (file, why) in &r.problems {
+                    out!("  FAIL {file}: {why}");
+                }
+                if !r.problems.is_empty() {
+                    anyhow::bail!("{} pack(s) failed verification", r.problems.len());
+                }
+            }
+            RepoCmd::Install { repo, resource_id, output, trust, replace, min_sequence } => {
+                let store = sheaf_pack::TrustStore::load(&trust)?;
+                let r = sheaf_pack::repo::install_from_repo(&repo, &resource_id, &output, &sheaf_pack::InstallOptions { trust: &store, allow_unsigned: false, replace }, min_sequence)?;
+                let m = &r.verified.manifest;
+                out!("installed {} {} -> {}; signed by {}", m.resource_id, m.resource_version, output.display(), r.verified.trusted_signers.join(", "));
+            }
+        },
+        Cmd::Search { file, words, limit } => {
+            let r = Resource::open(&file)?;
+            let t = std::time::Instant::now();
+            let ws: Vec<&str> = words.iter().map(String::as_str).collect();
+            let refs = r.search_words(&ws)?;
+            out!("{} verses in {:.1?}", refs.len(), t.elapsed());
+            for vref in refs.iter().take(limit) {
+                let v = r.verse_exact(&r.versification()?, vref)?;
+                out!("  {vref:12} {}", v.text());
+            }
+        }
+        Cmd::Validate { file } => {
+            let r = Resource::open(&file)?;
+            let problems = r.validate()?;
+            if problems.is_empty() {
+                out!("{}: valid", file.display());
+            } else {
+                for p in &problems {
+                    out!("problem: {p}");
+                }
+                bail!("{} problem(s) found", problems.len());
+            }
+        }
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
+fn or_dash(s: &str) -> &str {
+    if s.is_empty() { "—" } else { s }
+}

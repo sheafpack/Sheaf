@@ -1,0 +1,23 @@
+# Licence policy (PLAN.md D22): everything we ship must be free and open
+# source. Only add a licence here if it is OSI- or FSF-approved and allows
+# distribution with MIT OR Apache-2.0 code. "A OR B" licences are satisfied
+# by any allowed choice (e.g. r-efi is also offered under LGPL; we take MIT).
+# Run: cargo deny --all-features check licenses
+
+[licenses]
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "BSD-1-Clause",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "0BSD",
+    "ISC",
+    "Zlib",
+    "BSL-1.0",
+    "Unicode-3.0",
+    "Unlicense",
+    "CC0-1.0",
+]
+confidence-threshold = 0.9

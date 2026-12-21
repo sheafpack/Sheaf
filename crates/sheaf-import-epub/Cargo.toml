@@ -1,0 +1,22 @@
+[package]
+name = "sheaf-import-epub"
+description = "Convert EPUB books into Sheaf books (SPEC §14)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "sheaf-epub"
+path = "src/main.rs"
+
+[dependencies]
+quick-xml = "0.41.0"
+sheaf-core = { path = "../sheaf-core" }
+sheaf-import-commentary = { path = "../sheaf-import-commentary" }
+sheaf-refs = { path = "../sheaf-refs" }
+thiserror = "2.0.21"
+clap = { version = "4.6.10", features = ["derive"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[dev-dependencies]
+zip = { version = "9.9.0", default-features = false }

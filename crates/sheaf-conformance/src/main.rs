@@ -1,0 +1,595 @@
+//! Conformance checks of Sheaf resources against independent data.
+//!
+//! `sheaf-conformance tahot <wlc.sheaf> <TAHOT files...>` compares an OSHB
+//! import with STEPBible's TAHOT (Translators Amalgamated Hebrew OT, Tyndale
+//! House / STEPBible.org, CC BY 4.0). Both derive from the Leningrad Codex
+//! but were tagged independently, so agreement is real evidence and
+//! disagreement is worth reading.
+//!
+//! TAHOT follows the qere, so it is compared with the Sheaf "as read" text:
+//! the main stream with each ketiv span replaced by its qere tokens.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::path::PathBuf;
+
+use anyhow::{Context, Result, bail};
+use sheaf_core::Resource;
+use sheaf_import_oshb::hebrew_norm;
+
+#[derive(Default, Clone)]
+struct Word {
+    norm: String,
+    strongs: Vec<String>,
+}
+
+/// Normalise a STEPBible dStrong ("H0430G", "H1254A", "H7225") to "H430".
+fn norm_strongs(s: &str) -> Option<String> {
+    let s = s.trim();
+    let rest = s.strip_prefix('H')?;
+    let digits: String = rest.chars().take_while(|c| c.is_ascii_digit()).collect();
+    let n: u32 = digits.parse().ok()?;
+    // H9001+ are STEPBible extensions (prefixes, pronominal suffixes), not Strong's
+    if n >= 9000 {
+        return None;
+    }
+    Some(format!("H{n}"))
+}
+
+struct Tahot {
+    verses: BTreeMap<String, Vec<Word>>,
+    /// word types skipped (restored text R, LXX-based additions X)
+    skipped: BTreeMap<String, usize>,
+    /// verses where TAHOT itself marks a manuscript variant: any word type
+    /// other than plain `L` or `Q(K)`, or a qere that omits a written word
+    variant_marked: BTreeSet<String>,
+}
+
+/// Parse TAHOT word lines into Hebrew-numbered verses.
+fn read_tahot(files: &[PathBuf]) -> Result<Tahot> {
+    let mut verses: BTreeMap<String, Vec<Word>> = BTreeMap::new();
+    let mut variant_marked = BTreeSet::new();
+    let mut skipped: BTreeMap<String, usize> = BTreeMap::new();
+    for f in files {
+        let text = std::fs::read_to_string(f).with_context(|| format!("reading {}", f.display()))?;
+        for line in text.lines() {
+            // e.g. "Gen.31.55(32.1)#01=L\tוַ/יַּשְׁכֵּ֨ם\t...\tH9001/{H7925}\t..."
+            let Some((head, rest)) = line.split_once('\t') else { continue };
+            let Some((r, ty)) = head.split_once('=') else { continue };
+            let Some((r, _word_no)) = r.split_once('#') else { continue };
+            let mut parts = r.splitn(2, '.');
+            let (Some(book), Some(cv)) = (parts.next(), parts.next()) else { continue };
+            let Some(book) = sheaf_refs::book(book).map(|b| b.osis) else { continue };
+            if !cv.starts_with(|c: char| c.is_ascii_digit()) {
+                continue;
+            }
+            // Hebrew numbering is in parentheses when it differs from English.
+            let heb_cv = match (cv.find('('), cv.find(')')) {
+                (Some(a), Some(b)) => &cv[a + 1..b],
+                _ => cv,
+            };
+            let heb_ref = format!("{book}.{heb_cv}");
+            // Leningrad text (L*), its qere (Q*), and variant word divisions (V)
+            if !(ty.starts_with('L') || ty.starts_with('Q') || ty.starts_with('V')) {
+                *skipped.entry(ty.to_string()).or_default() += 1;
+                continue;
+            }
+            let cols: Vec<&str> = rest.split('\t').collect();
+            // the word itself is before the first '\'; after it come maqaf,
+            // sof pasuq and paragraph marks (פ/ס)
+            let hebrew = cols.first().copied().unwrap_or_default();
+            // drop trailing segments that are only punctuation (maqaf, sof
+            // pasuq) or a lone paragraph mark; keep maqaf-joined word parts
+            let hebrew: String = hebrew
+                .split('\\')
+                .enumerate()
+                .filter(|(i, seg)| *i == 0 || !matches!(hebrew_norm(seg).as_str(), "" | "פ" | "ס"))
+                .map(|(_, seg)| seg)
+                .collect();
+            let dstrongs = cols.get(3).copied().unwrap_or_default();
+            let mut strongs = Vec::new();
+            let mut s = dstrongs;
+            while let Some(a) = s.find('{') {
+                let Some(b) = s[a..].find('}') else { break };
+                if let Some(n) = norm_strongs(&s[a + 1..a + b]) {
+                    strongs.push(n);
+                }
+                s = &s[a + b + 1..];
+            }
+            let norm = hebrew_norm(&hebrew);
+            if !(ty == "L" || ty == "Q(K)") || norm.is_empty() {
+                variant_marked.insert(heb_ref.clone());
+            }
+            verses.entry(heb_ref).or_default().push(Word { norm, strongs });
+        }
+    }
+    if verses.is_empty() {
+        bail!("no TAHOT word lines found");
+    }
+    Ok(Tahot { verses, skipped, variant_marked })
+}
+
+/// Read the Sheaf resource as read: main stream with ketiv spans replaced by
+/// their qere tokens. Strong's numbers exclude prefix-only lemmas.
+fn read_sheaf_as_read(r: &Resource) -> Result<BTreeMap<String, Vec<Word>>> {
+    let db = r.sql();
+    let strongs = r.layer_values("strongs")?;
+    // ketiv base start -> (base_last, qere positions)
+    let mut replace: HashMap<i64, (i64, Vec<i64>)> = HashMap::new();
+    let mut qere_only: HashMap<i64, Vec<i64>> = HashMap::new(); // insert after main pos
+    {
+        let mut st = db.prepare("SELECT base_first, base_last, alt_first, alt_last FROM sheaf_reading WHERE kind = 'qere'")?;
+        let rows = st.query_map([], |r| Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, Option<i64>>(1)?, r.get::<_, Option<i64>>(2)?, r.get::<_, Option<i64>>(3)?)))?;
+        for row in rows {
+            let (bf, bl, af, al) = row?;
+            let alt: Vec<i64> = match (af, al) {
+                (Some(a), Some(b)) => (a..=b).collect(),
+                _ => vec![],
+            };
+            match (bf, bl) {
+                (Some(f), Some(l)) => {
+                    replace.insert(f, (l, alt));
+                }
+                // qere without ketiv: the qere tokens sit right after the preceding main token
+                _ => {
+                    if let Some(&first) = alt.first() {
+                        qere_only.entry(first - 1).or_default().extend(alt);
+                    }
+                }
+            }
+        }
+    }
+    let mut norms: HashMap<i64, (String, String)> = HashMap::new();
+    {
+        let mut st = db.prepare("SELECT pos, COALESCE(stream, 'main'), text FROM sheaf_token")?;
+        let rows = st.query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?)))?;
+        for row in rows {
+            let (pos, stream, text) = row?;
+            norms.insert(pos, (stream, hebrew_norm(&text)));
+        }
+    }
+    let word = |pos: i64| Word { norm: norms[&pos].1.clone(), strongs: strongs.get(&pos).cloned().unwrap_or_default() };
+    let own = r.versification()?;
+    let mut out = BTreeMap::new();
+    let mut st = db.prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1")?;
+    let rows = st.query_map([&own], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?)))?;
+    for row in rows {
+        let (vref, first, last) = row?;
+        let mut words = Vec::new();
+        let mut pos = first;
+        while pos <= last {
+            if norms[&pos].0 != "main" {
+                pos += 1;
+                continue;
+            }
+            if let Some((base_last, alt)) = replace.get(&pos) {
+                words.extend(alt.iter().map(|&q| word(q)));
+                pos = base_last + 1;
+                continue;
+            }
+            words.push(word(pos));
+            if let Some(q) = qere_only.get(&pos) {
+                words.extend(q.iter().map(|&q| word(q)));
+            }
+            pos += 1;
+        }
+        out.insert(vref, words);
+    }
+    Ok(out)
+}
+
+/// Verses where the WLC carries an editorial note with the given code.
+fn verses_with_note(r: &Resource, code: &str) -> Result<BTreeSet<String>> {
+    let mut st = r.sql().prepare(
+        "SELECT DISTINCT v.ref FROM sheaf_token_attr a
+           JOIN sheaf_layer l ON l.lid = a.lid AND l.id = 'oshb.note'
+           JOIN sheaf_verse v ON a.pos BETWEEN v.first_pos AND v.last_pos
+          WHERE a.value = ?1",
+    )?;
+    let rows = st.query_map([code], |r| r.get::<_, String>(0))?;
+    Ok(rows.collect::<std::result::Result<_, _>>()?)
+}
+
+fn tahot(sheaf: PathBuf, files: Vec<PathBuf>) -> Result<bool> {
+    let r = Resource::open(&sheaf)?;
+    // WLC notes: 'q' = ketiv/qere decision relative to BHS, 'k' = consonants
+    // read differently from BHS. TAHOT follows BHS in these places.
+    let mut q_notes = verses_with_note(&r, "q")?;
+    q_notes.extend(verses_with_note(&r, "k")?);
+    let Tahot { verses: tahot, skipped, variant_marked } = read_tahot(&files)?;
+    let ours = read_sheaf_as_read(&r)?;
+
+    let t_refs: BTreeSet<_> = tahot.keys().collect();
+    let o_refs: BTreeSet<_> = ours.keys().collect();
+    let only_t: Vec<_> = t_refs.difference(&o_refs).collect();
+    let only_o: Vec<_> = o_refs.difference(&t_refs).collect();
+
+    let (mut same_text, mut same_count, mut same_strongs, mut both) = (0, 0, 0, 0);
+    let mut text_diffs = Vec::new();
+    let mut strongs_diffs = Vec::new();
+    let mut totals_t: HashMap<String, usize> = HashMap::new();
+    let mut totals_o: HashMap<String, usize> = HashMap::new();
+    for (vref, tw) in &tahot {
+        let Some(ow) = ours.get(vref) else { continue };
+        both += 1;
+        let tn: Vec<&str> = tw.iter().map(|w| w.norm.as_str()).collect();
+        let on: Vec<&str> = ow.iter().map(|w| w.norm.as_str()).collect();
+        // compare consonants of the whole verse (word division can legitimately differ)
+        if tn.concat() == on.concat() {
+            same_text += 1;
+        } else {
+            text_diffs.push((vref.clone(), tn.join(" "), on.join(" ")));
+        }
+        if tw.len() == ow.len() {
+            same_count += 1;
+        }
+        let mut ts: Vec<&str> = tw.iter().flat_map(|w| w.strongs.iter().map(String::as_str)).collect();
+        let mut os: Vec<&str> = ow.iter().flat_map(|w| w.strongs.iter().map(String::as_str)).collect();
+        for s in &ts {
+            *totals_t.entry((*s).into()).or_default() += 1;
+        }
+        for s in &os {
+            *totals_o.entry((*s).into()).or_default() += 1;
+        }
+        ts.sort_unstable();
+        os.sort_unstable();
+        if ts == os {
+            same_strongs += 1;
+        } else {
+            strongs_diffs.push(vref.clone());
+        }
+    }
+    let pct = |n: usize| 100.0 * n as f64 / both.max(1) as f64;
+    println!("TAHOT verses: {}   Sheaf verses: {}   in both: {both}", tahot.len(), ours.len());
+    println!("TAHOT word lines skipped (not in Leningrad/qere): {skipped:?}");
+    println!("verses only in TAHOT: {} {:?}", only_t.len(), only_t.iter().take(10).collect::<Vec<_>>());
+    println!("verses only in Sheaf: {} {:?}", only_o.len(), only_o.iter().take(10).collect::<Vec<_>>());
+    let by_wlc_note = text_diffs.iter().filter(|(v, _, _)| q_notes.contains(v)).count();
+    let by_tahot_variant = text_diffs.iter().filter(|(v, _, _)| !q_notes.contains(v) && variant_marked.contains(v)).count();
+    let unexplained: Vec<_> = text_diffs.iter().filter(|(v, _, _)| !q_notes.contains(v) && !variant_marked.contains(v)).collect();
+    println!("identical consonantal text: {same_text} ({:.2}%)", pct(same_text));
+    println!(
+        "  differing verses: {} — {by_wlc_note} explained by a WLC note (q/k: L differs from BHS), {by_tahot_variant} by a TAHOT manuscript-variant marking, {} unexplained",
+        text_diffs.len(),
+        unexplained.len()
+    );
+    println!("identical word count:       {same_count} ({:.2}%)", pct(same_count));
+    println!("identical Strong's multiset: {same_strongs} ({:.2}%)", pct(same_strongs));
+    println!("\nStrong's totals (as read)        TAHOT   Sheaf");
+    for s in ["H430", "H3068", "H1697", "H559", "H776", "H8064", "H7225", "H853"] {
+        println!("  {s:8}                    {:>8} {:>7}", totals_t.get(s).copied().unwrap_or(0), totals_o.get(s).copied().unwrap_or(0));
+    }
+    println!("\nunexplained text differences:");
+    for (v, t, o) in unexplained.iter().take(12) {
+        println!("  {v}\n    TAHOT: {t}\n    Sheaf: {o}");
+    }
+    println!("\nfirst Strong's differences:");
+    for v in strongs_diffs.iter().take(6) {
+        let fmt = |ws: &Vec<Word>| ws.iter().map(|w| format!("{}[{}]", w.norm, w.strongs.join("+"))).collect::<Vec<_>>().join(" ");
+        println!("  {v}\n    TAHOT: {}\n    Sheaf: {}", fmt(&tahot[v]), fmt(&ours[v]));
+    }
+    // Gate: structure must match exactly; text near-exactly.
+    // Josh 21:36-37 are absent from the Leningrad codex (TAHOT marks them restored, type R)
+    let only_o_unexpected: Vec<_> = only_o.iter().filter(|v| !matches!(v.as_str(), "Josh.21.36" | "Josh.21.37")).collect();
+    let ok = only_t.is_empty() && only_o_unexpected.is_empty() && unexplained.is_empty();
+    println!("\nresult: {}", if ok { "PASS" } else { "FAIL" });
+    Ok(ok)
+}
+
+/// Compare the rendered text of a Sheaf BSB with the publisher's bsb.txt.
+fn bsb_text(sheaf: PathBuf, txt: PathBuf, more_known: &[String]) -> Result<bool> {
+    let r = Resource::open(&sheaf)?;
+    let own = r.versification()?;
+    let text = std::fs::read_to_string(&txt)?;
+    let squash = |s: &str| s.chars().filter(|c| !c.is_whitespace()).collect::<String>();
+    // Known, documented differences (conformance/README.md)
+    let mut known = vec!["Eph.3.14"];
+    known.extend(more_known.iter().map(String::as_str));
+    let (mut total, mut same, mut unexpected) = (0, 0, Vec::new());
+    for line in text.lines() {
+        let Some((head, body)) = line.trim_start_matches('\u{feff}').split_once('\t') else { continue };
+        let Ok(v) = sheaf_refs::parse_verse(head) else { continue };
+        total += 1;
+        let ours = match r.verse_exact(&own, &v.osis()) {
+            Ok(verse) => verse.text(),
+            Err(_) => String::from("<missing>"),
+        };
+        if squash(&ours) == squash(body) {
+            same += 1;
+        } else if !known.contains(&v.osis().as_str()) {
+            unexpected.push((v.osis(), ours, body.trim().to_string()));
+        }
+    }
+    println!("official verses: {total}; identical (ignoring whitespace): {same} ({:.3}%)", 100.0 * same as f64 / total.max(1) as f64);
+    println!("known differences: {:?}", known);
+    for (v, o, t) in unexpected.iter().take(10) {
+        println!("  {v}\n    Sheaf:    {o}\n    official: {t}");
+    }
+    let ok = total == 31_102 && unexpected.is_empty();
+    println!("result: {}", if ok { "PASS" } else { "FAIL" });
+    Ok(ok)
+}
+
+/// For an alignment layer, how often does the Strong's number on the
+/// aligned token agree with the target token's? Disagreement beyond a few
+/// percent means misalignment; small disagreement is tagging convention.
+fn align_strongs(sheaf: PathBuf, layer: String, target: PathBuf, min_pct: f64) -> Result<bool> {
+    let r = Resource::open(&sheaf)?;
+    let t = Resource::open(&target)?;
+    let tgt_tids = t.tid_map()?;
+    let tgt_strongs = t.layer_values("strongs")?;
+    let src_strongs = r.layer_values("strongs")?;
+    let src_tids: HashMap<i64, String> = r.tid_map()?.into_iter().map(|(tid, pos)| (pos, tid)).collect();
+    let aligned = r.layer_values(&layer)?;
+    let (mut both, mut agree, mut dangling) = (0usize, 0usize, 0usize);
+    for (pos, values) in &aligned {
+        let own_ref = src_tids.get(pos).and_then(|t| t.rsplit_once('!')).map(|(r, _)| r).unwrap_or("");
+        for v in values {
+            let tid = sheaf_core::resolve_tid(v, own_ref);
+            let Some(tpos) = tgt_tids.get(&tid) else {
+                dangling += 1;
+                continue;
+            };
+            if let (Some(s), Some(ts)) = (src_strongs.get(pos).and_then(|v| v.first()), tgt_strongs.get(tpos)) {
+                both += 1;
+                if ts.contains(s) {
+                    agree += 1;
+                }
+            }
+        }
+    }
+    let pct = 100.0 * agree as f64 / both.max(1) as f64;
+    println!("{layer}: {} aligned tokens; {both} with Strong's on both sides; {agree} agree ({pct:.2}%); {dangling} point to missing target tokens", aligned.len());
+    let ok = dangling == 0 && pct >= min_pct;
+    println!("result: {} (threshold {min_pct}%)", if ok { "PASS" } else { "FAIL" });
+    Ok(ok)
+}
+
+/// Every Strong's-tagged word in a Bible should find its lexicon entry
+/// (SPEC.md §11 lookup order: entry key, extended number, plain number).
+fn lexicon_coverage(bible: PathBuf, layer: String, lexicon: PathBuf, min_pct: f64) -> Result<bool> {
+    use sheaf_import_stepbible::lexicon::unpad;
+    let b = Resource::open(&bible)?;
+    let l = Resource::open(&lexicon)?;
+    let scheme = l.versification()?;
+    let keys: HashSet<String> = {
+        let mut st = l.sql().prepare("SELECT ref FROM sheaf_verse WHERE scheme = ?1")?;
+        st.query_map([&scheme], |r| r.get(0))?.collect::<std::result::Result<_, _>>()?
+    };
+    let span_values = |id: &str| -> Result<HashSet<String>> {
+        let info = l.layer(id)?.with_context(|| format!("lexicon has no {id} layer"))?;
+        let mut st = l.sql().prepare("SELECT DISTINCT value FROM sheaf_span_attr WHERE lid = ?1")?;
+        Ok(st.query_map([info.lid], |r| r.get(0))?.collect::<std::result::Result<_, _>>()?)
+    };
+    let extended = span_values("strongs.extended")?;
+    let plain = span_values("strongs")?;
+    let mut total = 0usize;
+    let mut found = 0usize;
+    let mut missing: BTreeMap<String, usize> = BTreeMap::new();
+    for values in b.layer_values(&layer)?.values() {
+        for v in values {
+            // OSHB lemma: the lexical part is the last segment, "1254 a" = H1254a
+            let v = if layer == "lemma.oshb" {
+                let last = v.rsplit('/').next().unwrap_or("").trim();
+                let (num, letter) = last.split_once(' ').unwrap_or((last, ""));
+                if num.is_empty() || !num.chars().all(|c| c.is_ascii_digit()) {
+                    continue;
+                }
+                format!("H{}{letter}", num.trim_start_matches('0'))
+            } else {
+                unpad(v)
+            };
+            let p = v.trim_end_matches(|c: char| c.is_ascii_alphabetic()).to_string();
+            total += 1;
+            if keys.contains(&v) || extended.contains(&v) || plain.contains(&p) {
+                found += 1;
+            } else {
+                *missing.entry(v).or_default() += 1;
+            }
+        }
+    }
+    let pct = 100.0 * found as f64 / total.max(1) as f64;
+    println!("{layer}: {total} Strong's values; {found} find a lexicon entry ({pct:.3}%); {} distinct values missing", missing.len());
+    let mut top: Vec<_> = missing.into_iter().collect();
+    top.sort_by_key(|x| std::cmp::Reverse(x.1));
+    for (v, n) in top.iter().take(10) {
+        println!("  missing {v}: {n}");
+    }
+    let ok = pct >= min_pct;
+    println!("result: {} (threshold {min_pct}%)", if ok { "PASS" } else { "FAIL" });
+    Ok(ok)
+}
+
+/// Two editions of the same text (e.g. one imported from USFM, one from a
+/// SWORD module) compared verse by verse: a reader that put a verse in the
+/// wrong place shows up as verses that barely agree.
+fn same_text(a: PathBuf, b: PathBuf, min_pct: f64) -> Result<bool> {
+    use sheaf_core::text::search_norm;
+    let ra = Resource::open(&a)?;
+    let rb = Resource::open(&b)?;
+    let scheme = ra.versification()?;
+    if rb.versification()? != scheme {
+        bail!("the two files use different versifications ({scheme} and {})", rb.versification()?);
+    }
+    let verses = |r: &Resource| -> Result<BTreeMap<String, (i64, i64)>> {
+        let mut st = r.sql().prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND first_pos IS NOT NULL")?;
+        Ok(st.query_map([&scheme], |x| Ok((x.get::<_, String>(0)?, (x.get(1)?, x.get(2)?))))?.collect::<std::result::Result<_, _>>()?)
+    };
+    let (va, vb) = (verses(&ra)?, verses(&rb)?);
+    let words = |r: &Resource, (f, l): (i64, i64)| -> Result<Vec<String>> {
+        Ok(r.tokens(f, l)?.into_iter().filter(|t| t.stream == "main").map(|t| search_norm(&t.text)).filter(|w| !w.is_empty()).collect())
+    };
+    let strongs = |r: &Resource, (f, l): (i64, i64)| -> Result<Vec<String>> {
+        let mut v = Vec::new();
+        for p in f..=l {
+            v.extend(r.token_values("strongs", p).unwrap_or_default());
+        }
+        // distinct numbers: editions differ in whether a phrase's number is repeated on each word
+        v.sort();
+        v.dedup();
+        Ok(v)
+    };
+    let overlap = |x: &[String], y: &[String]| -> f64 {
+        let mut count: HashMap<&str, i64> = HashMap::new();
+        for w in x {
+            *count.entry(w).or_default() += 1;
+        }
+        let mut common = 0;
+        for w in y {
+            if let Some(c) = count.get_mut(w.as_str())
+                && *c > 0
+            {
+                *c -= 1;
+                common += 1;
+            }
+        }
+        common as f64 / x.len().max(y.len()).max(1) as f64
+    };
+    let (mut both, mut identical, mut high, mut s_both, mut s_agree) = (0usize, 0usize, 0usize, 0usize, 0f64);
+    let mut low: Vec<(String, f64)> = Vec::new();
+    for (r, &pa) in &va {
+        let Some(&pb) = vb.get(r) else { continue };
+        both += 1;
+        let (wa, wb) = (words(&ra, pa)?, words(&rb, pb)?);
+        let o = overlap(&wa, &wb);
+        if wa == wb {
+            identical += 1;
+        }
+        if o >= 0.9 {
+            high += 1;
+        }
+        if o < 0.5 {
+            low.push((r.clone(), o));
+        }
+        let (sa, sb) = (strongs(&ra, pa)?, strongs(&rb, pb)?);
+        if !sa.is_empty() && !sb.is_empty() {
+            s_both += 1;
+            s_agree += overlap(&sa, &sb);
+        }
+    }
+    let only_a = va.keys().filter(|k| !vb.contains_key(*k)).count();
+    let only_b = vb.keys().filter(|k| !va.contains_key(*k)).count();
+    let pct = 100.0 * high as f64 / both.max(1) as f64;
+    println!("{both} verses with text in both ({only_a} only in the first, {only_b} only in the second)");
+    println!("identical words: {identical} ({:.2}%); at least 90% the same words: {high} ({pct:.2}%); under 50%: {}", 100.0 * identical as f64 / both.max(1) as f64, low.len());
+    for (r, o) in low.iter().take(10) {
+        println!("  {r}: {:.0}% of words shared", o * 100.0);
+    }
+    if s_both > 0 {
+        println!("Strong's tags: {s_both} verses tagged in both; {:.2}% of distinct numbers agree on average", 100.0 * s_agree / s_both as f64);
+    }
+    let ok = low.is_empty() && pct >= min_pct && both > 0;
+    println!("result: {} (no verse under 50%; at least {min_pct}% of verses 90% the same)", if ok { "PASS" } else { "FAIL" });
+    Ok(ok)
+}
+
+/// Does any verse of a Bible fit a *neighbouring* verse of a reference text
+/// in the same language clearly better than its own? Equal verse counts
+/// don't prove equal numbering: a verse can be split early in a chapter and
+/// merged later. Uses the Bible's mapping to the reference's scheme.
+fn verse_shift(reference: PathBuf, bible: PathBuf, max: usize) -> Result<bool> {
+    use sheaf_core::text::search_norm;
+    let (k, b) = (Resource::open(&reference)?, Resource::open(&bible)?);
+    let (ks, bs) = (k.versification()?, b.versification()?);
+    type Bag = HashMap<String, i64>;
+    let bags = |r: &Resource, scheme: &str| -> Result<HashMap<String, Bag>> {
+        let mut st = r.sql().prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND first_pos IS NOT NULL")?;
+        let rows: Vec<(String, i64, i64)> = st.query_map([scheme], |x| Ok((x.get(0)?, x.get(1)?, x.get(2)?)))?.collect::<std::result::Result<_, _>>()?;
+        let mut out = HashMap::new();
+        for (v, f, l) in rows {
+            let mut bag = Bag::new();
+            for w in r.tokens(f, l)?.iter().map(|t| search_norm(&t.text)).filter(|w| w.chars().count() > 3) {
+                *bag.entry(w).or_default() += 1;
+            }
+            out.insert(v, bag);
+        }
+        Ok(out)
+    };
+    let (kb, bb) = (bags(&k, &ks)?, bags(&b, &bs)?);
+    let size = |x: &Bag| x.values().sum::<i64>();
+    let fit = |x: &Bag, y: &Bag| x.iter().map(|(w, n)| n.min(y.get(w).unwrap_or(&0))).sum::<i64>() as f64 / size(x).max(size(y)).max(1) as f64;
+    let (mut checked, mut unmapped) = (0usize, 0usize);
+    let mut bad: BTreeMap<String, String> = BTreeMap::new();
+    for (v, bag) in &bb {
+        let to = if bs == ks { vec![v.clone()] } else { b.map_ref(&bs, &ks, v).map(|m| m.into_iter().map(|m| m.ref_).collect()).unwrap_or_default() };
+        let Some(own) = to.first().and_then(|t| kb.get(t).map(|x| (t, x))) else {
+            unmapped += 1;
+            continue;
+        };
+        checked += 1;
+        let (chapter, n) = own.0.rsplit_once('.').context("verse ref")?;
+        let n: i64 = n.parse()?;
+        for d in [-1, 1] {
+            if let Some(near) = kb.get(&format!("{chapter}.{}", n + d))
+                && size(bag) >= 4
+                && fit(bag, near) > fit(bag, own.1) + 0.3
+            {
+                bad.insert(v.clone(), format!("{v} fits {chapter}.{} better ({:.0}% against {:.0}%)", n + d, 100.0 * fit(bag, near), 100.0 * fit(bag, own.1)));
+            }
+        }
+    }
+    println!("{checked} verses compared ({unmapped} without a counterpart); {} fit a neighbour better", bad.len());
+    for m in bad.values().take(20) {
+        println!("  {m}");
+    }
+    let ok = checked > 0 && bad.len() <= max;
+    println!("result: {} (at most {max}; every case needs a look)", if ok { "PASS" } else { "FAIL" });
+    Ok(ok)
+}
+
+fn main() -> Result<std::process::ExitCode> {
+    let mut args = std::env::args().skip(1);
+    match args.next().as_deref() {
+        Some("tahot") => {
+            let sheaf = PathBuf::from(args.next().context("usage: sheaf-conformance tahot <wlc.sheaf> <TAHOT files...>")?);
+            let files: Vec<PathBuf> = args.map(PathBuf::from).collect();
+            if files.is_empty() {
+                bail!("no TAHOT files given");
+            }
+            let ok = tahot(sheaf, files)?;
+            Ok(if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
+        }
+        Some("bsb-text") => {
+            let usage = "usage: sheaf-conformance bsb-text <bsb.sheaf> <bsb.txt> [known difference, e.g. Matt.15.30]...";
+            let sheaf = PathBuf::from(args.next().context(usage)?);
+            let txt = PathBuf::from(args.next().context(usage)?);
+            let known: Vec<String> = args.collect();
+            let ok = bsb_text(sheaf, txt, &known)?;
+            Ok(if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
+        }
+        Some("align-strongs") => {
+            let usage = "usage: sheaf-conformance align-strongs <sheaf> <layer> <target.sheaf> <min-agree-pct>";
+            let sheaf = PathBuf::from(args.next().context(usage)?);
+            let layer = args.next().context(usage)?;
+            let target = PathBuf::from(args.next().context(usage)?);
+            let min: f64 = args.next().context(usage)?.parse().context(usage)?;
+            let ok = align_strongs(sheaf, layer, target, min)?;
+            Ok(if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
+        }
+        Some("lexicon-coverage") => {
+            let usage = "usage: sheaf-conformance lexicon-coverage <bible.sheaf> <layer> <lexicon.sheaf> <min-pct>";
+            let bible = PathBuf::from(args.next().context(usage)?);
+            let layer = args.next().context(usage)?;
+            let lexicon = PathBuf::from(args.next().context(usage)?);
+            let min: f64 = args.next().context(usage)?.parse().context(usage)?;
+            let ok = lexicon_coverage(bible, layer, lexicon, min)?;
+            Ok(if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
+        }
+        Some("same-text") => {
+            let usage = "usage: sheaf-conformance same-text <a.sheaf> <b.sheaf> <min-pct>";
+            let a = PathBuf::from(args.next().context(usage)?);
+            let b = PathBuf::from(args.next().context(usage)?);
+            let min: f64 = args.next().context(usage)?.parse().context(usage)?;
+            let ok = same_text(a, b, min)?;
+            Ok(if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
+        }
+        Some("verse-shift") => {
+            let usage = "usage: sheaf-conformance verse-shift <reference.sheaf> <bible.sheaf> <max>";
+            let a = PathBuf::from(args.next().context(usage)?);
+            let b = PathBuf::from(args.next().context(usage)?);
+            let max: usize = args.next().context(usage)?.parse().context(usage)?;
+            let ok = verse_shift(a, b, max)?;
+            Ok(if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
+        }
+        _ => bail!("usage: sheaf-conformance <tahot|bsb-text|align-strongs|lexicon-coverage|same-text|verse-shift> ..."),
+    }
+}

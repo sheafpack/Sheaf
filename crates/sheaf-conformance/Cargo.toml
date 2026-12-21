@@ -1,0 +1,14 @@
+[package]
+name = "sheaf-conformance"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+anyhow = "1"
+sheaf-core = { path = "../sheaf-core" }
+sheaf-refs = { path = "../sheaf-refs" }
+sheaf-import-oshb = { path = "../sheaf-import-oshb" }
+sheaf-import-stepbible = { path = "../sheaf-import-stepbible" }
+

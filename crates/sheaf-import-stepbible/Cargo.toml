@@ -1,0 +1,12 @@
+[package]
+name = "sheaf-import-stepbible"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+quick-xml = "0.41.0"
+sheaf-core = { path = "../sheaf-core" }
+sheaf-refs = { path = "../sheaf-refs" }
+thiserror = "2"
+

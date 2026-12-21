@@ -1,0 +1,20 @@
+# World English Bible (eng-web), Romans → KJV numbering.
+# The WEB prints the doxology as 14:24-26; its own footnote at 16:25 says the TR
+# numbers it 16:25-27. The WEB's 16:25 is a number with a note and no text.
+Rom.1.1-32	Rom.1.1-32
+Rom.2.1-29	Rom.2.1-29
+Rom.3.1-31	Rom.3.1-31
+Rom.4.1-25	Rom.4.1-25
+Rom.5.1-21	Rom.5.1-21
+Rom.6.1-23	Rom.6.1-23
+Rom.7.1-25	Rom.7.1-25
+Rom.8.1-39	Rom.8.1-39
+Rom.9.1-33	Rom.9.1-33
+Rom.10.1-21	Rom.10.1-21
+Rom.11.1-36	Rom.11.1-36
+Rom.12.1-21	Rom.12.1-21
+Rom.13.1-14	Rom.13.1-14
+Rom.14.1-23	Rom.14.1-23
+Rom.15.1-33	Rom.15.1-33
+Rom.16.1-24	Rom.16.1-24
+Rom.14.24-26	Rom.16.25-27

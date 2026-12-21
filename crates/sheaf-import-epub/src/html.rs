@@ -1,0 +1,690 @@
+//! Book text from the EPUB's XHTML: sections cut where the contents point,
+//! notes attached as footnotes, Scripture references linked.
+
+use std::collections::{HashMap, HashSet};
+
+use quick_xml::events::{BytesStart, Event};
+use sheaf_import_commentary::{RunBuilder, Section};
+
+use crate::package::{Target, TocEntry, Zip, attr, local, reader, resolve, text_of, tokens};
+use crate::{Error, Result, Stats};
+
+/// Elements whose text is never part of the book.
+const SKIP: &[&str] = &["head", "script", "style", "svg", "math", "nav", "img", "image", "audio", "video", "object", "iframe", "button", "input", "select", "textarea", "template"];
+
+/// Elements that start a new paragraph.
+const BLOCK: &[&str] = &[
+    "p", "div", "section", "article", "header", "footer", "aside", "main", "blockquote", "figure", "figcaption", "li", "ul", "ol", "dl", "dt", "dd", "table", "tr", "caption", "h1", "h2", "h3", "h4", "h5", "h6", "hgroup", "pre", "address", "hr", "body",
+];
+
+fn is_note(types: &[String], classes: &[String]) -> bool {
+    types.iter().any(|t| matches!(t.as_str(), "footnote" | "endnote" | "rearnote" | "note"))
+        || classes.iter().any(|c| matches!(c.as_str(), "footnote" | "endnote" | "tei-notetext"))
+}
+
+/// The label of a note in a list of notes (`<dt class="tei-notelabel">` before
+/// its `<dd class="tei-notetext">`, as in Project Gutenberg's TEI books): links
+/// lead to its id, and the note is the text after it.
+fn is_note_label(classes: &[String]) -> bool {
+    classes.iter().any(|c| c == "tei-notelabel")
+}
+
+fn is_poem(types: &[String], classes: &[String]) -> bool {
+    types.iter().any(|t| matches!(t.as_str(), "z3998:poem" | "z3998:verse" | "z3998:song" | "z3998:hymn" | "z3998:lyrics"))
+        || classes.iter().any(|c| matches!(c.as_str(), "poem" | "poetry" | "verse" | "stanza" | "hymn"))
+}
+
+/// Printed page numbers and similar furniture.
+fn is_furniture(types: &[String], classes: &[String]) -> bool {
+    // page numbers, and Project Gutenberg's header and licence (`pg-boilerplate`):
+    // with them gone the text is a plain public-domain book
+    types.iter().any(|t| t == "pagebreak")
+        || classes.iter().any(|c| matches!(c.as_str(), "pagenum" | "pageno" | "page-number" | "pagenumber" | "tei-pb" | "pg-boilerplate" | "tei-notelabel"))
+}
+
+/// Notes found in the book: every id inside a note → that note's text.
+#[derive(Default)]
+pub(crate) struct Notes {
+    texts: Vec<String>,
+    of: HashMap<Target, usize>,
+    /// Each file's notes, in order.
+    by_doc: HashMap<String, Vec<usize>>,
+    /// Where note references lead.
+    marks: Marks,
+    /// Notes some link in the running text points to.
+    referenced: HashSet<usize>,
+}
+
+/// Where note references lead, found before the notes are read.
+#[derive(Default)]
+pub(crate) struct Marks {
+    /// Elements that note references (`epub:type="noteref"`) lead to: those
+    /// elements are notes, however they are marked themselves.
+    targets: HashSet<Target>,
+    /// Blocks that are notes because a note marker ("1", "[1]", "*") links to a
+    /// bare anchor in them, or just before them: (file, element number).
+    blocks: HashSet<(String, usize)>,
+    /// The anchors that lead to each such block.
+    block_anchors: HashMap<(String, usize), Vec<Target>>,
+}
+
+/// Link text that marks a note: "1", "[12]", "(3)", "4.", "*", "†".
+fn is_marker(t: &str) -> bool {
+    marker_core(t).is_some()
+}
+
+fn marker_core(t: &str) -> Option<&str> {
+    let core = t.trim().trim_start_matches(['[', '(']).trim_end_matches([']', ')', '.', ':']);
+    let digits = !core.is_empty() && core.len() <= 3 && core.chars().all(|c| c.is_ascii_digit());
+    (digits || matches!(core, "*" | "†" | "‡" | "§")).then_some(core)
+}
+
+/// An id that marks a page of the printed book ("Page_267", "pg047", "p12").
+fn is_page_id(id: &str) -> bool {
+    let l = id.to_ascii_lowercase();
+    let rest = l.trim_start_matches("page").trim_start_matches("pg").trim_start_matches('p').trim_start_matches(['_', '-']);
+    rest.len() < l.len() && !rest.is_empty() && rest.chars().all(|c| c.is_ascii_alphanumeric())
+        && rest.chars().any(|c| c.is_ascii_digit())
+}
+
+/// Blocks that can hold a note.
+const NOTE_BLOCKS: [&str; 7] = ["p", "div", "li", "dd", "td", "blockquote", "aside"];
+
+/// Find the notes the text links to. Links marked `noteref` lead to notes. So
+/// do note markers leading to a bare anchor (as in older Project Gutenberg
+/// books): the note is the block the anchor is in, or, when that block has no
+/// other text, the next block if it starts with the same marker.
+fn note_marks(z: &mut Zip, docs: &[String]) -> Result<Marks> {
+    let mut marks = Marks::default();
+    // the marker text of each link that looks like a note reference
+    let mut markers: HashMap<Target, String> = HashMap::new();
+    for doc in docs {
+        let xml = z.text(doc)?;
+        let mut rd = reader(&xml);
+        // inside navigation or a page list: those links are not notes
+        let mut nav = 0usize;
+        let mut link: Option<(Target, String)> = None;
+        loop {
+            let ev = rd.read_event().map_err(|e| Error::Invalid(format!("{doc}: {e}")))?;
+            match &ev {
+                Event::Start(e) | Event::Empty(e) => {
+                    let name = local(e);
+                    let types = tokens(e, "epub:type");
+                    if matches!(ev, Event::Start(_))
+                        && (name == "nav" || types.iter().any(|t| t == "page-list") || tokens(e, "class").iter().any(|c| c == "pagelist"))
+                    {
+                        nav += 1;
+                    }
+                    if name == "a"
+                        && let Some(t) = attr(e, "href").and_then(|h| resolve(doc, &h))
+                    {
+                        if types.iter().any(|t| t == "noteref") {
+                            marks.targets.insert(t.clone());
+                        }
+                        if matches!(ev, Event::Start(_)) && nav == 0 {
+                            link = Some((t, String::new()));
+                        }
+                    }
+                }
+                Event::End(e) => {
+                    let name = String::from_utf8_lossy(e.local_name().as_ref()).to_ascii_lowercase();
+                    if name == "a"
+                        && let Some((t, text)) = link.take()
+                        && is_marker(&text)
+                    {
+                        markers.insert(t, text);
+                    } else if (name == "nav" || name == "ol") && nav > 0 {
+                        nav -= 1;
+                    }
+                }
+                Event::Eof => break,
+                _ => {
+                    if let (Some((_, text)), Some(t)) = (&mut link, text_of(&ev)) {
+                        text.push_str(&t);
+                    }
+                }
+            }
+        }
+    }
+    if markers.is_empty() {
+        return Ok(marks);
+    }
+    // a bare anchor a marker leads to, waiting for its block to end
+    struct Open {
+        anchors: Vec<Target>,
+        marker: String,
+        /// (element number, depth) of the block it is in
+        block: (usize, usize),
+        /// text in the block, apart from the anchor's own
+        text: String,
+    }
+    for doc in docs {
+        let xml = z.text(doc)?;
+        let mut rd = reader(&xml);
+        // open elements: (name, element number, whether text has come in it)
+        let mut stack: Vec<(String, usize, bool)> = Vec::new();
+        let mut k = 0usize;
+        let mut open: Option<Open> = None;
+        // anchors whose block was empty, waiting for the next block
+        let mut waiting: Option<(Vec<Target>, String)> = None;
+        let mut next: Option<(usize, usize, String)> = None;
+        // depth of an anchor whose own text is not the note's
+        let mut in_anchor: Option<usize> = None;
+        loop {
+            let ev = rd.read_event().map_err(|e| Error::Invalid(format!("{doc}: {e}")))?;
+            match &ev {
+                Event::Start(e) | Event::Empty(e) => {
+                    let ord = k;
+                    k += 1;
+                    let name = local(e);
+                    let t = attr(e, "id").map(|i| (doc.clone(), Some(i)));
+                    let bare = matches!(name.as_str(), "a" | "span")
+                        && !marks.targets.contains(t.as_ref().unwrap_or(&(String::new(), None)))
+                        && !t.as_ref().and_then(|t| t.1.as_deref()).is_some_and(is_page_id);
+                    if let Some(t) = t.filter(|t| bare && markers.contains_key(t)) {
+                        let marker = markers[&t].clone();
+                        match &mut open {
+                            Some(o) => o.anchors.push(t),
+                            None => {
+                                // a note's anchor starts its block; one in the middle
+                                // of a paragraph is a page or a place, not a note
+                                if let Some(depth) = stack.iter().rposition(|(n, _, _)| NOTE_BLOCKS.contains(&n.as_str()))
+                                    && !stack[depth].2
+                                {
+                                    open = Some(Open { anchors: vec![t], marker, block: (stack[depth].1, depth), text: String::new() });
+                                }
+                            }
+                        }
+                        if matches!(ev, Event::Start(_)) {
+                            in_anchor = Some(stack.len());
+                        }
+                    } else if waiting.is_some() && next.is_none() && NOTE_BLOCKS.contains(&name.as_str()) && matches!(ev, Event::Start(_)) {
+                        next = Some((ord, stack.len(), String::new()));
+                    }
+                    if matches!(ev, Event::Start(_)) {
+                        stack.push((name, ord, false));
+                    }
+                }
+                Event::End(_) => {
+                    stack.pop();
+                    if in_anchor == Some(stack.len()) {
+                        in_anchor = None;
+                    }
+                    if let Some(o) = open.take_if(|o| stack.len() == o.block.1) {
+                        if o.text.trim().is_empty() {
+                            waiting = Some((o.anchors, o.marker));
+                        } else {
+                            marks.blocks.insert((doc.clone(), o.block.0));
+                            marks.block_anchors.insert((doc.clone(), o.block.0), o.anchors);
+                        }
+                    }
+                    if let Some((ord, _, text)) = next.take_if(|n| stack.len() == n.1) {
+                        let (anchors, marker) = waiting.take().expect("next is only set while waiting");
+                        let core = marker_core(&marker).unwrap_or_default();
+                        if text.trim_start().trim_start_matches(['[', '(']).starts_with(core) {
+                            marks.blocks.insert((doc.clone(), ord));
+                            marks.block_anchors.insert((doc.clone(), ord), anchors);
+                        }
+                    }
+                }
+                Event::Eof => break,
+                _ => {
+                    if let Some(t) = text_of(&ev) {
+                        if !t.trim().is_empty() {
+                            for s in &mut stack {
+                                s.2 = true;
+                            }
+                        }
+                        if let Some(o) = &mut open
+                            && in_anchor.is_none()
+                        {
+                            o.text.push_str(&t);
+                        }
+                        if let Some((_, _, text)) = &mut next {
+                            text.push_str(&t);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(marks)
+}
+
+/// First pass: collect notes, and which of them the text links to.
+pub(crate) fn notes(z: &mut Zip, docs: &[String], skip_ids: &HashSet<String>) -> Result<Notes> {
+    let marks = note_marks(z, docs)?;
+    let marked = &marks.targets;
+    let mut n = Notes::default();
+    let mut links: Vec<Target> = Vec::new();
+    let mut inner_links: Vec<(usize, Target)> = Vec::new();
+    for doc in docs {
+        let xml = z.text(doc)?;
+        let mut rd = reader(&xml);
+        // per open element: (the note it starts, whether its text is left out,
+        // whether it is a note's label)
+        let mut stack: Vec<(Option<usize>, bool, bool)> = Vec::new();
+        // ids in a note label, for the note after it
+        let mut label_ids: Vec<String> = Vec::new();
+        // element number, as in `note_marks`
+        let mut k = 0usize;
+        loop {
+            let ev = rd.read_event().map_err(|e| Error::Invalid(format!("{doc}: {e}")))?;
+            let inside = stack.iter().rev().find_map(|s| s.0);
+            let quiet = stack.iter().any(|s| s.1);
+            let in_label = stack.iter().any(|s| s.2);
+            match &ev {
+                Event::Start(e) | Event::Empty(e) => {
+                    let ord = k;
+                    k += 1;
+                    let name = local(e);
+                    let (types, classes) = (tokens(e, "epub:type"), tokens(e, "class"));
+                    let id = attr(e, "id");
+                    let target = id.as_ref().is_some_and(|i| marked.contains(&(doc.clone(), Some(i.clone()))));
+                    let block = marks.blocks.contains(&(doc.clone(), ord));
+                    let starts = (inside.is_none() && (is_note(&types, &classes) || target || block)).then(|| {
+                        n.texts.push(String::new());
+                        n.by_doc.entry(doc.clone()).or_default().push(n.texts.len() - 1);
+                        n.texts.len() - 1
+                    });
+                    let label = is_note_label(&classes);
+                    if let Some(id) = &id
+                        && (label || in_label)
+                    {
+                        label_ids.push(id.clone());
+                    }
+                    if let Some(i) = starts {
+                        for l in label_ids.drain(..) {
+                            n.of.insert((doc.clone(), Some(l)), i);
+                        }
+                        for t in marks.block_anchors.get(&(doc.clone(), ord)).into_iter().flatten() {
+                            n.of.insert(t.clone(), i);
+                        }
+                    }
+                    if let (Some(i), Some(id)) = (starts.or(inside), &id) {
+                        n.of.insert((doc.clone(), Some(id.clone())), i);
+                    }
+                    let href = (name == "a").then(|| attr(e, "href")).flatten();
+                    if inside.is_none()
+                        && starts.is_none()
+                        && let Some(t) = href.as_deref().and_then(|h| resolve(doc, h))
+                        && !id.as_ref().is_some_and(|i| skip_ids.contains(i))
+                    {
+                        links.push(t);
+                    } else if let (Some(i), Some(t)) = (inside, href.as_deref().and_then(|h| resolve(doc, h))) {
+                        // a note on a note
+                        if marked.contains(&t) {
+                            inner_links.push((i, t));
+                        }
+                    }
+                    // inside a note: its backlinks and number labels
+                    let backlink = inside.is_some() && (types.iter().any(|t| t == "backlink") || href.as_deref().is_some_and(|h| h.contains('#')));
+                    if matches!(ev, Event::Start(_)) {
+                        stack.push((starts, backlink || SKIP.contains(&name.as_str()) || is_furniture(&types, &classes), label));
+                        if BLOCK.contains(&name.as_str())
+                            && let Some(i) = inside
+                        {
+                            n.texts[i].push(' ');
+                        }
+                    } else if name == "br"
+                        && let Some(i) = inside
+                    {
+                        n.texts[i].push(' ');
+                    }
+                }
+                Event::End(_) => {
+                    stack.pop();
+                }
+                Event::Eof => break,
+                _ => {
+                    if let (Some(i), false, Some(t)) = (inside, quiet, text_of(&ev)) {
+                        n.texts[i].push_str(&t);
+                    }
+                }
+            }
+        }
+    }
+    for t in &mut n.texts {
+        *t = t.split_whitespace().collect::<Vec<_>>().join(" ");
+        // a note's own number, left before its text ("1 ()", "[2]", "3:"), or
+        // the punctuation after a number that was a link (". Jer. xvii. 9.")
+        if let Some((first, rest)) = t.split_once(' ')
+            && is_marker(first)
+        {
+            *t = rest.to_string();
+        }
+        let tidy = t.trim_start_matches(['.', ':', ' ']).trim_start_matches("()").trim_start();
+        if tidy.len() != t.len() {
+            *t = tidy.to_string();
+        }
+    }
+    n.marks = marks;
+    for l in links {
+        if let Some(&i) = n.of.get(&l) {
+            n.referenced.insert(i);
+        }
+    }
+    // a note on a note is added to the end of the note that links to it
+    // (one level: the added text is as first collected)
+    let first = n.texts.clone();
+    for (parent, l) in inner_links {
+        if let Some(&i) = n.of.get(&l)
+            && i != parent
+            && !first[i].is_empty()
+        {
+            let t = &mut n.texts[parent];
+            t.push_str(" [");
+            t.push_str(&first[i]);
+            t.push(']');
+            n.referenced.insert(i);
+        }
+    }
+    Ok(n)
+}
+
+/// What an open element changes, undone when it closes.
+#[derive(Default)]
+struct Frame {
+    style: Option<&'static str>,
+    block: Option<&'static str>,
+    link: Option<String>,
+    quiet: bool,
+    breaks: bool,
+    note: bool,
+}
+
+pub(crate) struct Laid {
+    pub sections: Vec<Section>,
+    /// For each section, the anchors (file, id) inside it.
+    pub anchors: HashMap<Target, usize>,
+}
+
+struct Layout<'a> {
+    toc: &'a [TocEntry],
+    at: HashMap<&'a Target, Vec<usize>>,
+    notes: &'a Notes,
+    skip_ids: &'a HashSet<String>,
+    /// Text before the element with this id is left out.
+    start_at: Option<&'a str>,
+    /// Text from the element with this id on is left out.
+    end_at: Option<&'a str>,
+    before_start: bool,
+    ended: bool,
+    scripture: bool,
+    stats: &'a mut Stats,
+    /// Section 0 holds any text before the first contents entry.
+    sections: Vec<Section>,
+    b: RunBuilder,
+    started: HashSet<usize>,
+    anchors: HashMap<Target, usize>,
+    pending: String,
+    frames: Vec<Frame>,
+    /// Notes met so far in this file.
+    doc_notes: usize,
+}
+
+impl Layout<'_> {
+    fn current(&self) -> usize {
+        self.sections.len() - 1
+    }
+
+    fn styles(&self) -> Vec<&'static str> {
+        let mut s: Vec<&'static str> = self.frames.iter().filter_map(|f| f.style).collect();
+        s.sort_unstable();
+        s.dedup();
+        s
+    }
+
+    fn quiet(&self) -> bool {
+        self.before_start || self.ended || self.frames.iter().any(|f| f.quiet)
+    }
+
+    /// Lay out the text read since the last element.
+    fn flush_text(&mut self) {
+        let text = std::mem::take(&mut self.pending);
+        if text.is_empty() || self.quiet() {
+            return;
+        }
+        let styles = self.styles();
+        let block = self.frames.iter().rev().find_map(|f| f.block);
+        let link = self.frames.iter().rev().find_map(|f| f.link.clone());
+        if let Some(l) = link {
+            self.b.text(&text, &styles, &[l], block);
+            return;
+        }
+        let mut from = 0;
+        if self.scripture {
+            for f in sheaf_refs::prose::find(&text) {
+                self.b.text(&text[from..f.start], &styles, &[], block);
+                self.b.text(&text[f.start..f.end], &styles, &[f.osis], block);
+                self.stats.scripture += 1;
+                from = f.end;
+            }
+        }
+        self.b.text(&text[from..], &styles, &[], block);
+    }
+
+    fn end_section(&mut self) {
+        let runs = self.b.take();
+        let i = self.current();
+        self.sections[i].runs.extend(runs);
+    }
+
+    /// Start the sections the contents place here.
+    fn arrive(&mut self, t: &Target) {
+        let Some(entries) = self.at.get(t).cloned() else { return };
+        for e in entries {
+            if !self.started.insert(e) {
+                continue;
+            }
+            self.end_section();
+            let prev = self.sections.last().map_or(0, |s| s.depth);
+            let depth = if self.sections.len() == 1 { 0 } else { self.toc[e].depth.min(prev + 1) };
+            self.sections.push(Section { title: self.toc[e].title.clone(), depth, runs: vec![] });
+        }
+    }
+
+    /// `ord`: the element's number in its file, as in `note_marks`.
+    fn start(&mut self, doc: &str, e: &BytesStart<'_>, empty: bool, ord: usize) {
+        self.flush_text();
+        let name = local(e);
+        let (types, classes) = (tokens(e, "epub:type"), tokens(e, "class"));
+        let id = attr(e, "id");
+        if let Some(id) = &id {
+            if self.start_at == Some(id.as_str()) {
+                self.before_start = false;
+            }
+            if self.end_at == Some(id.as_str()) {
+                self.ended = true;
+            }
+            let t = (doc.to_string(), Some(id.clone()));
+            self.arrive(&t);
+            let here = self.current();
+            self.anchors.entry(t).or_insert(here);
+        }
+        let mut f = Frame::default();
+        let skipped = id.as_ref().is_some_and(|i| self.skip_ids.contains(i));
+        if skipped || SKIP.contains(&name.as_str()) || is_furniture(&types, &classes) {
+            f.quiet = true;
+            if matches!(name.as_str(), "img" | "image" | "svg") && !self.quiet() {
+                self.stats.images += 1;
+            }
+        }
+        // a note the text links to is shown with its link instead
+        let target = id.as_ref().is_some_and(|i| self.notes.marks.targets.contains(&(doc.to_string(), Some(i.clone()))));
+        let block = self.notes.marks.blocks.contains(&(doc.to_string(), ord));
+        if (is_note(&types, &classes) || target || block) && !self.frames.iter().any(|f| f.note) {
+            f.note = true;
+            let n = self.notes.by_doc.get(doc).and_then(|v| v.get(self.doc_notes)).copied();
+            self.doc_notes += 1;
+            if n.is_some_and(|n| self.notes.referenced.contains(&n)) {
+                f.quiet = true;
+            }
+        }
+        if name == "a"
+            && !self.quiet()
+            && let Some(h) = attr(e, "href")
+        {
+            match resolve(doc, &h) {
+                Some(t) => match self.notes.of.get(&t) {
+                    Some(&n) => {
+                        let text = &self.notes.texts[n];
+                        if !text.is_empty() {
+                            if self.b.runs.is_empty() {
+                                self.stats.notes_lost += 1;
+                            } else {
+                                self.b.footnote(text);
+                                self.stats.notes += 1;
+                            }
+                        }
+                        f.quiet = true;
+                    }
+                    None => f.link = Some(format!("anchor:{}#{}", t.0, t.1.unwrap_or_default())),
+                },
+                None => self.stats.web_links += 1,
+            }
+        }
+        if BLOCK.contains(&name.as_str()) {
+            self.b.brk("par");
+            f.breaks = true;
+        }
+        match name.as_str() {
+            "br" => self.b.brk("line"),
+            "i" | "em" | "cite" | "var" | "dfn" => f.style = Some("i"),
+            "b" | "strong" => f.style = Some("b"),
+            "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => f.block = Some("heading"),
+            _ => {}
+        }
+        if classes.iter().any(|c| matches!(c.as_str(), "small-caps" | "smallcaps" | "smcap" | "sc")) {
+            f.style = Some("sc");
+        }
+        if is_poem(&types, &classes) {
+            f.block = Some("verse");
+        } else if name == "blockquote" {
+            f.block = Some("quote");
+        }
+        // titles in a section's header read as headings
+        if (types.iter().any(|t| t == "title" || t == "subtitle") || name == "hgroup") && f.block.is_none() {
+            f.block = Some("heading");
+        }
+        if !empty {
+            self.frames.push(f);
+        } else if f.breaks {
+            self.b.brk("par");
+        }
+    }
+
+    fn end(&mut self) {
+        self.flush_text();
+        if let Some(f) = self.frames.pop()
+            && f.breaks
+        {
+            self.b.brk("par");
+        }
+    }
+}
+
+/// Where the text starts and ends: element ids (`--start-at`, `--end-at`).
+#[derive(Default, Clone, Copy)]
+pub(crate) struct Cut<'a> {
+    pub start_at: Option<&'a str>,
+    pub end_at: Option<&'a str>,
+}
+
+/// Second pass: the sections, in reading order.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn lay_out(
+    z: &mut Zip,
+    docs: &[String],
+    toc: &[TocEntry],
+    notes: &Notes,
+    skip_ids: &HashSet<String>,
+    cut: Cut<'_>,
+    scripture: bool,
+    stats: &mut Stats,
+) -> Result<Laid> {
+    let mut at: HashMap<&Target, Vec<usize>> = HashMap::new();
+    for (i, e) in toc.iter().enumerate() {
+        if let Some(t) = &e.target {
+            at.entry(t).or_default().push(i);
+        }
+    }
+    let mut l = Layout {
+        toc,
+        at,
+        notes,
+        skip_ids,
+        start_at: cut.start_at,
+        end_at: cut.end_at,
+        before_start: cut.start_at.is_some(),
+        ended: false,
+        scripture,
+        stats,
+        sections: vec![Section::default()],
+        b: RunBuilder::default(),
+        started: HashSet::new(),
+        anchors: HashMap::new(),
+        pending: String::new(),
+        frames: Vec::new(),
+        doc_notes: 0,
+    };
+    for doc in docs {
+        let xml = z.text(doc)?;
+        let mut rd = reader(&xml);
+        l.frames.clear();
+        l.doc_notes = 0;
+        l.arrive(&(doc.clone(), None));
+        let here = l.current();
+        l.anchors.entry((doc.clone(), None)).or_insert(here);
+        let mut in_body = false;
+        // element number, as in `note_marks`
+        let mut k = 0usize;
+        loop {
+            let ev = rd.read_event().map_err(|e| Error::Invalid(format!("{doc}: {e}")))?;
+            if matches!(ev, Event::Start(_) | Event::Empty(_)) {
+                k += 1;
+            }
+            let ord = k.wrapping_sub(1);
+            match &ev {
+                Event::Start(e) if !in_body => in_body = local(e) == "body",
+                Event::Start(e) => l.start(doc, e, false, ord),
+                Event::Empty(e) if in_body => l.start(doc, e, true, ord),
+                Event::End(e) if in_body => {
+                    if local_end(e) == "body" {
+                        l.flush_text();
+                        in_body = false;
+                    } else {
+                        l.end();
+                    }
+                }
+                Event::Eof => break,
+                _ if in_body => {
+                    if let Some(t) = text_of(&ev) {
+                        l.pending.push_str(&t);
+                    }
+                }
+                _ => {}
+            }
+        }
+        l.flush_text();
+        l.b.brk("par");
+    }
+    l.end_section();
+    let missing: Vec<&str> = (0..toc.len()).filter(|i| !l.started.contains(i)).map(|i| toc[i].title.as_str()).collect();
+    if !missing.is_empty() {
+        return Err(Error::Invalid(format!("contents entries whose place was not found in the text: {}", missing.join("; "))));
+    }
+    if l.before_start {
+        return Err(Error::Invalid(format!("no element with the id {} to start at", cut.start_at.unwrap_or_default())));
+    }
+    if let Some(end) = cut.end_at
+        && !l.ended
+    {
+        return Err(Error::Invalid(format!("no element with the id {end} to end at")));
+    }
+    Ok(Laid { sections: l.sections, anchors: l.anchors })
+}
+
+fn local_end(e: &quick_xml::events::BytesEnd<'_>) -> String {
+    String::from_utf8_lossy(e.local_name().as_ref()).to_ascii_lowercase()
+}

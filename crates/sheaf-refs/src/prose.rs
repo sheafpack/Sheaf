@@ -1,0 +1,493 @@
+//! Bible references written in running prose, for importers of books that
+//! cite Scripture as plain text: `John 3:16`, `Rom. viii. 28`, `1 Cor.
+//! 13:4–7; 14:1`, `Matt. 5:3, 5, 7`, `Psalm 23`, `St. John vi. 37`.
+//!
+//! Finding never guesses: a reference is returned only if its book is named
+//! unambiguously and its chapter and verses exist in the KJV's numbering.
+//! Everything else stays plain text. Book names must be capitalised, and a
+//! chapter on its own (`Romans 8`) counts only after a full book name or an
+//! abbreviation with a full stop, so `Act 3` of a play is not Acts 3.
+
+use crate::v11n::KJV;
+use crate::{BOOKS, Book, PROTESTANT_BOOKS};
+
+/// A reference found in text: its byte range and its OSIS form in KJV
+/// numbering (`Rom.8.28`, `Rom.8.28-Rom.8.30`, `Ps.23`, `Rom.9-Rom.11`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Found {
+    pub start: usize,
+    pub end: usize,
+    pub osis: String,
+}
+
+/// Every reference in `text`, in order. A list (`Matt. 5:3, 5, 7`) gives one
+/// [`Found`] per item, each covering its own numbers.
+pub fn find(text: &str) -> Vec<Found> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < text.len() {
+        let starts_word = text[..i].chars().next_back().is_none_or(|c| !c.is_alphanumeric());
+        if starts_word && let Some((found, end)) = reference_at(text, i) {
+            out.extend(found);
+            i = end;
+            continue;
+        }
+        i += text[i..].chars().next().map_or(1, char::len_utf8);
+    }
+    out
+}
+
+/// White space inside references: spaces, no-break and thin spaces, and the
+/// word joiner some publishers put between a number and a name.
+fn is_space(c: char) -> bool {
+    c.is_whitespace() || matches!(c, '\u{a0}' | '\u{2009}' | '\u{202f}' | '\u{2060}' | '\u{200b}')
+}
+
+struct Cur<'a> {
+    s: &'a str,
+    i: usize,
+}
+
+impl<'a> Cur<'a> {
+    fn peek(&self) -> Option<char> {
+        self.s[self.i..].chars().next()
+    }
+    fn eat(&mut self, c: char) -> bool {
+        if self.peek() == Some(c) {
+            self.i += c.len_utf8();
+            true
+        } else {
+            false
+        }
+    }
+    fn spaces(&mut self) -> usize {
+        let start = self.i;
+        while let Some(c) = self.peek().filter(|c| is_space(*c)) {
+            self.i += c.len_utf8();
+        }
+        self.i - start
+    }
+    fn take_while(&mut self, f: impl Fn(char) -> bool) -> &'a str {
+        let start = self.i;
+        while let Some(c) = self.peek().filter(|c| f(*c)) {
+            self.i += c.len_utf8();
+        }
+        &self.s[start..self.i]
+    }
+    /// A number of 1–3 digits that isn't part of a longer word or number.
+    fn number(&mut self) -> Option<u32> {
+        let save = self.i;
+        let d = self.take_while(|c| c.is_ascii_digit());
+        if d.is_empty() || d.len() > 3 || self.peek().is_some_and(|c| c.is_alphanumeric() && !matches!(c, 'a' | 'b')) {
+            self.i = save;
+            return None;
+        }
+        // a verse part (`28a`) counts as the verse
+        if matches!(self.peek(), Some('a' | 'b')) && !self.s[self.i + 1..].chars().next().is_some_and(char::is_alphanumeric) {
+            self.i += 1;
+        }
+        d.parse().ok().filter(|n| *n > 0)
+    }
+    /// A Roman numeral chapter (`viii`, `XXIII`), all one case.
+    fn roman(&mut self) -> Option<u32> {
+        let save = self.i;
+        let w = self.take_while(|c| c.is_ascii_alphabetic());
+        let n = roman_value(w).filter(|_| !w.is_empty());
+        if n.is_none() {
+            self.i = save;
+        }
+        n
+    }
+    fn dash(&mut self) -> bool {
+        let save = self.i;
+        self.spaces();
+        if self.eat('-') || self.eat('–') || self.eat('—') || self.eat('‐') || self.eat('‑') {
+            self.spaces();
+            true
+        } else {
+            self.i = save;
+            false
+        }
+    }
+}
+
+fn roman_value(w: &str) -> Option<u32> {
+    let lower = w.chars().all(|c| "ivxlc".contains(c));
+    let upper = w.chars().all(|c| "IVXLC".contains(c));
+    if !(lower || upper) || w.len() > 8 {
+        return None;
+    }
+    let v = |c: char| match c.to_ascii_lowercase() {
+        'i' => 1,
+        'v' => 5,
+        'x' => 10,
+        'l' => 50,
+        _ => 100,
+    };
+    let cs: Vec<u32> = w.chars().map(v).collect();
+    let mut n = 0;
+    for (k, &x) in cs.iter().enumerate() {
+        if cs.get(k + 1).is_some_and(|&y| y > x) { n -= x as i32 } else { n += x as i32 }
+    }
+    // only the canonical spelling (`iv`, not `iiii`)
+    let n = u32::try_from(n).ok().filter(|n| *n > 0)?;
+    (to_roman(n) == w.to_ascii_lowercase()).then_some(n)
+}
+
+fn to_roman(mut n: u32) -> String {
+    let mut s = String::new();
+    for (v, r) in [(100, "c"), (90, "xc"), (50, "l"), (40, "xl"), (10, "x"), (9, "ix"), (5, "v"), (4, "iv"), (1, "i")] {
+        while n >= v {
+            s.push_str(r);
+            n -= v;
+        }
+    }
+    s
+}
+
+/// A book named in prose: (book, whether the name is a full name).
+fn resolve(num: Option<u32>, word: &str, dotted: bool) -> Option<(&'static Book, bool)> {
+    let w = word.to_lowercase();
+    let key = match num {
+        Some(n) => format!("{n}{w}"),
+        None => w.clone(),
+    };
+    let books = &BOOKS[..PROTESTANT_BOOKS];
+    let by_osis = |o: &str| books.iter().find(|b| b.osis == o);
+    let special = match key.as_str() {
+        "psalm" | "psalms" => Some(("Ps", true)),
+        "phil" => Some(("Phil", false)),
+        "cant" => Some(("Song", false)),
+        "canticles" => Some(("Song", true)),
+        "revelations" => Some(("Rev", true)),
+        "apoc" => Some(("Rev", false)),
+        _ => None,
+    };
+    if let Some((o, full)) = special {
+        return by_osis(o).map(|b| (b, full));
+    }
+    let compact = |s: &str| s.chars().filter(|c| !c.is_whitespace()).collect::<String>().to_lowercase();
+    for b in books {
+        if compact(b.name) == key {
+            return Some((b, true));
+        }
+    }
+    // two-letter abbreviations are common words: only with a full stop
+    if w.chars().count() < 3 && !dotted {
+        return None;
+    }
+    for b in books {
+        if b.osis.to_lowercase() == key || b.aliases.contains(&key.as_str()) {
+            return Some((b, false));
+        }
+    }
+    if w.chars().count() < 3 {
+        return None;
+    }
+    let mut hits = books.iter().filter(|b| compact(b.name).starts_with(&key) || b.aliases.iter().any(|a| a.starts_with(&key)));
+    match (hits.next(), hits.next()) {
+        (Some(b), None) => Some((b, false)),
+        _ => None,
+    }
+}
+
+/// The book named at the cursor, after an optional `St.` and number.
+fn book_at(c: &mut Cur<'_>) -> Option<(&'static Book, bool, bool)> {
+    let save = c.i;
+    // `St. John`, `S. Matthew`
+    let saint = {
+        let w = c.take_while(|ch| ch.is_alphabetic());
+        if (w == "St" || w == "S") && c.eat('.') && c.spaces() > 0 {
+            true
+        } else {
+            c.i = save;
+            false
+        }
+    };
+    let at = c.i;
+    let num = {
+        let d = c.take_while(|ch| ch.is_ascii_digit());
+        match d {
+            "1" | "2" | "3" => {
+                let n = d.parse::<u32>().ok();
+                let suffix = c.take_while(|ch| ch.is_ascii_lowercase());
+                if !matches!(suffix, "" | "st" | "nd" | "rd") {
+                    c.i = at;
+                    None
+                } else {
+                    c.eat('.');
+                    c.spaces();
+                    n
+                }
+            }
+            "" => {
+                let w = c.take_while(|ch| ch.is_alphabetic());
+                let n = match w {
+                    "I" | "First" => Some(1),
+                    "II" | "Second" => Some(2),
+                    "III" | "Third" => Some(3),
+                    _ => None,
+                };
+                if n.is_some() && c.spaces() > 0 {
+                    n
+                } else {
+                    c.i = at;
+                    None
+                }
+            }
+            _ => {
+                c.i = at;
+                None
+            }
+        }
+    };
+    let word = c.take_while(|ch| ch.is_alphabetic());
+    if !word.chars().next().is_some_and(char::is_uppercase) {
+        c.i = save;
+        return None;
+    }
+    // `Song of Solomon`, `Song of Songs`
+    if word == "Song" {
+        let after = c.i;
+        c.spaces();
+        if c.take_while(|ch| ch.is_alphabetic()) == "of" && c.spaces() > 0 && matches!(c.take_while(|ch| ch.is_alphabetic()), "Solomon" | "Songs") {
+            return by_name("Song").map(|b| (b, true, false));
+        }
+        c.i = after;
+    }
+    let dotted = c.eat('.');
+    let (b, full) = resolve(num, word, dotted)?;
+    // `St.` goes only with the gospels
+    if saint && !matches!(b.osis, "Matt" | "Mark" | "Luke" | "John") {
+        c.i = save;
+        return None;
+    }
+    Some((b, full, dotted))
+}
+
+fn by_name(osis: &str) -> Option<&'static Book> {
+    BOOKS.iter().find(|b| b.osis == osis)
+}
+
+/// A reference starting at byte `i`, with its items and where it ends.
+fn reference_at(s: &str, i: usize) -> Option<(Vec<Found>, usize)> {
+    let mut c = Cur { s, i };
+    let (book, full, dotted) = book_at(&mut c)?;
+    let gap = c.spaces();
+    if gap == 0 && !dotted {
+        return None;
+    }
+    let one_chapter = KJV.chapters(book).is_some_and(|ch| ch.len() == 1);
+    let mut out = Vec::new();
+    let first_start = i;
+    // the first item: chapter, then verse(s)
+    let (chapter, roman) = match c.number() {
+        Some(n) => (n, false),
+        None => (c.roman()?, true),
+    };
+    let item = |c: &mut Cur<'_>, chapter: u32, roman: bool, first: bool| -> Option<(u32, String)> {
+        let save = c.i;
+        // `3:16`, `3.16`; after a Roman chapter `viii. 28`, `viii, 28`
+        let verse = {
+            let sep = c.eat(':') || c.eat('.') || (roman && c.eat(','));
+            let spaced = c.spaces() > 0;
+            match sep {
+                true if !spaced || roman => c.number(),
+                _ => None,
+            }
+        };
+        let Some(v) = verse else {
+            c.i = save;
+            if one_chapter && !roman {
+                // `Jude 3`: the only chapter's verse
+                let v2 = if c.dash() { c.number() } else { None };
+                return osis_verses(book, 1, chapter, v2.map(|v| (1, v))).map(|o| (1, o));
+            }
+            if !first || !(full || dotted) {
+                return None;
+            }
+            // a whole chapter, or chapters `9–11`
+            let after = c.i;
+            let to = if !roman && c.dash() { c.number() } else { None };
+            if to.is_none() {
+                c.i = after;
+            }
+            // `Mark 12 men`: a number before more words is usually not a
+            // chapter (`Psalm 23 says` is)
+            let end = c.i;
+            c.spaces();
+            let word_follows = c.peek().is_some_and(char::is_alphabetic);
+            c.i = end;
+            if word_follows && book.osis != "Ps" {
+                return None;
+            }
+            return osis_chapters(book, chapter, to).map(|o| (chapter, o));
+        };
+        let after = c.i;
+        let end = if c.dash() {
+            match c.number() {
+                Some(n) if c.eat(':') => c.number().map(|v2| (n, v2)),
+                Some(n) => Some((chapter, n)),
+                None => None,
+            }
+        } else {
+            None
+        };
+        if end.is_none() {
+            c.i = after;
+        }
+        osis_verses(book, chapter, v, end).map(|o| (chapter, o))
+    };
+    let (mut chapter, osis) = item(&mut c, chapter, roman, true)?;
+    out.push(Found { start: first_start, end: c.i, osis });
+    // more items: `, 5`, `, 7–9`, `; 14:1`, `, 9:1`
+    loop {
+        let save = c.i;
+        let semi = if c.eat(',') {
+            false
+        } else if c.eat(';') {
+            true
+        } else {
+            break;
+        };
+        c.spaces();
+        let start = c.i;
+        let Some(n) = c.number() else {
+            c.i = save;
+            break;
+        };
+        // `, 1 John 4:8` starts another reference
+        let look = c.i;
+        c.spaces();
+        if c.peek().is_some_and(char::is_alphabetic) {
+            c.i = save;
+            break;
+        }
+        c.i = look;
+        let next = if c.peek() == Some(':') {
+            item(&mut c, n, false, false)
+        } else if semi && !one_chapter {
+            // `; 14` alone is too uncertain
+            None
+        } else {
+            let ch = if one_chapter { 1 } else { chapter };
+            let end = if c.dash() { c.number() } else { None };
+            osis_verses(book, ch, n, end.map(|v| (ch, v))).map(|o| (ch, o))
+        };
+        match next {
+            Some((ch, osis)) => {
+                chapter = ch;
+                out.push(Found { start, end: c.i, osis });
+            }
+            None => {
+                c.i = save;
+                break;
+            }
+        }
+    }
+    let end = c.i;
+    Some((out, end))
+}
+
+fn osis_verses(book: &Book, chapter: u32, verse: u32, end: Option<(u32, u32)>) -> Option<String> {
+    let ok = |c: u32, v: u32| KJV.verses(book, c).is_some_and(|n| v >= 1 && v <= n);
+    if !ok(chapter, verse) {
+        return None;
+    }
+    let one = format!("{}.{chapter}.{verse}", book.osis);
+    match end {
+        None => Some(one),
+        Some((c2, v2)) if (c2, v2) > (chapter, verse) && ok(c2, v2) => Some(format!("{one}-{}.{c2}.{v2}", book.osis)),
+        Some(_) => None,
+    }
+}
+
+fn osis_chapters(book: &Book, chapter: u32, to: Option<u32>) -> Option<String> {
+    let ok = |c: u32| KJV.verses(book, c).is_some();
+    if !ok(chapter) {
+        return None;
+    }
+    match to {
+        None => Some(format!("{}.{chapter}", book.osis)),
+        Some(t) if t > chapter && ok(t) => Some(format!("{0}.{chapter}-{0}.{t}", book.osis)),
+        Some(_) => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn refs(s: &str) -> Vec<String> {
+        find(s).into_iter().map(|f| f.osis).collect()
+    }
+
+    fn spans(s: &str) -> Vec<&str> {
+        find(s).into_iter().map(|f| &s[f.start..f.end]).collect()
+    }
+
+    #[test]
+    fn modern_forms() {
+        assert_eq!(refs("For God so loved (John 3:16) the world."), ["John.3.16"]);
+        assert_eq!(refs("Isaiah 64:6; Luke 14:33; Psalms 38:4; Habakkuk 2:2; Acts 16:31."), ["Isa.64.6", "Luke.14.33", "Ps.38.4", "Hab.2.2", "Acts.16.31"]);
+        assert_eq!(refs("see 1 Cor. 13:4–7; 14:1 and 2\u{a0}Peter 1:19"), ["1Cor.13.4-1Cor.13.7", "1Cor.14.1", "2Pet.1.19"]);
+        assert_eq!(refs("Matt. 5:3, 5, 7–9."), ["Matt.5.3", "Matt.5.5", "Matt.5.7-Matt.5.9"]);
+        assert_eq!(refs("Rom 8:28, 9:1"), ["Rom.8.28", "Rom.9.1"]);
+        assert_eq!(refs("Gen. 1:31–2:3"), ["Gen.1.31-Gen.2.3"]);
+        assert_eq!(refs("John 3.16"), ["John.3.16"]);
+        assert_eq!(refs("Song of Solomon 2:4, Song 2:5"), ["Song.2.4", "Song.2.5"]);
+        assert_eq!(refs("1John 4:8 and II Tim. 3:16 and First Corinthians 13:13"), ["1John.4.8", "2Tim.3.16", "1Cor.13.13"]);
+        assert_eq!(refs("Rom. 8:28a"), ["Rom.8.28"]);
+    }
+
+    #[test]
+    fn old_forms() {
+        assert_eq!(refs("Rom. viii. 28; Matt. v. 3"), ["Rom.8.28", "Matt.5.3"]);
+        assert_eq!(refs("St. John vi. 37, 40"), ["John.6.37", "John.6.40"]);
+        assert_eq!(refs("Ps. cxix. 105"), ["Ps.119.105"]);
+        assert_eq!(refs("Isa. liii."), ["Isa.53"]);
+        assert_eq!(refs("Heb. XI. 6"), ["Heb.11.6"]);
+    }
+
+    #[test]
+    fn chapters_and_one_chapter_books() {
+        assert_eq!(refs("Psalm 23 and Romans 9–11."), ["Ps.23", "Rom.9-Rom.11"]);
+        assert_eq!(refs("(Romans 8), Psalm 23 says"), ["Rom.8", "Ps.23"]);
+        assert_eq!(refs("Jude 3 and Philem. 10–12"), ["Jude.1.3", "Phlm.1.10-Phlm.1.12"]);
+        assert_eq!(refs("Jude 1:3"), ["Jude.1.3"]);
+    }
+
+    #[test]
+    fn spans_cover_each_item() {
+        assert_eq!(spans("(Matt. 5:3, 5.)"), ["Matt. 5:3", "5"]);
+        assert_eq!(spans("Isaiah 64:6; Luke 14:33"), ["Isaiah 64:6", "Luke 14:33"]);
+    }
+
+    #[test]
+    fn not_references() {
+        // a chapter alone after an unpunctuated abbreviation, a play's act,
+        // lower case, numbers that are not in the KJV, unknown books
+        for s in [
+            "Act 3 of the play",
+            "the john 3:16 sign",
+            "Genesis 51:1",
+            "John 3:37",
+            "Is 5:30 too late?",
+            "Phil 4",
+            "In 1650 Mark 12 men went",
+            "Smith 3:16",
+            "Jud. 5:1",
+            "Ezra 11",
+            "Ps. iiii. 1",
+            "St. Paul 3:16",
+        ] {
+            assert_eq!(refs(s), Vec::<String>::new(), "{s}");
+        }
+    }
+
+    #[test]
+    fn lists_stop_before_another_book() {
+        assert_eq!(refs("John 3:16, 1 John 4:8"), ["John.3.16", "1John.4.8"]);
+        assert_eq!(spans("John 3:16, 1 John 4:8"), ["John 3:16", "1 John 4:8"]);
+    }
+}

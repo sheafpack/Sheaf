@@ -1,0 +1,255 @@
+//! Whole conversions of small EPUBs made here.
+
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+use sheaf_import_epub::{Error, Licence, Naming, Options};
+
+fn tmp(name: &str) -> PathBuf {
+    let d = std::env::temp_dir().join(format!("sheaf-epub-test-{}-{name}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+fn epub(dir: &Path, files: &[(&str, &str)]) -> PathBuf {
+    let p = dir.join("book.epub");
+    let mut z = zip::ZipWriter::new(std::fs::File::create(&p).unwrap());
+    let o = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    z.start_file("mimetype", o).unwrap();
+    z.write_all(b"application/epub+zip").unwrap();
+    z.start_file("META-INF/container.xml", o).unwrap();
+    z.write_all(br#"<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>"#).unwrap();
+    for (name, body) in files {
+        z.start_file(*name, o).unwrap();
+        z.write_all(body.as_bytes()).unwrap();
+    }
+    z.finish().unwrap();
+    p
+}
+
+const OPF: &str = r#"<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <dc:identifier id="uid">https://example.org/ebooks/a-writer/sermons</dc:identifier>
+    <dc:title id="t">Sermons on Hope</dc:title>
+    <meta property="title-type" refines='#t'>main</meta>
+    <dc:creator id="a">A. Writer</dc:creator>
+    <dc:contributor id="tr">B. Translator</dc:contributor>
+    <meta property="role" refines='#tr' scheme="marc:relators">trl</meta>
+    <dc:language>en-GB</dc:language>
+    <dc:rights>Public domain.</dc:rights>
+    <dc:description>&lt;p&gt;Two &lt;i&gt;sermons&lt;/i&gt;.&lt;/p&gt;</dc:description>
+    <meta property="dcterms:modified">2024-01-02T00:00:00Z</meta>
+  </metadata>
+  <manifest>
+    <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+    <item id="title" href="text/title.xhtml" media-type="application/xhtml+xml"/>
+    <item id="s1" href="text/one.xhtml" media-type="application/xhtml+xml"/>
+    <item id="s2" href="text/two.xhtml" media-type="application/xhtml+xml"/>
+    <item id="notes" href="text/notes.xhtml" media-type="application/xhtml+xml"/>
+    <item id="img" href="images/a.png" media-type="image/png"/>
+  </manifest>
+  <spine><itemref idref="title"/><itemref idref="s1"/><itemref idref="s2"/><itemref idref="notes"/></spine>
+</package>"#;
+
+const NAV: &str = r#"<?xml version="1.0" encoding="utf-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents</title></head><body>
+<nav epub:type="toc"><h2>Contents</h2><ol>
+  <li><a href="text/title.xhtml">Titlepage</a></li>
+  <li><span>Part I</span><ol>
+    <li><a href="text/one.xhtml">The First Sermon</a></li>
+    <li><a href="text/one.xhtml#second-half">Its Application</a></li>
+  </ol></li>
+  <li><a href="text/two.xhtml">The Second Sermon</a></li>
+  <li><a href="text/notes.xhtml">Endnotes</a></li>
+</ol></nav>
+<nav epub:type="landmarks"><ol><li><a href="text/one.xhtml">Start</a></li></ol></nav>
+</body></html>"#;
+
+fn page(body: &str) -> String {
+    format!(r#"<?xml version="1.0" encoding="utf-8"?><!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>x</title><style>p {{ color: red }}</style></head><body>{body}</body></html>"#)
+}
+
+fn files() -> Vec<(&'static str, String)> {
+    vec![
+        ("OEBPS/content.opf", OPF.to_string()),
+        ("OEBPS/nav.xhtml", NAV.to_string()),
+        ("OEBPS/text/title.xhtml", page(r#"<section epub:type="titlepage"><img src="../images/a.png" alt="Sermons on Hope"/></section>"#)),
+        (
+            "OEBPS/text/one.xhtml",
+            page(
+                r#"<section id="one"><h2 epub:type="title">The First Sermon</h2>
+<p>Hope comes by hearing (Rom. x. 17)<a href="notes.xhtml#note-1" id="noteref-1" epub:type="noteref">1</a> and <i>waits</i>&#160;on God; see <a href="two.xhtml#two">the next sermon</a> and <a href="https://example.org/">a web page</a>.<span epub:type="pagebreak" id="page-12" title="12">12</span></p>
+<blockquote epub:type="z3998:poem"><p><span>The Lord is my light,</span><br/><span class="i1">whom then shall I fear?</span></p></blockquote>
+<blockquote><p>A quotation.</p></blockquote>
+<p id="second-half">Therefore, brethren, Psalm 27 and John 3:16, 18.</p>
+<div id="drop-me"><p>Printer’s advertisement.</p></div></section>"#,
+            ),
+        ),
+        ("OEBPS/text/two.xhtml", page(r#"<section id="two"><h2>The Second Sermon</h2><p>Faith<a href="notes.xhtml#note-2" epub:type="noteref">2</a> is the substance.</p><p><span class="smcap">The Lord</span> reigns.</p></section>"#)),
+        (
+            "OEBPS/text/notes.xhtml",
+            page(r#"<section epub:type="endnotes"><h2>Endnotes</h2><ol><li id="note-1"><p>Romans 10:17. <a href="one.xhtml#noteref-1" epub:type="backlink">↩</a></p></li><li id="note-2"><p>Hebrews 11:1.</p><p>A second paragraph.</p></li></ol></section>"#),
+        ),
+    ]
+}
+
+fn make(name: &str, edit: impl Fn(&mut Vec<(&'static str, String)>)) -> (PathBuf, PathBuf) {
+    let d = tmp(name);
+    let mut f = files();
+    edit(&mut f);
+    let refs: Vec<(&str, &str)> = f.iter().map(|(a, b)| (*a, b.as_str())).collect();
+    (epub(&d, &refs), d)
+}
+
+fn pd() -> Licence {
+    Licence { spdx: "LicenseRef-public-domain".into(), permitted_uses: "display,redistribute".into(), notes: None, attribution: None }
+}
+
+#[test]
+fn a_book_with_parts_notes_poetry_and_scripture() {
+    let (p, d) = make("full", |_| {});
+    let b = sheaf_import_epub::read(&p, &Options { skip_ids: vec!["drop-me".into()], ..Options::default() }).unwrap();
+    let titles: Vec<(usize, &str)> = b.sections.iter().map(|s| (s.depth, s.title.as_str())).collect();
+    // the title page (an image) and the endnotes (now in the text) are left out
+    assert_eq!(titles, [(0, "Part I"), (1, "The First Sermon"), (1, "Its Application"), (0, "The Second Sermon")]);
+    assert_eq!(b.stats.empty_sections, ["Titlepage", "Endnotes"]);
+    assert_eq!(b.stats.notes, 2);
+    assert_eq!(b.stats.images, 1);
+    assert_eq!(b.meta.authors, ["A. Writer"]);
+    assert_eq!(b.meta.translators, ["B. Translator"]);
+    assert_eq!(b.meta.description.as_deref(), Some("Two sermons."));
+
+    let first = &b.sections[1].runs;
+    let text: Vec<&str> = first.iter().map(|r| r.text.as_str()).collect();
+    let all = text.join(" ");
+    assert!(!all.contains("12"), "page numbers are left out: {all}");
+    assert!(!all.contains("1 and"), "note numbers are left out: {all}");
+    assert!(!all.contains("color"), "styles are left out");
+    let rom = first.iter().find(|r| r.text == "Rom. x. 17").expect("the reference is its own run");
+    assert_eq!(rom.refs, ["Rom.10.17"]);
+    let noted = first.iter().find(|r| !r.footnotes.is_empty()).unwrap();
+    assert_eq!(noted.footnotes, ["Romans 10:17."]);
+    assert!(first.iter().any(|r| r.text == "waits" && r.styles == ["i"]));
+    let link = first.iter().find(|r| r.text == "the next sermon").unwrap();
+    assert_eq!(link.refs, ["section:3"]);
+    let web = first.iter().find(|r| r.text.contains("a web page")).unwrap();
+    assert!(web.refs.is_empty());
+    let poem: Vec<(&str, Option<&str>)> = first.iter().filter(|r| r.block == Some("verse")).map(|r| (r.text.as_str(), r.break_before)).collect();
+    assert_eq!(poem, [("The Lord is my light,", Some("par")), ("whom then shall I fear?", Some("line"))]);
+    assert!(first.iter().any(|r| r.text == "A quotation." && r.block == Some("quote")));
+    assert!(first.iter().any(|r| r.text == "The First Sermon" && r.block == Some("heading")));
+
+    let second = &b.sections[2].runs;
+    assert!(second[0].text.starts_with("Therefore"));
+    let refs: Vec<&str> = second.iter().flat_map(|r| r.refs.iter().map(String::as_str)).collect();
+    assert_eq!(refs, ["Ps.27", "John.3.16", "John.3.18"]);
+    assert!(!second.iter().any(|r| r.text.contains("advertisement")), "skipped by id");
+
+    let two = &b.sections[3].runs;
+    assert_eq!(two.iter().find(|r| !r.footnotes.is_empty()).unwrap().footnotes, ["Hebrews 11:1. A second paragraph."]);
+    assert!(two.iter().any(|r| r.text == "The Lord" && r.styles == ["sc"]));
+
+    // written and read back
+    let out = d.join("book.sheaf");
+    let naming = Naming { abbrev: Some("Hope".into()), ..Naming::default() };
+    let w = sheaf_import_epub::write(&b, &pd(), &naming, &out).unwrap();
+    assert_eq!(w.entries, 4);
+    let r = sheaf_core::Resource::open(&out).unwrap();
+    assert!(r.validate().unwrap().is_empty());
+    assert_eq!(r.meta("resource.profile").unwrap().as_deref(), Some("book"));
+    assert_eq!(r.meta("resource.id").unwrap().as_deref(), Some("org.example.a-writer.sermons"));
+    assert_eq!(r.meta("resource.language").unwrap().as_deref(), Some("en"));
+    assert_eq!(r.meta("book.translator").unwrap().as_deref(), Some("B. Translator"));
+    assert_eq!(r.versification().unwrap(), "book.sermons");
+    let keys: Vec<String> = r.sql().prepare("SELECT ref FROM sheaf_verse ORDER BY verse").unwrap().query_map([], |x| x.get(0)).unwrap().map(Result::unwrap).collect();
+    assert_eq!(keys, ["1", "1.1", "1.2", "2"]);
+    // the part has no text of its own: its title is its heading
+    let part: String = r.sql().query_row("SELECT t.text FROM sheaf_verse v JOIN sheaf_token t ON t.pos = v.first_pos WHERE v.ref = '1'", [], |x| x.get(0)).unwrap();
+    assert_eq!(part, "Part I");
+    let link: String = r
+        .sql()
+        .query_row("SELECT s.value FROM sheaf_span_attr s JOIN sheaf_layer l USING (lid) JOIN sheaf_token t ON t.pos = s.first_pos WHERE l.id = 'ref' AND t.text = 'the next sermon'", [], |x| x.get(0))
+        .unwrap();
+    assert_eq!(link, "book.sermons:2");
+}
+
+#[test]
+fn locked_books_are_refused() {
+    let (p, _) = make("drm", |f| {
+        f.push((
+            "META-INF/encryption.xml",
+            r#"<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#"><enc:EncryptedData><enc:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes128-cbc"/><enc:CipherData><enc:CipherReference URI="OEBPS/text/one.xhtml"/></enc:CipherData></enc:EncryptedData></encryption>"#.into(),
+        ))
+    });
+    assert!(matches!(sheaf_import_epub::read(&p, &Options::default()), Err(Error::Locked)));
+    // obfuscated fonts are not DRM
+    let (p, _) = make("fonts", |f| {
+        f.push((
+            "META-INF/encryption.xml",
+            r#"<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#"><enc:EncryptedData><enc:EncryptionMethod Algorithm="http://www.idpf.org/2008/embedding"/></enc:EncryptedData></encryption>"#.into(),
+        ))
+    });
+    assert!(sheaf_import_epub::read(&p, &Options::default()).is_ok());
+}
+
+#[test]
+fn epub2_contents_and_loud_failures() {
+    let ncx = r#"<?xml version="1.0"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><navMap>
+<navPoint id="a"><navLabel><text>The First Sermon</text></navLabel><content src="text/one.xhtml"/>
+  <navPoint id="b"><navLabel><text>Its Application</text></navLabel><content src="text/one.xhtml#second-half"/></navPoint></navPoint>
+<navPoint id="c"><navLabel><text>The Second Sermon</text></navLabel><content src="text/two.xhtml"/></navPoint>
+</navMap></ncx>"#;
+    let (p, _) = make("ncx", |f| {
+        let opf = OPF.replace(r#"<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>"#, r#"<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>"#).replace("<spine>", r#"<spine toc="ncx">"#);
+        f[0].1 = opf;
+        f.push(("OEBPS/toc.ncx", ncx.into()));
+    });
+    let b = sheaf_import_epub::read(&p, &Options::default()).unwrap();
+    let titles: Vec<(usize, &str)> = b.sections.iter().map(|s| (s.depth, s.title.as_str())).collect();
+    // the title page's text comes before the contents: it has none, and is left out
+    assert_eq!(titles, [(0, "The First Sermon"), (1, "Its Application"), (0, "The Second Sermon")]);
+
+    // a contents entry pointing at an id that isn't there
+    let (p, _) = make("missing", |f| f[1].1 = NAV.replace("#second-half", "#nowhere"));
+    let e = sheaf_import_epub::read(&p, &Options::default()).unwrap_err().to_string();
+    assert!(e.contains("Its Application"), "{e}");
+    // not a zip
+    let d = tmp("notzip");
+    std::fs::write(d.join("x.epub"), "hello").unwrap();
+    assert!(sheaf_import_epub::read(&d.join("x.epub"), &Options::default()).is_err());
+}
+
+#[test]
+fn gutenberg_notes_pages_and_licence() {
+    let (p, _d) = make("gutenberg", |f| {
+        f[3].1 = page(
+            r#"<h2>The First Sermon</h2>
+<p>Faith<a href="notes.xhtml#f1" id="r1" class="pginternal">[1]</a> works.</p>
+<p>Hope<a href="notes.xhtml#link2note-2" id="link2noteref-2"><small>2</small></a> waits<span class="tei tei-pb" id="page047">[pg 047]</span> long.</p>
+<p>Love<a href="notes.xhtml#note_3" id="noteref_3"><span class="tei tei-noteref">3</span></a> is patient.</p>
+<p id="second-half">Love <a id="Page_3"></a>never fails, and <a id="mid"></a>abides.</p>"#,
+        );
+        f[4].1 = page(r#"<h2>The Second Sermon</h2><p class="index">Love, <a href="one.xhtml#Page_3">3</a>; abiding, <a href="one.xhtml#mid">4</a></p>"#);
+        f[5].1 = page(
+            r#"<p><strong>Footnotes:</strong></p>
+<p><a href="one.xhtml#r1" id="f1">[1]</a> Edwards’s note.</p>
+<p><a id="link2note-2"><!-- Note --></a></p>
+<p class="foot">2 (<a href="one.xhtml#link2noteref-2">return</a>)<br/> Whiston’s note.</p>
+<dl><dt class="tei tei-notelabel"><a href="one.xhtml#noteref_3" id="note_3">3.</a></dt><dd class="tei tei-notetext">Gen. i. 1.</dd></dl>
+<footer class="pg-boilerplate" id="pg-footer"><h2>THE FULL LICENSE</h2><p>Licence text.</p></footer>"#,
+        );
+    });
+    let b = sheaf_import_epub::read(&p, &Options::default()).unwrap();
+    let text = |i: usize| b.sections[i].runs.iter().map(|r| r.text.as_str()).collect::<Vec<_>>().join(" ");
+    let notes: Vec<&str> = b.sections.iter().flat_map(|s| s.runs.iter()).flat_map(|r| r.footnotes.iter().map(String::as_str)).collect();
+    // a label in the note's paragraph, an anchor before it, and a TEI list of notes
+    assert_eq!(notes, ["Edwards’s note.", "Whiston’s note.", "Gen. i. 1."]);
+    let first = text(1);
+    assert!(!first.contains("pg 047") && !first.contains('[') && !first.contains('3'), "labels and page numbers are left out: {first}");
+    // index entries lead to pages and places, not notes: the text stays
+    assert!(text(2).contains("never fails") && text(2).contains("abides"), "{}", text(2));
+    let all: String = (0..b.sections.len()).map(text).collect();
+    assert!(!all.contains("Licence text") && !all.contains("Whiston"), "{all}");
+}

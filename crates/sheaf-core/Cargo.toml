@@ -1,0 +1,11 @@
+[package]
+name = "sheaf-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+rusqlite = { version = "0.40.2", features = ["bundled"] }
+sheaf-refs = { path = "../sheaf-refs" }
+thiserror = "2.0.21"
+unicode-normalization = "0.1.26"

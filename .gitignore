@@ -1,0 +1,9 @@
+/target/
+/data/sources/
+/data/out/
+# a local data folder may be a symlink to a shared one
+/data
+*.sheaf
+*.sheaf-journal
+# signing keys: never commit secret keys
+*.key

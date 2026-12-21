@@ -1,0 +1,193 @@
+//! USFM import against small hand-written books: markup, notes, headings,
+//! verse ranges, and the versification decision.
+
+use std::path::{Path, PathBuf};
+
+use sheaf_core::Resource;
+use sheaf_import_usfm::{Meta, import};
+
+fn dir(tag: &str) -> PathBuf {
+    let d = std::env::temp_dir().join(format!("sheaf-usfm-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+fn meta() -> Meta {
+    Meta {
+        id: "test.usfm".into(),
+        title: "Test Bible".into(),
+        abbreviation: "TB".into(),
+        language: "en".into(),
+        license_spdx: "CC0-1.0".into(),
+        license_notes: None,
+        attribution: None,
+        permitted_uses: "display,redistribute".into(),
+        source: "test".into(),
+        revision: "1".into(),
+        scheme_slug: "tb".into(),
+        ref_map: vec![],
+        drop_strongs: None,
+    }
+}
+
+fn write(d: &Path, name: &str, body: &str) -> PathBuf {
+    let p = d.join(name);
+    std::fs::write(&p, body).unwrap();
+    p
+}
+
+/// Obadiah has one chapter of 21 verses in the KJV; Jude one of 25.
+fn obadiah(last: u32) -> String {
+    let mut s = String::from("\\id OBA Test\n\\h Obadiah\n\\mt1 Obadiah\n\\ip An introduction that is not verse text.\n\\c 1\n\\s1 The Vision\n\\p\n");
+    s.push_str("\\v 1 The \\w vision|strong=\"H2377\"\\w* of \\w Obadiah|strong=\"H5662\"\\w*.\\f + \\fr 1:1 \\ft Or \\fqa servant of Yahweh\\f*\n");
+    s.push_str("\\v 2 \\add Behold,\\add* I made you small.\\x - \\xo 1:2 \\xt Jer 49:15\\x*\n\\q1\n\\v 3 ¶ The pride of your heart.\n");
+    for v in 4..=last {
+        s.push_str(&format!("\\v {v} Verse {v}.\n"));
+    }
+    s
+}
+
+#[test]
+fn markup_notes_headings_and_kjv_numbering() {
+    let d = dir("kjv");
+    let files = [
+        write(&d, "31-OBA.usfm", &obadiah(21)),
+        write(&d, "00-FRT.usfm", "\\id FRT front matter\n\\p Preface.\n"),
+        write(
+            &d,
+            "66-JUD.usfm",
+            "\\id JUD\n\\c 1\n\\p\n\\v 1 \\wj “Come,” \\+w said|strong=\"G3004\"\\+w* Jesus.\\wj*\n\\v 2-3 Two verses in one.\n\\v 4 \\zaln-s |x-strong=\"G1\"\\*Aligned\\zaln-e\\* word.\n\\v 5 \\f + \\fr 1:5 \\ft Some manuscripts add verse 5 here.\\f*\n\\v 6 Six.\n",
+        ),
+    ];
+    let mut jude = std::fs::read_to_string(&files[2]).unwrap();
+    for v in 7..=25 {
+        jude.push_str(&format!("\\v {v} V{v}.\n"));
+    }
+    std::fs::write(&files[2], jude).unwrap();
+    let out = d.join("tb.sheaf");
+    let st = import(&files, &meta(), &out).unwrap();
+    assert_eq!(st.versification, "bible.kjv");
+    assert_eq!((st.books, st.chapters, st.verses), (2, 2, 46));
+    assert_eq!(st.skipped_files.len(), 1, "front matter is not a book");
+    assert!(st.skipped_lines >= 3, "titles and introductions are not verse text");
+    assert_eq!(st.unknown_markers.get("zaln-s (milestone)"), Some(&1));
+
+    let r = Resource::open(&out).unwrap();
+    assert!(r.validate().unwrap().is_empty());
+    let text = |re: &str| r.verse_exact("bible.kjv", re).unwrap().text();
+    assert_eq!(text("Obad.1.1"), "The vision of Obadiah.");
+    assert_eq!(text("Obad.1.3"), "The pride of your heart.", "the ¶ is a paragraph mark, not a word");
+    assert_eq!(text("Jude.1.1"), "“Come,” said Jesus.");
+    assert_eq!(text("Jude.1.4"), "Aligned word.", "milestone attributes never become text");
+    assert_eq!(text("Jude.1.2"), "Two verses in one.");
+    assert!(r.verse_exact("bible.kjv", "Jude.1.3").unwrap().tokens.is_empty(), "the second verse of a range is empty");
+
+    let v1 = r.verse_exact("bible.kjv", "Obad.1.1").unwrap();
+    let p = v1.first_pos;
+    assert_eq!(r.token_values("heading.before", p).unwrap(), ["The Vision"]);
+    assert_eq!(r.token_values("strongs", p + 1).unwrap(), ["H2377"], "zero padding is removed");
+    assert_eq!(r.token_values("footnote", p + 3).unwrap(), ["Or servant of Yahweh"], "the note sits on the word before it");
+    let v2 = r.verse_exact("bible.kjv", "Obad.1.2").unwrap().first_pos;
+    assert_eq!(r.token_values("supplied", v2).unwrap(), ["1"]);
+    assert!(r.token_values("supplied", v2 + 1).unwrap().is_empty());
+    assert_eq!(r.token_values("crossref", v2 + 4).unwrap(), ["Jer 49:15"]);
+    let v3 = r.verse_exact("bible.kjv", "Obad.1.3").unwrap().first_pos;
+    let pars = r.token_values("paragraph.before", v3).unwrap();
+    assert!(pars.contains(&"q1".to_string()) && pars.contains(&"¶".to_string()), "{pars:?}");
+    let j1 = r.verse_exact("bible.kjv", "Jude.1.1").unwrap().first_pos;
+    assert_eq!(r.token_values("wj", j1).unwrap(), ["1"]);
+    assert_eq!(r.token_values("strongs", j1 + 1).unwrap(), ["G3004"], "nested \\+w inside \\wj");
+    // the note on empty verse 5 stays in its chapter, on the last word of verse 4
+    let j4 = r.verse_exact("bible.kjv", "Jude.1.4").unwrap();
+    assert_eq!(r.token_values("footnote", j4.last_pos).unwrap(), ["Some manuscripts add verse 5 here."]);
+    assert!(r.token_values("footnote", r.verse_exact("bible.kjv", "Jude.1.6").unwrap().first_pos).unwrap().is_empty());
+}
+
+#[test]
+fn other_numbering_gets_its_own_scheme_with_partial_mapping() {
+    let d = dir("own");
+    // Obadiah with an extra verse, Jude as in the KJV, and Tobit
+    let mut jude = String::from("\\id JUD\n\\c 1\n");
+    for v in 1..=25 {
+        jude.push_str(&format!("\\v {v} V{v}.\n"));
+    }
+    let files = [
+        write(&d, "a.usfm", &obadiah(22)),
+        write(&d, "b.usfm", &jude),
+        write(&d, "c.usfm", "\\id TOB\n\\c 1\n\\v 1 The book of Tobit.\n"),
+    ];
+    let out = d.join("tb.sheaf");
+    let st = import(&files, &meta(), &out).unwrap();
+    assert_eq!(st.versification, "bible.tb");
+    assert_eq!(st.unmapped_chapters, ["Obad 1", "Tob 1"]);
+    assert_eq!(st.mapped_verses, 25);
+    let r = Resource::open(&out).unwrap();
+    assert_eq!(r.map_ref("bible.tb", "bible.kjv", "Jude.1.3").unwrap()[0].ref_, "Jude.1.3");
+    assert!(r.map_ref("bible.tb", "bible.kjv", "Obad.1.2").is_err(), "a chapter that differs is not guessed");
+    assert_eq!(r.verse_exact("bible.tb", "Tob.1.1").unwrap().text(), "The book of Tobit.");
+}
+
+#[test]
+fn one_matching_chapter_is_not_enough_but_explicit_rows_are() {
+    let d = dir("rows");
+    // Haggai: chapter 1 has the KJV's 15 verses, chapter 2 one too many
+    let mut s = String::from("\\id HAG\n");
+    for (c, n) in [(1, 15), (2, 24)] {
+        s.push_str(&format!("\\c {c}\n"));
+        for v in 1..=n {
+            s.push_str(&format!("\\v {v} C{c}V{v}.\n"));
+        }
+    }
+    let f = write(&d, "a.usfm", &s);
+    let st = import(std::slice::from_ref(&f), &meta(), &d.join("a.sheaf")).unwrap();
+    assert_eq!((st.mapped_verses, st.unmapped_chapters.len()), (0, 2), "a lone matching chapter is not mapped");
+
+    let mut m = meta();
+    m.ref_map = sheaf_core::bible::parse_ref_map("# comment\nHag.1.1-15\tHag.1.1-15\nHag.2.2-24\tHag.2.1-23\n").unwrap();
+    let out = d.join("b.sheaf");
+    let st = import(std::slice::from_ref(&f), &m, &out).unwrap();
+    assert_eq!((st.mapped_verses, st.unmapped_chapters.len()), (38, 0));
+    let r = Resource::open(&out).unwrap();
+    assert_eq!(r.map_ref("bible.kjv", "bible.tb", "Hag.2.1").unwrap()[0].ref_, "Hag.2.2");
+    assert!(r.map_ref("bible.tb", "bible.kjv", "Hag.2.1").is_err());
+
+    // rows that name verses that don't exist, or uneven ranges, are refused
+    m.ref_map = sheaf_core::bible::parse_ref_map("Hag.2.25\tHag.2.23").unwrap();
+    assert!(import(std::slice::from_ref(&f), &m, &d.join("c.sheaf")).is_err());
+    m.ref_map = sheaf_core::bible::parse_ref_map("Hag.2.24\tHag.2.24").unwrap();
+    assert!(import(&[f], &m, &d.join("d.sheaf")).is_err());
+    assert!(sheaf_core::bible::parse_ref_map("Hag.1.1-3\tHag.1.1-2").is_err());
+}
+
+#[test]
+fn strongs_can_be_left_out_with_a_reason() {
+    let d = dir("nostrongs");
+    let mut m = meta();
+    m.drop_strongs = Some("machine-made and wrong".into());
+    let out = d.join("a.sheaf");
+    let st = import(&[write(&d, "a.usfm", &obadiah(21))], &m, &out).unwrap();
+    assert_eq!(st.strongs, 0);
+    let r = Resource::open(&out).unwrap();
+    assert!(r.layer("strongs").unwrap().is_none());
+    assert!(r.meta("text.strongs_note").unwrap().unwrap().contains("machine-made"));
+    assert_eq!(r.verse_exact("bible.kjv", "Obad.1.1").unwrap().text(), "The vision of Obadiah.");
+}
+
+#[test]
+fn bad_input_is_refused() {
+    let d = dir("bad");
+    let out = d.join("x.sheaf");
+    let dup = write(&d, "dup.usfm", "\\id OBA\n\\c 1\n\\v 1 One.\n\\v 1 Again.\n");
+    let e = import(std::slice::from_ref(&dup), &meta(), &out).unwrap_err().to_string();
+    assert!(e.contains("appears twice") && e.contains("dup.usfm:4"), "{e}");
+    let strongs = write(&d, "s.usfm", "\\id OBA\n\\c 1\n\\v 1 \\w One|strong=\"X99\"\\w*.\n");
+    assert!(import(&[strongs], &meta(), &d.join("y.sheaf")).unwrap_err().to_string().contains("Strong"));
+    let unclosed = write(&d, "u.usfm", "\\id OBA\n\\c 1\n\\v 1 \\f + note without end\n");
+    assert!(import(&[unclosed], &meta(), &d.join("z.sheaf")).is_err());
+    let none = write(&d, "n.usfm", "\\id FRT\n\\p Front matter only.\n");
+    assert!(import(&[none], &meta(), &d.join("w.sheaf")).is_err(), "no Bible books");
+    let mut m = meta();
+    m.license_spdx = String::new();
+    assert!(import(&[dup], &m, &d.join("v.sheaf")).is_err(), "a licence is required");
+}

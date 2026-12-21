@@ -1,0 +1,209 @@
+# Conformance
+
+Sheaf files are checked against **independent data**, not just round trips of our own output.
+
+## WLC (OSHB import) against STEPBible TAHOT
+
+TAHOT (Translators Amalgamated Hebrew OT, Tyndale House / STEPBible.org, CC BY 4.0) was tagged independently of OSHB. TAHOT follows the qere, so the checker compares it with the Sheaf "as read" text: the main stream with each ketiv span replaced by its qere tokens.
+
+```sh
+git clone --depth 1 https://github.com/openscriptures/morphhb data/sources/oshb   # tested at db6c5c9
+# TAHOT: the four "TAHOT *.txt" files from STEPBible-Data "Translators Amalgamated OT+NT/"
+#        tested at commit 5de0a47f35f0fc13dfe1430d104e5db8a4285f9c, saved in data/sources/stepbible/
+cargo build --release
+./target/release/sheaf import oshb data/sources/oshb/wlc -o data/out/wlc.sheaf --revision <commit>
+./target/release/sheaf-conformance tahot data/out/wlc.sheaf data/sources/stepbible/TAHOT*.txt
+```
+
+The STEPBible license asks that its raw files are not re-posted. They are downloaded locally and are not committed.
+
+### Pass criteria
+- Every TAHOT verse exists in Sheaf. The only extra Sheaf verses allowed are Josh 21:36–37, which are absent from the Leningrad Codex; TAHOT marks them as restored text (type R).
+- Every verse with differing consonantal text must be explained, either by:
+  - a WLC editorial note `q` or `k` (where L differs from BHS, which TAHOT follows), or
+  - a TAHOT manuscript-variant marking (a word type other than `L` or `Q(K)`, or a qere that omits a written word).
+
+### Result (2026-11-29)
+
+| Measure | Result |
+|---|---|
+| Verses in both | 23,211. Sheaf has 2 more (Josh 21:36–37, expected) |
+| Identical consonantal text | 23,159 (99.78%) |
+| Differences explained by a WLC note | 46 |
+| Differences explained by a TAHOT variant marking | 6 |
+| Unexplained differences | **0** |
+| Identical word count | 99.77% |
+| Identical Strong's multiset per verse | 89.44% |
+| **Result** | **PASS** |
+
+Strong's numbers are compared after excluding STEPBible's H9001+ extension codes (prefixes and pronominal suffixes). The remaining Strong's differences are lexical choices between the two tagging teams, for example H3212 versus H1980 for וַיֵּלֶךְ, or H376 versus H582 for אֲנָשִׁים. They are not errors.
+
+Totals as read (TAHOT / Sheaf):
+
+| Strong's | TAHOT | Sheaf |
+|---|---|---|
+| H430 | 2,601 | 2,599 |
+| H3068 | 6,522 | 6,521 |
+| H559 | 5,308 | 5,308 |
+| H776 | 2,504 | 2,504 |
+| H853 | 10,928 | 10,969 |
+
+## BSB (English) against the publisher's plain text
+
+The Berean Standard Bible is built from the official translation tables (`bsb_tables.tsv`). Its rendered text is compared, verse by verse, with the publisher's own `bsb.txt`. Both files are public domain (CC0) and were downloaded 2026-11-30; the tables' sha256 starts with `aa2a9a0f004d`.
+
+```sh
+curl -LO https://bereanbible.com/bsb_tables.tsv && curl -LO https://bereanbible.com/bsb.txt   # into data/sources/bsb/
+./target/release/sheaf import bsb data/sources/bsb/bsb_tables.tsv -o data/out/bsb.sheaf \
+    --wlc data/out/wlc.sheaf --gnt data/out/gnt-na28.sheaf --revision 2026-11-30.aa2a9a0f004d
+./target/release/sheaf-conformance bsb-text data/out/bsb.sheaf data/sources/bsb/bsb.txt
+./target/release/sheaf-conformance align-strongs data/out/bsb.sheaf align.wlc data/out/wlc.sheaf 98
+./target/release/sheaf-conformance align-strongs data/out/bsb.sheaf align.gnt data/out/gnt-na28.sheaf 95
+```
+
+### Result (2026-11-30)
+
+| Check | Result |
+|---|---|
+| Text identical to `bsb.txt`, ignoring whitespace | 31,101 of 31,102 verses (99.997%). **PASS** |
+| Known difference | Eph 3:14: the official text prints a leading "…", which the tables use as an internal marker |
+| `align.wlc` Strong's agreement | 99.05% (532,351 of 537,432). 0 alignments point to missing tokens. **PASS** |
+| `align.gnt` Strong's agreement | 96.32% (150,116 of 155,848). 0 alignments point to missing tokens. **PASS** |
+
+Alignment of the BSB's original-language words to Sheaf tokens:
+
+| | Exact | Tolerant | Same slot, different spelling | Unmatched |
+|---|---|---|---|---|
+| Hebrew (305,494 words) | 304,887 | 589 | 16 | 2 |
+| Greek (138,131 words) | 137,172 | – | 688 | 271 |
+
+"Tolerant" means a paragraph mark was glued onto the word in the tables.
+
+The Strong's disagreements in aligned pairs are tagging conventions, not misalignment:
+- Hebrew: H3212 versus H1980 for "went".
+- Greek: G3165 versus G1473 for "me".
+- Greek: STEPBible's extended numbers such as G6063, which TAGNT uses for about 370 words. Mapping these to standard Strong's via STEPBible's lexicon is a follow-up.
+
+## Schema 0.3 and packs (2026-11-30)
+
+After the schema 0.3 size work, all checks above give **identical numbers**, both on the freshly imported files and on files that went through `sheaf pack` and then `sheaf unpack`:
+- TAHOT: 23,159 identical, 0 unexplained.
+- BSB text: 31,101 of 31,102.
+- Alignments: 99.05% and 96.32% Strong's agreement, 0 dangling.
+
+Each unpack also checks a SHA-256 of the re-serialised content.
+
+## Lexicons (2026-11-30)
+
+Sources, pinned:
+- STEPBible-Data `5de0a47f35f0` `Lexicons/TBESG …` (sha256 `734a5b64a1152f67…`) and `Lexicons/TBESH …` (sha256 `848eef2ac16753a4…`), in `data/sources/stepbible/Lexicons/`.
+- OpenScriptures HebrewLexicon `21c9add13bc7` `HebrewStrong.xml` (sha256 `a628f4f89f8bdaf2…`), in `data/sources/oshb-lexicon/`.
+
+```sh
+./target/release/sheaf import lexicon "data/sources/stepbible/Lexicons/TBESG - Translators Brief lexicon of Extended Strongs for Greek - STEPBible.org CC BY.txt" \
+    -o data/out/tbesg.sheaf --revision $(cat data/sources/stepbible/COMMIT)
+./target/release/sheaf import lexicon "data/sources/stepbible/Lexicons/TBESH - Translators Brief lexicon of Extended Strongs for Hebrew - STEPBible.org CC BY.txt" \
+    -o data/out/tbesh.sheaf --revision $(cat data/sources/stepbible/COMMIT) \
+    --hebrew-strongs data/sources/oshb-lexicon/HebrewStrong.xml --hebrew-strongs-revision $(cat data/sources/oshb-lexicon/COMMIT)
+./target/release/sheaf-conformance lexicon-coverage data/out/gnt-na28.sheaf strongs.step data/out/tbesg.sheaf 99.9
+./target/release/sheaf-conformance lexicon-coverage data/out/wlc.sheaf lemma.oshb data/out/tbesh.sheaf 99.9
+```
+
+| Check | Result |
+|---|---|
+| Greek NT words (`strongs.step`) finding a TBESG entry | **100%** (142,354 of 142,354). **PASS** |
+| WLC lexical morphemes (`lemma.oshb`) finding a TBESH entry | **100%** (300,007 of 300,007). **PASS** |
+| BSB Strong's numbers finding an entry in TBESH or TBESG | 537,437 + 156,152 = **all 693,589** |
+
+Import results:
+- TBESG: 11,035 entries. 39,041 cross-references are linked.
+- The other 2,438 references are kept as text without a link. They point to books outside the 66-book canon (Sirach, Maccabees, Wisdom, Tobit…), or use Septuagint-only book numbering (3–4 Kingdoms), or don't parse. Old Testament references are stored as `bible.lxx:…` because Abbott-Smith cites Septuagint numbering.
+- TBESH: 11,682 entries. 49 have no Strong's definition (prefixes, suffixes) and carry their gloss. TBESH's own definitions are deliberately not imported (licence; PLAN.md D23).
+- Sizes: TBESG 1.29 MB pack and 18.4 MB installed; TBESH 0.61 MB pack and 13.1 MB installed.
+
+## USFM Bibles (eBible.org, downloaded 2026-12-02)
+
+`verse-shift` compares each verse with the KJV verse it maps to and with that verse's neighbours.
+
+```sh
+./target/release/sheaf-conformance verse-shift data/out/usfm/kjv.sheaf data/out/usfm/eng-web.sheaf 2
+./target/release/sheaf-conformance verse-shift data/out/usfm/kjv.sheaf data/out/usfm/eng-asv.sheaf 2
+./target/release/sheaf-conformance verse-shift data/out/usfm/kjv.sheaf data/out/usfm/engjps.sheaf 0
+```
+
+| Bible | Pack | Installed | Numbering | `verse-shift` |
+|---|---|---|---|---|
+| KJV (eng-kjv2006) | 1.82 MB | 20.8 MB | `bible.kjv` | reference |
+| WEB (eng-web, `mappings/eng-web.tsv`) | 2.17 MB | 28.7 MB | own; 66 books mapped, deuterocanon not | 2: Matt 23:13-14, printed in the other order. **PASS** |
+| ASV (eng-asv) | 1.90 MB | 20.8 MB | `bible.kjv` | 2: Phil 1:16-17, printed in the other order. **PASS** |
+| JPS 1917 (engjps) | 0.87 MB | 12.4 MB | `bible.kjv` | 0. **PASS** |
+| YLT (engylt) | 1.15 MB | 15.9 MB | `bible.kjv` by counts | 5: Gen 8 and 18 run one verse off in places; Ps 73:3 not examined. **FAIL, do not publish** |
+| Douay-Rheims (engDRA) | 2.01 MB | 23.3 MB | own; 324 chapters mapped, no psalms | 4, not all examined. **FAIL, do not publish**; needs a Vulgate table |
+| Darby (engDBY) | 1.14 MB | 15.9 MB | `bible.kjv` by counts; Matt 23:14, Acts 8:37 and 15:34 absent | 4, each read beside the KJV and BSB: Phil 1:16-17 (printed in the other order), Num 33:27 and 33:45 (same verse; near-identical neighbours). **FAIL at 2, reviewed: numbering is right.** Against the BSB: 1 (Mark 14:57, same verse), PASS |
+| Webster (engwebster) | 1.15 MB | 16.6 MB | `bible.kjv` | 0. **PASS**. Against the BSB: 3 (Phil 1:16-17 and Mark 14:57) |
+| Basic English (engBBE) | 1.07 MB | 16.6 MB | `bible.kjv`; 35 verses have no text in the source (`...`, `***` or `[]`) | 0. **PASS**. Against the BSB: 5, all read: same verses, with clauses divided differently. Not published: public domain in the US, unclear elsewhere |
+| Geneva 1599 (enggnv) | not built | not built | own; 39 chapters differ in verse count, 620 chapters unmapped | 1: Heb 13:7, a real one-verse shift (13:6-8) in a book whose counts all match. The old spelling also makes this check weak. **Do not publish**; needs explicit rows |
+| Revised Version (eng-rv) | not measured | 19.4 MB | `bible.kjv` | 2: Phil 1:16-17. **PASS**. Against the BSB: 0 |
+| Leeser (englee) | not measured | 12.8 MB | `bible.kjv`; Josh 21:36-37 have no text; Hebrew numbers like "(3:2)" stand in the text of some psalms | 4, each read: Num 33:27, 31, 33, 45 (same verse; near-identical neighbours). **FAIL at 2, reviewed: numbering is right.** Against the BSB: 1 (2 Sam 6:4, same verse), PASS |
+| Majority Standard (engmsb) | not used | 15.7 MB | `bible.kjv` | 1: Matt 23:13-14, printed in the other order. **PASS**. Replaced by the publisher's own tables, next section |
+| Tyndale NT (engtnt) | not built | not built | `bible.kjv` by counts | 36: John 8 and 18 really run one verse off. **FAIL, do not publish** |
+
+**What is and isn't independent here.** eBible's KJV says it comes from CrossWire, so its agreement with CrossWire's SWORD KJV (`same-text`) only shows that both readers work, not that the text, tags or verse counts are right. The independent check is against the BSB, which isn't from CrossWire:
+
+```sh
+./target/release/sheaf-conformance verse-shift data/out/bsb.sheaf data/out/usfm/kjv.sheaf 2
+```
+
+Result: 2, Phil 1:16-17 (the same transposition as in the ASV). **PASS**. JPS 1917 against the BSB: 0.
+
+**Strong's numbers.** eBible's WEB and ASV tags are wrong in the source: H3068 is on 47,717 and 51,513 words (KJV: 6,518), and H430 and G26 on none. ASV Gen 1:1 tags "God" as H8064. Import both with `--drop-strongs`. Darby and BBE have the same fault (H3068 on 29,471 and 34,704 words, on "the" and "and"; KJV: 6,512): drop them too. CrossWire's SWORD modules of the ASV and Darby have the same bad tags (99% of "the", "of" and "and" are tagged; KJV 10%). CrossWire's RWebster has sound tags (98.4% overlap with the KJV's, 7% of those words tagged), but faults in its text (see sheaf-import-sword's README). (The share of tagged small words proves little by itself: the BSB tags whole phrases, 95%. What counts is whether the number belongs to the word's own phrase: in the KJV, BSB, RWebster and the publisher's MSB, 2,390-3,162 of "the/of/and" carry a number from elsewhere; in the ASV, Darby, RV and eBible's MSB, 78,232-104,160.) RV and MSB: drop eBible's tags too. Check tag frequencies like this for every new tagged Bible before publishing it.
+
+## Majority Standard Bible (publisher's tables, downloaded 2026-12-02)
+
+Same publisher and layout as the BSB. The MSB's Old Testament is the BSB's: all 23,145 verses of `msb.txt` equal `bsb.txt`. Its New Testament comes from `msb_nt_tables.tsv` (sha256 `3a59f5633d28...`); the Greek stands in column 6 there, not 5. The Greek is aligned **verse by verse** to the Greek NT, not as one running text: the Majority Text differs too much, and the running alignment matched only 77% of the words and drifted. Words with no counterpart stay unlinked. The importer stops if fewer than 90% of the words match.
+
+```sh
+./target/release/sheaf import bsb data/sources/bsb/bsb_tables.tsv --msb-nt data/sources/msb/msb_nt_tables.tsv -o data/out/msb.sheaf \
+    --wlc data/out/wlc.sheaf --gnt data/out/gnt-na28.sheaf --revision <date.sha>
+iconv -f CP1252 -t UTF-8 data/sources/msb/msb.txt | sed -E 's/^Romans 14:24\t/Romans 16:25\t/; s/^Romans 14:25\t/Romans 16:26\t/; s/^Romans 14:26\t/Romans 16:27\t/' > data/sources/msb/msb-utf8.txt
+./target/release/sheaf-conformance bsb-text data/out/msb.sheaf data/sources/msb/msb-utf8.txt Matt.15.30
+./target/release/sheaf-conformance align-strongs data/out/msb.sheaf align.wlc data/out/wlc.sheaf 98
+./target/release/sheaf-conformance align-strongs data/out/msb.sheaf align.gnt data/out/gnt-na28.sheaf 95
+```
+
+| Check | Result |
+|---|---|
+| Text against `msb.txt` | 31,100 of 31,102 verses identical. Known: Eph 3:14 (as in the BSB) and Matt 15:30 (straight against curly apostrophe). **PASS** |
+| Greek words linked to the Greek NT | 138,358 of 140,147 (98.7%); the rest unlinked |
+| `align-strongs` | Hebrew 99.05%, Greek 96.04%. **PASS** |
+| `verse-shift` | KJV 1 (Matt 23:13), BSB 2 (Phil 1:16-17). **PASS** |
+| Size | 2.28 MB pack, 25.2 MB installed |
+
+Numbering: the publisher's tables and plain text number the doxology Romans 14:24-26; its USFM edition prints it as 16:25-27. We use 16:25-27 (the KJV's numbers) and the file says so. The eBible MSB text agrees in 99.3% of verses (at least 90% the same words); the four verses under 50% (Num 31:33, 34, 44, 45) are numbers such as "72,000" split into words differently.
+
+## Commentaries (CCEL ThML, downloaded 2026-12-02)
+
+```sh
+D=data/sources/ccel-henry     # mhc1.xml to mhc6.xml from https://ccel.org/ccel/h/henry/
+./target/release/sheaf import thml $D/mhc{1,2,3,4,5,6}.xml -o data/out/library/henry.sheaf --corrections mappings/ccel-mhc.tsv \
+    --id org.ccel.henry.mhc --title "Matthew Henry's Commentary on the Whole Bible" --abbrev MHC --source <url> --revision <date.sha> \
+    --license LicenseRef-public-domain --license-notes <what the file and CCEL's policy say> --attribution <CCEL>
+# Barnes: https://ccel.org/ccel/b/barnes/ntnotes.xml, --corrections mappings/ccel-barnes.tsv, --id org.ccel.barnes.ntnotes
+```
+
+| Check | Matthew Henry | Barnes (New Testament) |
+|---|---|---|
+| Sections | 4,263 | 7,947, one left out |
+| Label against the section's own text | The verse numbers in the quoted Bible text agree with every label, after 17 corrections (each read). The importer enforces this. | Title and marker agree (enforced). The entry's own "Verse N" excludes the label in 7 sections, each read: 5 are typos or empty, Eph 1:2 continues verse 1, and Acts 13:43 was a copy of 13:42 (left out). |
+| KJV verses in no section | 0 of 66 books | 11 (Luke 1:11-14, 14:9; John 6:34; Acts 8:10-11, 13:43, 15:30; Eph 1:12) |
+| Text against a separate extraction (Python, white space ignored) | identical, 31,809,307 characters | not done |
+| Cited references without a link | 322 (not in the KJV's numbering) | 71 |
+| Size | 10.57 MB pack, 64.2 MB installed | 4.19 MB pack, 27.2 MB installed |
+
+**Licence:** the files say "Public domain. May be copied and distributed freely." (Henry, with Logos, Inc. named as the source of the electronic text) and "Public Domain" (Barnes). CCEL's site-wide policy (ccel.org/about/copyright.html) allows personal, educational and non-profit use and asks to be contacted before its works are republished. The project owner decided on 2026-12-02 to publish both as public domain; they are in the public library and in `data/out/library/`.
+
+**Barnes' source** writes Greek in an old ASCII spelling (`klhtoiv`), prints HEBREW where Hebrew words were lost (154 places), and says "No Barnes text on this verse" where it has none.
+
+**Not imported:** John Gill from the Free Use Bible API (bible.helloao.org). Six sampled chapters (75,683 words) hold no Hebrew or Greek at all, with visible gaps where the words stood, and no text source is named.
+
+CrossWire's commentaries are converted by `sheaf-import-sword`; its README has their checks.

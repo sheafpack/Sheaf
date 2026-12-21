@@ -1,0 +1,24 @@
+[package]
+name = "sheaf-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+sheaf-fetch = { path = "../sheaf-fetch" }
+sha2 = "0.11.2"
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
+sheaf-core = { path = "../sheaf-core" }
+sheaf-import-bsb = { path = "../sheaf-import-bsb" }
+sheaf-import-oshb = { path = "../sheaf-import-oshb" }
+sheaf-import-stepbible = { path = "../sheaf-import-stepbible" }
+sheaf-import-usfm = { path = "../sheaf-import-usfm" }
+sheaf-import-commentary = { path = "../sheaf-import-commentary" }
+sheaf-import-epub = { path = "../sheaf-import-epub" }
+sheaf-pack = { path = "../sheaf-pack" }
+sheaf-refs = { path = "../sheaf-refs" }
+
+[[bin]]
+name = "sheaf"
+path = "src/main.rs"

@@ -1,0 +1,11 @@
+[package]
+name = "sheaf-import-usfm"
+description = "Import USFM Bibles (e.g. from eBible.org) into Sheaf"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+sheaf-core = { path = "../sheaf-core" }
+sheaf-refs = { path = "../sheaf-refs" }
+thiserror = "2"

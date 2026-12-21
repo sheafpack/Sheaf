@@ -1,0 +1,476 @@
+//! Convert EPUB books into Sheaf books (SPEC.md §14).
+//!
+//! The book's contents become its sections, its notes become footnotes on the
+//! words they belong to, and Bible references written in the text
+//! (`Rom. viii. 28`, `John 3:16`) become links, but only when they exist in
+//! the KJV's numbering ([`sheaf_refs::prose`]). Images, fonts, styling and
+//! scripts are left out. Books locked with DRM are refused: this tool never
+//! unlocks anything.
+
+mod html;
+mod package;
+
+use std::collections::{HashMap, HashSet};
+use std::path::Path;
+
+pub use sheaf_import_commentary::{Section, Written};
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error(transparent)]
+    Io(#[from] std::io::Error),
+    #[error(transparent)]
+    Write(#[from] sheaf_import_commentary::Error),
+    #[error("this EPUB is locked with DRM (copy protection), so it can't be converted")]
+    Locked,
+    #[error("{0}")]
+    Invalid(String),
+}
+
+pub type Result<T> = std::result::Result<T, Error>;
+
+/// What the EPUB says about itself.
+#[derive(Debug, Clone, Default)]
+pub struct Meta {
+    pub title: String,
+    pub authors: Vec<String>,
+    pub translators: Vec<String>,
+    pub editors: Vec<String>,
+    /// BCP 47, as the EPUB gives it (`en-GB`).
+    pub language: String,
+    pub rights: Option<String>,
+    pub identifier: Option<String>,
+    pub sources: Vec<String>,
+    pub publisher: Option<String>,
+    pub description: Option<String>,
+    pub modified: Option<String>,
+    pub rtl: bool,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Stats {
+    pub files: usize,
+    /// Bible references found in the text.
+    pub scripture: usize,
+    /// Notes attached to the text.
+    pub notes: usize,
+    /// Notes whose link came before any text of its section: left out.
+    pub notes_lost: usize,
+    pub images: usize,
+    pub web_links: usize,
+    /// Sections with nothing but a heading and no subsections: left out
+    /// (title pages, an endnotes page whose notes now sit in the text).
+    pub empty_sections: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Options {
+    /// Leave out elements with these ids (and what they contain).
+    pub skip_ids: Vec<String>,
+    /// Don't look for Bible references in the text.
+    pub no_scripture: bool,
+    /// Leave out the text before the element with this id (a title page's scraps).
+    pub start_at: Option<String>,
+    /// Leave out the text from the element with this id on (publishers' lists).
+    pub end_at: Option<String>,
+}
+
+/// A converted book, before it is written.
+#[derive(Debug, Clone)]
+pub struct Book {
+    pub meta: Meta,
+    pub sections: Vec<Section>,
+    pub stats: Stats,
+}
+
+/// Read an EPUB.
+pub fn read(path: &Path, opts: &Options) -> Result<Book> {
+    let mut z = package::Zip::open(path)?;
+    package::check_not_locked(&mut z)?;
+    let p = package::package(&mut z)?;
+    let toc = package::toc(&mut z, &p)?;
+    let skip: HashSet<String> = opts.skip_ids.iter().cloned().collect();
+    let mut stats = Stats { files: p.spine.len(), ..Stats::default() };
+    if p.spine.is_empty() {
+        return Err(Error::Invalid("the EPUB's reading order (spine) is empty".into()));
+    }
+    let notes = html::notes(&mut z, &p.spine, &skip)?;
+    let laid = html::lay_out(
+        &mut z,
+        &p.spine,
+        &toc,
+        &notes,
+        &skip,
+        html::Cut { start_at: opts.start_at.as_deref(), end_at: opts.end_at.as_deref() },
+        !opts.no_scripture,
+        &mut stats,
+    )?;
+    let mut meta = p.meta;
+    meta.rtl = p.rtl;
+    let _ = &p.manifest;
+    let sections = finish(laid, &meta.title, &mut stats);
+    if sections.is_empty() {
+        return Err(Error::Invalid("the book has no text".into()));
+    }
+    Ok(Book { meta, sections, stats })
+}
+
+/// Drop empty leaves, name the text before the contents, and turn links to
+/// anchors into links to sections.
+/// A title in capitals only ("BOOK I. OF THE KNOWLEDGE OF GOD") is shown in
+/// title case in the contents; roman numerals stay as they are.
+fn tidy_title(t: &str) -> String {
+    let letters = || t.chars().filter(|c| c.is_alphabetic());
+    if letters().count() < 2 || letters().any(|c| c.is_lowercase()) {
+        return t.to_string();
+    }
+    const SMALL: [&str; 14] = ["a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to"];
+    let mut out = Vec::new();
+    for (i, w) in t.split(' ').enumerate() {
+        let core: String = w.chars().filter(|c| c.is_alphabetic()).collect();
+        let roman = is_roman(&core);
+        let small = i > 0 && SMALL.contains(&core.to_lowercase().as_str());
+        out.push(if roman {
+            w.to_string()
+        } else if small {
+            w.to_lowercase()
+        } else {
+            let mut s = String::new();
+            let mut first = true;
+            for ch in w.chars() {
+                if first && ch.is_alphabetic() {
+                    s.push(ch);
+                    first = false;
+                } else {
+                    s.extend(ch.to_lowercase());
+                }
+            }
+            s
+        });
+    }
+    out.join(" ")
+}
+
+/// Sections longer than this are split at their own headings, when the
+/// contents leave out the chapters inside them.
+const SPLIT_WORDS: usize = 12_000;
+
+/// Split long sections at the headings in their text (at least three), into
+/// subsections titled by those headings, placed before any subsections the
+/// section already has. Returns the new
+/// sections and where each old one went.
+fn split_long(sections: Vec<Section>) -> (Vec<Section>, Vec<usize>) {
+    let mut out = Vec::with_capacity(sections.len());
+    let mut moved = Vec::with_capacity(sections.len());
+    for mut s in sections {
+        moved.push(out.len());
+        let words: usize = s.runs.iter().map(|r| r.text.split_whitespace().count()).sum();
+        let heading = |r: &sheaf_import_commentary::Run| r.block == Some("heading");
+        let starts: Vec<usize> = (1..s.runs.len())
+            .filter(|&j| heading(&s.runs[j]) && s.runs[j].break_before == Some("par") && !heading(&s.runs[j - 1]))
+            .collect();
+        if words <= SPLIT_WORDS || starts.len() < 3 {
+            out.push(s);
+            continue;
+        }
+        let mut rest = s.runs.split_off(starts[0]);
+        let depth = s.depth + 1;
+        out.push(s);
+        for k in 0..starts.len() {
+            let len = starts.get(k + 1).map(|&e| e - starts[k]);
+            let tail = match len {
+                Some(n) => rest.split_off(n),
+                None => Vec::new(),
+            };
+            let runs = std::mem::replace(&mut rest, tail);
+            let title: Vec<&str> = runs.iter().take_while(|r| heading(r)).map(|r| r.text.as_str()).collect();
+            let mut title = title.join(" ");
+            if title.chars().count() > 120 {
+                title = title.chars().take(119).collect::<String>() + "…";
+            }
+            out.push(Section { title, depth, runs });
+        }
+    }
+    (out, moved)
+}
+
+/// A label that only numbers what follows: "II", "3.", "Chapter IV", "Part 2".
+fn is_number_label(t: &str) -> bool {
+    let words: Vec<&str> = t.split_whitespace().map(|w| w.trim_matches(|c: char| !c.is_alphanumeric())).filter(|w| !w.is_empty()).collect();
+    let number = |w: &str| w.chars().all(|c| c.is_ascii_digit()) || is_roman(&w.to_ascii_uppercase());
+    match words.as_slice() {
+        [n] => number(n),
+        [kind, n] => {
+            matches!(kind.to_lowercase().as_str(), "chapter" | "chap" | "part" | "book" | "section" | "lesson" | "letter" | "sermon" | "canto" | "article")
+                && number(n)
+        }
+        _ => false,
+    }
+}
+
+/// A well-formed roman numeral (so "CIVIL" and "DID" are words).
+fn is_roman(w: &str) -> bool {
+    let value = |c| match c {
+        'I' => Some(1),
+        'V' => Some(5),
+        'X' => Some(10),
+        'L' => Some(50),
+        'C' => Some(100),
+        'D' => Some(500),
+        'M' => Some(1000),
+        _ => None,
+    };
+    let Some(v) = w.chars().map(value).collect::<Option<Vec<u32>>>() else { return false };
+    let n: i64 = v.iter().enumerate().map(|(i, &x)| if v.get(i + 1).is_some_and(|&y| y > x) { -(x as i64) } else { x as i64 }).sum();
+    if !(1..4000).contains(&n) {
+        return false;
+    }
+    let mut n = n as u32;
+    let mut back = String::new();
+    for (k, r) in [(1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")] {
+        while n >= k {
+            back.push_str(r);
+            n -= k;
+        }
+    }
+    back == w
+}
+
+fn finish(laid: html::Laid, title: &str, stats: &mut Stats) -> Vec<Section> {
+    let (mut sections, moved) = split_long(laid.sections);
+    let laid_anchors: HashMap<_, usize> = laid.anchors.into_iter().map(|(t, i)| (t, moved[i])).collect();
+    sections[0].title = if title.is_empty() { "Beginning".into() } else { title.to_string() };
+    for s in &mut sections {
+        s.title = tidy_title(&s.title);
+    }
+    let empty = |s: &Section| s.runs.iter().all(|r| r.block == Some("heading"));
+    let n = sections.len();
+    // a short label with nothing under it ("II", then "SELF-EXERTION") joins the
+    // section after it: "II Self-Exertion"
+    let mut merged = vec![false; n];
+    for i in 1..n.saturating_sub(1) {
+        let (a, b) = (&sections[i], &sections[i + 1]);
+        if empty(a) && b.depth == a.depth && !empty(b) && is_number_label(&a.title) {
+            let runs = std::mem::take(&mut sections[i].runs);
+            let label = sections[i].title.clone();
+            let b = &mut sections[i + 1];
+            b.runs.splice(0..0, runs);
+            if !b.title.starts_with(&label) {
+                b.title = format!("{label} {}", b.title);
+            }
+            merged[i] = true;
+        }
+    }
+    let keep: Vec<bool> =
+        (0..n).map(|i| !merged[i] && (!empty(&sections[i]) || sections.get(i + 1).is_some_and(|x| x.depth > sections[i].depth))).collect();
+    let mut new_index = vec![None; n];
+    let mut k = 0;
+    for i in 0..n {
+        if keep[i] {
+            new_index[i] = Some(k);
+            k += 1;
+        } else if !merged[i] && (i > 0 || !sections[i].runs.is_empty()) {
+            stats.empty_sections.push(sections[i].title.clone());
+        }
+    }
+    // links to a merged label lead to the section it joined
+    for i in (0..n).rev() {
+        if merged[i] {
+            new_index[i] = new_index[i + 1];
+        }
+    }
+    // a link to a dropped section goes nowhere: its text stays, unlinked
+    let anchor_to: HashMap<String, usize> = laid_anchors
+        .iter()
+        .filter_map(|((doc, id), &s)| new_index[s].map(|ni| (format!("anchor:{doc}#{}", id.clone().unwrap_or_default()), ni)))
+        .collect();
+    let mut out: Vec<Section> = sections.into_iter().zip(keep).filter(|(_, k)| *k).map(|(s, _)| s).collect();
+    for s in &mut out {
+        for r in &mut s.runs {
+            r.refs = r
+                .refs
+                .iter()
+                .filter_map(|x| match x.strip_prefix("anchor:") {
+                    Some(_) => anchor_to.get(x).map(|i| format!("section:{i}")),
+                    None => Some(x.clone()),
+                })
+                .collect();
+        }
+    }
+    // after dropping, a first section may now sit deeper than the top
+    if let Some(first) = out.first_mut() {
+        first.depth = 0;
+    }
+    let mut prev = 0;
+    for s in &mut out {
+        s.depth = s.depth.min(prev + 1);
+        prev = s.depth;
+    }
+    out
+}
+
+/// How a converted book may be used: never guessed.
+#[derive(Debug, Clone)]
+pub struct Licence {
+    /// SPDX expression, e.g. `LicenseRef-public-domain`, `CC0-1.0`.
+    pub spdx: String,
+    /// `license.permitted_uses`, e.g. `display` or
+    /// `display,redistribute,modify,commercial,ai-ingest`.
+    pub permitted_uses: String,
+    pub notes: Option<String>,
+    pub attribution: Option<String>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Naming {
+    /// Resource id; derived from the EPUB's identifier when not given.
+    pub id: Option<String>,
+    pub title: Option<String>,
+    /// Short label for tabs.
+    pub abbrev: Option<String>,
+    /// `provenance.source`; the EPUB's identifier when not given.
+    pub source: Option<String>,
+    /// `resource.version`; the EPUB's modification date when not given.
+    pub version: Option<String>,
+    /// `book.published`: the year of the edition the text comes from.
+    pub published: Option<String>,
+}
+
+/// A resource id from the EPUB's identifier: `org.standardebooks.<author>.<title>`
+/// for an address, `local.epub.<title>` otherwise.
+pub fn default_id(m: &Meta) -> String {
+    let slug = |s: &str| {
+        let s: String = s.to_lowercase().chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect();
+        s.split('-').filter(|p| !p.is_empty()).collect::<Vec<_>>().join("-")
+    };
+    if let Some(url) = m.identifier.as_deref().and_then(|i| i.strip_prefix("https://").or_else(|| i.strip_prefix("http://"))) {
+        let (host, path) = url.split_once('/').unwrap_or((url, ""));
+        let mut parts: Vec<String> = host.trim_start_matches("www.").split('.').rev().map(slug).collect();
+        parts.extend(path.split('/').filter(|p| !p.is_empty() && *p != "ebooks").map(slug));
+        if parts.len() > 2 {
+            return parts.join(".");
+        }
+    }
+    format!("local.epub.{}", slug(&m.title))
+}
+
+/// A short label: the initials of the title's main words (`The Pilgrim's
+/// Progress` → `PP`).
+pub fn default_abbrev(title: &str) -> String {
+    const SMALL: &[&str] = &["the", "a", "an", "of", "and", "in", "on", "to", "for", "or", "from", "with", "by", "at"];
+    let a: String = title
+        .split(|c: char| c.is_whitespace() || c == '-')
+        .filter(|w| !SMALL.contains(&w.to_lowercase().as_str()))
+        .filter_map(|w| w.chars().find(|c| c.is_alphanumeric()))
+        .flat_map(char::to_uppercase)
+        .take(6)
+        .collect();
+    if a.is_empty() { "BOOK".into() } else { a }
+}
+
+/// The `sheaf_meta` rows for a book.
+pub fn meta_rows(b: &Book, licence: &Licence, naming: &Naming) -> Result<Vec<(String, String)>> {
+    let m = &b.meta;
+    let title = naming.title.clone().unwrap_or_else(|| m.title.clone());
+    if title.is_empty() {
+        return Err(Error::Invalid("the EPUB has no title: give one with --title".into()));
+    }
+    let id = naming.id.clone().unwrap_or_else(|| default_id(m));
+    let language = m.language.split('-').next().unwrap_or("").to_lowercase();
+    if language.is_empty() {
+        return Err(Error::Invalid("the EPUB doesn't say its language".into()));
+    }
+    let source = naming.source.clone().or_else(|| m.identifier.clone()).unwrap_or_else(|| "an EPUB file".into());
+    let version = naming.version.clone().or_else(|| m.modified.clone()).unwrap_or_else(|| "1".into());
+    let mut rows: Vec<(String, String)> = vec![
+        ("resource.id".into(), id),
+        ("resource.version".into(), version.clone()),
+        ("resource.title".into(), title.clone()),
+        ("resource.abbreviation".into(), naming.abbrev.clone().unwrap_or_else(|| default_abbrev(&title))),
+        ("resource.language".into(), language),
+        ("license.spdx".into(), licence.spdx.clone()),
+        ("license.permitted_uses".into(), licence.permitted_uses.clone()),
+        ("provenance.source".into(), source),
+        ("provenance.revision".into(), version),
+        ("provenance.converter".into(), concat!("sheaf-import-epub ", env!("CARGO_PKG_VERSION")).into()),
+        ("text.direction".into(), if m.rtl { "rtl" } else { "ltr" }.into()),
+        ("text.normalization".into(), "source".into()),
+    ];
+    let mut notes: Vec<String> = licence.notes.iter().cloned().collect();
+    if let Some(r) = &m.rights {
+        notes.push(format!("The EPUB says: {r}"));
+    }
+    if !notes.is_empty() {
+        rows.push(("license.notes".into(), notes.join("\n\n")));
+    }
+    let mut add = |k: &str, v: Option<String>| {
+        if let Some(v) = v.filter(|v| !v.is_empty()) {
+            rows.push((k.into(), v));
+        }
+    };
+    add("license.attribution", licence.attribution.clone());
+    add("book.author", Some(m.authors.join("; ")));
+    add("book.translator", Some(m.translators.join("; ")));
+    add("book.editor", Some(m.editors.join("; ")));
+    add("book.description", m.description.clone());
+    add("book.published", naming.published.clone());
+    add("provenance.publisher", m.publisher.clone());
+    add("provenance.text_source", Some(m.sources.join(" ")));
+    Ok(rows)
+}
+
+/// Write a converted book. The section scheme is `book.<last part of the id>`.
+pub fn write(b: &Book, licence: &Licence, naming: &Naming, out: &Path) -> Result<Written> {
+    let rows = meta_rows(b, licence, naming)?;
+    let id = &rows[0].1;
+    let slug: String = id.rsplit('.').next().unwrap_or(id).chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' }).collect();
+    if out.exists() {
+        std::fs::remove_file(out)?;
+    }
+    // the first section is named after the book: use the title given
+    if let Some(t) = &naming.title
+        && b.sections.first().is_some_and(|s| s.title == b.meta.title)
+    {
+        let mut sections = b.sections.clone();
+        sections[0].title = t.clone();
+        return Ok(sheaf_import_commentary::write_book(&sections, &rows, &slug, out)?);
+    }
+    Ok(sheaf_import_commentary::write_book(&b.sections, &rows, &slug, out)?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn capital_titles_become_title_case() {
+        assert_eq!(tidy_title("BOOK I"), "Book I");
+        assert_eq!(tidy_title("THE CONFESSIONS OF SAINT AUGUSTINE"), "The Confessions of Saint Augustine");
+        assert_eq!(tidy_title("CHAPTER XIV. OF THE CREATION"), "Chapter XIV. of the Creation");
+        assert_eq!(tidy_title("“I AM” AND GOD’S WILL"), "“I Am” and God’s Will");
+        assert_eq!(tidy_title("Book I: Of God"), "Book I: Of God");
+        assert_eq!(tidy_title("I"), "I");
+        assert_eq!(tidy_title("CIVIL AND LIVID"), "Civil and Livid");
+        assert_eq!(tidy_title("PART XLIV"), "Part XLIV");
+    }
+
+    #[test]
+    fn number_labels() {
+        for t in ["II", "3.", "Chapter IV", "PART 2", "xii"] {
+            assert!(is_number_label(t), "{t}");
+        }
+        for t in ["Endnotes", "Or", "Preface", "Chapter One", "The End"] {
+            assert!(!is_number_label(t), "{t}");
+        }
+    }
+
+    #[test]
+    fn ids_and_labels() {
+        let m = Meta { identifier: Some("https://standardebooks.org/ebooks/john-bunyan/the-pilgrims-progress".into()), title: "The Pilgrim’s Progress".into(), ..Meta::default() };
+        assert_eq!(default_id(&m), "org.standardebooks.john-bunyan.the-pilgrims-progress");
+        let m = Meta { identifier: Some("urn:uuid:1234".into()), title: "Abide in Christ".into(), ..Meta::default() };
+        assert_eq!(default_id(&m), "local.epub.abide-in-christ");
+        assert_eq!(default_abbrev("The Pilgrim’s Progress"), "PP");
+        assert_eq!(default_abbrev("Institutes of the Christian Religion"), "ICR");
+    }
+}
