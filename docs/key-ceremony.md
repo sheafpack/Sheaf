@@ -105,4 +105,14 @@ To replace the root itself, have the old root sign an update that adds the new r
 
 ## Practice first
 
-On the offline machine, run the whole ceremony once with throwaway keys (names ending "(test)"), making all the keys there. Pack a small `.sheaf` file and build a repository with them, then check that `sheaf repo verify site --trust root.pub` reports the pack as "certified by" the root. Then run a revocation update and confirm the pack is refused. Delete the throwaway keys afterwards.
+On the offline machine, run the whole ceremony once with throwaway keys (names ending "(test)"), making all the keys there. Pack a small `.sheaf` file and build a repository with them, then check that `sheaf repo verify site --trust root.pub` reports the pack as "certified by" the root. Then revoke the throwaway publisher key and confirm the pack is refused:
+
+```sh
+sheaf trust-update build --root root.key --sequence 1 --note "Practice revocation" \
+    --line "revoked $(cut -d' ' -f2,3 publisher.pub) practice" -o revoke.sheaftrust
+cp root.pub trust.txt
+sheaf trust-update apply revoke.sheaftrust --trust trust.txt
+sheaf repo verify site --trust trust.txt    # FAIL … REVOKED key
+```
+
+Delete the throwaway keys afterwards.
