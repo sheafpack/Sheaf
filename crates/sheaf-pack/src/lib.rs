@@ -51,7 +51,7 @@ use rusqlite::{Connection, params_from_iter};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-pub use keys::{Certificate, KeyId, PublicKey, ROLE_PUBLISHER, ROLE_REPOSITORY, SecretKey, TrustStore, key_id_hex};
+pub use keys::{Certificate, KeyId, PublicKey, ROLE_PUBLISHER, ROLE_RELEASE, ROLE_REPOSITORY, SecretKey, TrustStore, key_id_hex};
 
 pub const MAGIC: &[u8; 8] = b"SHEAFPK\x02";
 pub const EXTENSION: &str = "sheafpack";

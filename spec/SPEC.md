@@ -217,12 +217,13 @@ Optional indexes (§8) and `sqlite_*` tables are never packed.
 - A pack may carry several signatures: a publisher, plus endorsers such as a Bible society. Adding one doesn't change the manifest.
 - Key id = the first 8 bytes of SHA-256(public key).
 - A **trust store** is a text file with these line types:
-  - `sheaf-key ed25519 <base64 public key> <name>`: a key trusted directly, for any role;
+  - `sheaf-key ed25519 <base64 public key> <name>`: a key trusted directly, for the `publisher` and `repository` roles;
   - `sheaf-root ed25519 <base64 public key> <name>`: a **root**. A root is kept offline. It certifies other keys and signs trust updates, but its own signature on content or catalogues does not count;
   - `revoked ed25519 <base64 public key> <reason>`: never trusted, even if also listed or certified. A revoked root's certificates and updates no longer count;
   - `#` comments.
 - A **certificate** is the line `sheaf-cert ed25519 <base64 subject key> <roles> <issuer key id hex> <base64 signature> <subject name>`.
-  - `<roles>` is a comma list of `publisher` (may sign packs) and `repository` (may sign catalogues).
+  - `<roles>` is a comma list of `publisher` (may sign packs) and `repository` (may sign catalogues), or `release` alone (may sign an application's own releases).
+  - `release` keys can put code on people's devices, so they are stricter. Only a certificate grants the role, never a `sheaf-key` line, and a certificate naming `release` with any other role does not grant it. An application SHOULD accept such a certificate only from a root it was shipped with, not from one the user added. What a release file holds, and how it is signed, is up to the application and outside this format. Readers of packs and catalogues ignore these certificates.
   - The issuing root signs `"sheaf-cert-v1\0" || "ed25519 <subject> <roles> <issuer> <name>"`.
   - Certificates travel with what they authorise: in the pack manifest's optional `certificates` array, or in the index's. When the array is empty it is omitted, so manifests without certificates are unchanged.
   - An index's `certificates` hold those for its own signing keys and, copied from the packs' manifests (once each), those for the packs' signers. A client can then show whether a listed pack comes from a certified publisher before downloading it. That is for display: at install, only the pack's own signatures and certificates count.

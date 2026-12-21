@@ -130,7 +130,8 @@ enum Cmd {
         /// The .pub file of the key to certify
         #[arg(long)]
         subject: PathBuf,
-        /// publisher and/or repository (repeatable)
+        /// publisher and/or repository (repeatable), or release alone (an
+        /// application's own releases)
         #[arg(long = "role", required = true)]
         roles: Vec<String>,
         #[arg(short, long)]

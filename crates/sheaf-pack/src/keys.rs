@@ -10,7 +10,8 @@
 //!   trust updates; it does not sign content itself.
 //! - Certificate line: `sheaf-cert ed25519 <base64 subject key> <roles>
 //!   <issuer key id> <base64 signature> <subject name>`, where roles is a
-//!   comma list of `publisher` and `repository`. The issuer root signs
+//!   comma list of `publisher` and `repository`, or `release` alone (an
+//!   application's own releases; see [`ROLE_RELEASE`]). The issuer root signs
 //!   `"sheaf-cert-v1\0" || "ed25519 <subject> <roles> <issuer> <name>"`.
 //!   Certificates travel inside packs and catalogues, so a new or rotated
 //!   signing key is trusted on devices that only know the root.
@@ -142,6 +143,12 @@ impl PublicKey {
 /// Certificates may grant these roles.
 pub const ROLE_PUBLISHER: &str = "publisher";
 pub const ROLE_REPOSITORY: &str = "repository";
+/// May sign an application's own releases (what a release file holds is the
+/// application's business). Whoever holds such a key can put code on
+/// people's devices, so it is stricter than the others: only a root's
+/// certificate grants it, never a `sheaf-key` line, and that certificate
+/// grants nothing else.
+pub const ROLE_RELEASE: &str = "release";
 const CERT_CONTEXT: &[u8] = b"sheaf-cert-v1\0";
 
 /// A root's statement that a key may act in the given roles.
@@ -166,8 +173,8 @@ impl Certificate {
 
     /// Certify `subject` for `roles` with a root key.
     pub fn issue(root: &SecretKey, subject: &PublicKey, roles: &[&str]) -> Result<Certificate> {
-        if roles.is_empty() || roles.iter().any(|r| *r != ROLE_PUBLISHER && *r != ROLE_REPOSITORY) {
-            return Err(Error::Key(format!("roles must be {ROLE_PUBLISHER} and/or {ROLE_REPOSITORY}")));
+        if roles != [ROLE_RELEASE] && (roles.is_empty() || roles.iter().any(|r| *r != ROLE_PUBLISHER && *r != ROLE_REPOSITORY)) {
+            return Err(Error::Key(format!("roles must be {ROLE_PUBLISHER} and/or {ROLE_REPOSITORY}, or {ROLE_RELEASE} alone")));
         }
         if subject.name.trim().is_empty() {
             return Err(Error::Key("a certified key needs a name".into()));
@@ -280,14 +287,19 @@ impl TrustStore {
     /// or certified for that role by a trusted, unrevoked root. A
     /// certificate whose root signature fails is an error (it was forged
     /// or altered), never silently ignored.
+    ///
+    /// [`ROLE_RELEASE`] comes only from a certificate for that role alone: a
+    /// key listed directly (someone whose books the user reads) must not be
+    /// able to replace the application.
     pub fn resolve(&self, id: &KeyId, role: &str, certs: &[Certificate]) -> Result<Option<PublicKey>> {
         if self.is_revoked(id) {
             return Ok(None);
         }
-        if let Some(k) = self.get(id) {
+        let release = role == ROLE_RELEASE;
+        if !release && let Some(k) = self.get(id) {
             return Ok(Some(k.clone()));
         }
-        for c in certs.iter().filter(|c| c.subject.id() == *id && c.roles.iter().any(|r| r == role)) {
+        for c in certs.iter().filter(|c| c.subject.id() == *id && c.roles.iter().any(|r| r == role) && (!release || c.roles.len() == 1)) {
             let Some(root) = self.roots().find(|r| r.id() == c.issuer) else { continue };
             if !verify(&root.key, &c.message(), &c.sig) {
                 return Err(Error::BadSignature(format!("certificate for {} claiming to be from {}", c.subject.name, root.name)));
@@ -295,6 +307,14 @@ impl TrustStore {
             return Ok(Some(PublicKey { name: format!("{} (certified by {})", c.subject.name, root.name), key: c.subject.key }));
         }
         Ok(None)
+    }
+
+    /// This store's revocations with only the given roots and no keys: what
+    /// an application checks its own releases against. The roots are those it
+    /// was shipped with, so a root the user added for someone's library can't
+    /// certify a release key.
+    pub fn with_only_roots(&self, roots: impl IntoIterator<Item = PublicKey>) -> TrustStore {
+        TrustStore { trusted: Vec::new(), roots: roots.into_iter().collect(), revoked: self.revoked.clone() }
     }
 
     /// Trusted keys that are not revoked, for showing users whom they trust.

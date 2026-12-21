@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use sheaf_core::{LayerDef, LayerKind, Writer};
 use sheaf_pack::trust_update::{self, TrustUpdate};
-use sheaf_pack::{Certificate, Error, InstallOptions, ROLE_PUBLISHER, ROLE_REPOSITORY, SecretKey, TrustStore, repo};
+use sheaf_pack::{Certificate, Error, InstallOptions, ROLE_PUBLISHER, ROLE_RELEASE, ROLE_REPOSITORY, SecretKey, TrustStore, repo};
 use sheaf_refs::parse_verse;
 
 fn dir(tag: &str) -> PathBuf {
@@ -103,6 +103,44 @@ fn a_certified_key_is_trusted_through_the_root_only_for_its_role() {
     // the root itself doesn't sign content
     let by_root = fx.pack("byroot.sheafpack", &fx.root, &[]);
     assert!(matches!(fx.install(&by_root, &trust), Err(Error::Untrusted(_))));
+}
+
+#[test]
+fn release_keys_need_a_certificate_for_that_alone() {
+    let fx = Fx::new("release");
+    let key = SecretKey::generate("Releases 2027").unwrap();
+    let id = key.public().id();
+    let cert = Certificate::issue(&fx.root, &key.public(), &[ROLE_RELEASE]).unwrap();
+    let certs = std::slice::from_ref(&cert);
+    let trust = fx.root_only();
+    assert_eq!(trust.resolve(&id, ROLE_RELEASE, certs).unwrap().unwrap().name, "Releases 2027 (certified by Project Root)");
+    // it signs neither packs nor catalogues
+    assert!(trust.resolve(&id, ROLE_PUBLISHER, certs).unwrap().is_none());
+    assert!(trust.resolve(&id, ROLE_REPOSITORY, certs).unwrap().is_none());
+    let p = fx.pack("release.sheafpack", &key, certs);
+    assert!(matches!(fx.install(&p, &trust), Err(Error::Untrusted(_))));
+
+    // a key the user trusts directly may sign packs, but not the application
+    let direct = TrustStore::parse(&key.public().to_line()).unwrap();
+    assert!(direct.resolve(&id, ROLE_PUBLISHER, &[]).unwrap().is_some());
+    assert!(direct.resolve(&id, ROLE_RELEASE, &[]).unwrap().is_none());
+    // and other roles' certificates don't stretch to it
+    let both = Certificate::issue(&fx.root, &key.public(), &[ROLE_PUBLISHER, ROLE_REPOSITORY]).unwrap();
+    assert!(trust.resolve(&id, ROLE_RELEASE, &[both]).unwrap().is_none());
+    assert!(Certificate::issue(&fx.root, &key.public(), &[ROLE_PUBLISHER, ROLE_RELEASE]).is_err());
+    assert!(Certificate::issue(&fx.root, &key.public(), &[ROLE_RELEASE, ROLE_RELEASE]).is_err());
+
+    // an application checks against its own root: one the user added can't
+    // certify a release key, and the device's revocations still count
+    let other = SecretKey::generate("Someone's library").unwrap();
+    let foreign = Certificate::issue(&other, &key.public(), &[ROLE_RELEASE]).unwrap();
+    let device = TrustStore::parse(&format!("{}\n{}", fx.root.public().to_root_line(), other.public().to_root_line())).unwrap();
+    assert!(device.resolve(&id, ROLE_RELEASE, std::slice::from_ref(&foreign)).unwrap().is_some());
+    let shipped = device.with_only_roots([fx.root.public()]);
+    assert!(shipped.resolve(&id, ROLE_RELEASE, &[foreign]).unwrap().is_none());
+    assert!(shipped.resolve(&id, ROLE_RELEASE, certs).unwrap().is_some());
+    let revoked = TrustStore::parse(&format!("revoked ed25519 {} stolen", key.public().to_line().split(' ').nth(2).unwrap())).unwrap();
+    assert!(revoked.with_only_roots([fx.root.public()]).resolve(&id, ROLE_RELEASE, certs).unwrap().is_none());
 }
 
 #[test]
