@@ -34,7 +34,7 @@ The format must stay app-neutral: nothing here may depend on Barley, and the spe
 - `spec/`: `SPEC.md` (CC BY 4.0) and `schema/sheaf-0.3.sql` (CC0, the normative DDL; `sheaf-core` embeds it with `include_str!`).
 - `crates/`:
   - `sheaf-refs`: books and reference parsing, pure Rust.
-  - `sheaf-core`: reader, writer, versification mapping, validation.
+  - `sheaf-core`: reader, writer, versification mapping, validation, and `bible::verse_shift` (verses that fit a neighbouring verse of a reference Bible better than their own: `sheaf-conformance verse-shift` and Sheaf Converter use it).
   - `sheaf-import-oshb`: OSHB importer.
   - `sheaf-import-stepbible`: STEPBible TAGNT importer (Greek NT), and the brief lexicons TBESG/TBESH (`lexicon` module, SPEC §11).
   - `sheaf-import-bsb`: Berean Standard Bible importer. It aligns English words to WLC and GNT tokens.

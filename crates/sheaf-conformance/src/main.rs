@@ -483,55 +483,16 @@ fn same_text(a: PathBuf, b: PathBuf, min_pct: f64) -> Result<bool> {
 }
 
 /// Does any verse of a Bible fit a *neighbouring* verse of a reference text
-/// in the same language clearly better than its own? Equal verse counts
-/// don't prove equal numbering: a verse can be split early in a chapter and
-/// merged later. Uses the Bible's mapping to the reference's scheme.
+/// in the same language clearly better than its own? See
+/// [`sheaf_core::bible::verse_shift`].
 fn verse_shift(reference: PathBuf, bible: PathBuf, max: usize) -> Result<bool> {
-    use sheaf_core::text::search_norm;
     let (k, b) = (Resource::open(&reference)?, Resource::open(&bible)?);
-    let (ks, bs) = (k.versification()?, b.versification()?);
-    type Bag = HashMap<String, i64>;
-    let bags = |r: &Resource, scheme: &str| -> Result<HashMap<String, Bag>> {
-        let mut st = r.sql().prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND first_pos IS NOT NULL")?;
-        let rows: Vec<(String, i64, i64)> = st.query_map([scheme], |x| Ok((x.get(0)?, x.get(1)?, x.get(2)?)))?.collect::<std::result::Result<_, _>>()?;
-        let mut out = HashMap::new();
-        for (v, f, l) in rows {
-            let mut bag = Bag::new();
-            for w in r.tokens(f, l)?.iter().map(|t| search_norm(&t.text)).filter(|w| w.chars().count() > 3) {
-                *bag.entry(w).or_default() += 1;
-            }
-            out.insert(v, bag);
-        }
-        Ok(out)
-    };
-    let (kb, bb) = (bags(&k, &ks)?, bags(&b, &bs)?);
-    let size = |x: &Bag| x.values().sum::<i64>();
-    let fit = |x: &Bag, y: &Bag| x.iter().map(|(w, n)| n.min(y.get(w).unwrap_or(&0))).sum::<i64>() as f64 / size(x).max(size(y)).max(1) as f64;
-    let (mut checked, mut unmapped) = (0usize, 0usize);
-    let mut bad: BTreeMap<String, String> = BTreeMap::new();
-    for (v, bag) in &bb {
-        let to = if bs == ks { vec![v.clone()] } else { b.map_ref(&bs, &ks, v).map(|m| m.into_iter().map(|m| m.ref_).collect()).unwrap_or_default() };
-        let Some(own) = to.first().and_then(|t| kb.get(t).map(|x| (t, x))) else {
-            unmapped += 1;
-            continue;
-        };
-        checked += 1;
-        let (chapter, n) = own.0.rsplit_once('.').context("verse ref")?;
-        let n: i64 = n.parse()?;
-        for d in [-1, 1] {
-            if let Some(near) = kb.get(&format!("{chapter}.{}", n + d))
-                && size(bag) >= 4
-                && fit(bag, near) > fit(bag, own.1) + 0.3
-            {
-                bad.insert(v.clone(), format!("{v} fits {chapter}.{} better ({:.0}% against {:.0}%)", n + d, 100.0 * fit(bag, near), 100.0 * fit(bag, own.1)));
-            }
-        }
+    let r = sheaf_core::bible::verse_shift(&k, &b)?;
+    println!("{} verses compared ({} without a counterpart); {} fit a neighbour better", r.checked, r.unmapped, r.shifts.len());
+    for s in r.shifts.iter().take(20) {
+        println!("  {} fits {} better ({:.0}% against {:.0}%)", s.verse, s.neighbour, 100.0 * s.fit_neighbour, 100.0 * s.fit_own);
     }
-    println!("{checked} verses compared ({unmapped} without a counterpart); {} fit a neighbour better", bad.len());
-    for m in bad.values().take(20) {
-        println!("  {m}");
-    }
-    let ok = checked > 0 && bad.len() <= max;
+    let ok = r.checked > 0 && r.shifts.len() <= max;
     println!("result: {} (at most {max}; every case needs a look)", if ok { "PASS" } else { "FAIL" });
     Ok(ok)
 }

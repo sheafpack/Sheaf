@@ -239,3 +239,82 @@ pub fn write_bible(books_in: &[BookText], opt: &BibleOptions<'_>, out: &Path) ->
     }
     Ok(w_stats)
 }
+
+/// A verse that fits a neighbouring verse of the reference better than its own.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Shift {
+    /// The verse, in the Bible's own scheme.
+    pub verse: String,
+    /// The reference verse it maps to.
+    pub own: String,
+    /// The neighbouring reference verse it fits better.
+    pub neighbour: String,
+    /// Share of words shared with the neighbour, and with its own verse (0 to 1).
+    pub fit_neighbour: f64,
+    pub fit_own: f64,
+}
+
+/// What [`verse_shift`] found.
+#[derive(Debug, Clone, Default)]
+pub struct VerseShift {
+    /// Verses compared with their counterpart in the reference.
+    pub checked: usize,
+    /// Verses with no counterpart (not mapped, or not in the reference).
+    pub unmapped: usize,
+    /// Verses that fit a neighbour clearly better, in verse order of the
+    /// Bible's scheme as text (`Gen.1.1` < `Gen.1.10`).
+    pub shifts: Vec<Shift>,
+}
+
+/// Does any verse of `bible` fit a *neighbouring* verse of `reference`
+/// clearly better than its own (30 points more of its longer words)? Equal
+/// verse counts don't prove equal numbering: a verse can be split early in
+/// a chapter and merged later. Uses the Bible's mapping to the reference's
+/// scheme, so the reference should be a text in the same language. A few
+/// cases can be real differences between translations; each needs a look.
+pub fn verse_shift(reference: &crate::Resource, bible: &crate::Resource) -> crate::Result<VerseShift> {
+    use std::collections::HashMap;
+
+    use crate::text::search_norm;
+    type Bag = HashMap<String, i64>;
+    let (ks, bs) = (reference.versification()?, bible.versification()?);
+    let bags = |r: &crate::Resource, scheme: &str| -> crate::Result<HashMap<String, Bag>> {
+        let mut st = r.sql().prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND first_pos IS NOT NULL")?;
+        let rows: Vec<(String, i64, i64)> = st.query_map([scheme], |x| Ok((x.get(0)?, x.get(1)?, x.get(2)?)))?.collect::<std::result::Result<_, _>>()?;
+        let mut out = HashMap::new();
+        for (v, f, l) in rows {
+            let mut bag = Bag::new();
+            for w in r.tokens(f, l)?.iter().map(|t| search_norm(&t.text)).filter(|w| w.chars().count() > 3) {
+                *bag.entry(w).or_default() += 1;
+            }
+            out.insert(v, bag);
+        }
+        Ok(out)
+    };
+    let (kb, bb) = (bags(reference, &ks)?, bags(bible, &bs)?);
+    let size = |x: &Bag| x.values().sum::<i64>();
+    let fit = |x: &Bag, y: &Bag| x.iter().map(|(w, n)| n.min(y.get(w).unwrap_or(&0))).sum::<i64>() as f64 / size(x).max(size(y)).max(1) as f64;
+    let mut out = VerseShift::default();
+    let mut bad: BTreeMap<String, Shift> = BTreeMap::new();
+    for (v, bag) in &bb {
+        let to = if bs == ks { vec![v.clone()] } else { bible.map_ref(&bs, &ks, v).map(|m| m.into_iter().map(|m| m.ref_).collect()).unwrap_or_default() };
+        let Some((own_ref, own)) = to.first().and_then(|t| kb.get(t).map(|x| (t, x))) else {
+            out.unmapped += 1;
+            continue;
+        };
+        out.checked += 1;
+        let (chapter, n) = own_ref.rsplit_once('.').ok_or_else(|| crate::Error::Invalid(format!("verse reference {own_ref:?} has no verse number")))?;
+        let n: i64 = n.parse().map_err(|_| crate::Error::Invalid(format!("verse reference {own_ref:?} has no verse number")))?;
+        for d in [-1, 1] {
+            let near_ref = format!("{chapter}.{}", n + d);
+            if let Some(near) = kb.get(&near_ref)
+                && size(bag) >= 4
+                && fit(bag, near) > fit(bag, own) + 0.3
+            {
+                bad.insert(v.clone(), Shift { verse: v.clone(), own: own_ref.clone(), neighbour: near_ref, fit_neighbour: fit(bag, near), fit_own: fit(bag, own) });
+            }
+        }
+    }
+    out.shifts = bad.into_values().collect();
+    Ok(out)
+}

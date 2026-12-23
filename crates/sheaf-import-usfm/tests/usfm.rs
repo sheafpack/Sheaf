@@ -191,3 +191,34 @@ fn bad_input_is_refused() {
     m.license_spdx = String::new();
     assert!(import(&[dup], &m, &d.join("v.sheaf")).is_err(), "a licence is required");
 }
+
+/// `sheaf_core::bible::verse_shift` finds verses whose text belongs to a
+/// neighbouring verse, though every verse count matches.
+#[test]
+fn verse_shift_finds_text_one_verse_off() {
+    let d = dir("shift");
+    // a different, distinctive sentence for each verse of Jude
+    let words = ["apple", "barley", "cedar", "olive", "myrtle", "almond", "fig", "lentil", "hyssop", "willow"];
+    let line = |v: usize| format!("{v} Concerning the {a} harvest, the {b} gathering, and the {c} threshing floor.", a = words[v % 10], b = words[(v * 3) % 10], c = words[(v * 7) % 10]);
+    let book = |order: &dyn Fn(usize) -> usize| {
+        let mut s = String::from("\\id JUD\n\\c 1\n\\p\n");
+        for v in 1..=25 {
+            s.push_str(&format!("\\v {v} {}\n", line(order(v))));
+        }
+        s
+    };
+    let rd = dir("shift-ref");
+    let reference = rd.join("ref.sheaf");
+    import(&[write(&rd, "jud.usfm", &book(&|v| v))], &meta(), &reference).unwrap();
+    // verses 11 and 12 swapped: the counts still match the KJV
+    let out = d.join("shifted.sheaf");
+    import(&[write(&d, "jud.usfm", &book(&|v| match v { 11 => 12, 12 => 11, v => v }))], &meta(), &out).unwrap();
+    let (r, b) = (Resource::open(&reference).unwrap(), Resource::open(&out).unwrap());
+    let same = sheaf_core::bible::verse_shift(&r, &r).unwrap();
+    assert_eq!((same.checked, same.shifts.len()), (25, 0));
+    let found = sheaf_core::bible::verse_shift(&r, &b).unwrap();
+    assert_eq!(found.checked, 25);
+    let verses: Vec<(&str, &str)> = found.shifts.iter().map(|s| (s.verse.as_str(), s.neighbour.as_str())).collect();
+    assert_eq!(verses, [("Jude.1.11", "Jude.1.12"), ("Jude.1.12", "Jude.1.11")]);
+    assert!(found.shifts[0].fit_neighbour > found.shifts[0].fit_own + 0.3);
+}
