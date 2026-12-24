@@ -46,36 +46,97 @@ pub const INDEX_PREFIX: &str = "sheaf_idx_";
 /// Name of the optional verse-level full-text index.
 pub const FTS_TABLE: &str = "sheaf_fts";
 
-/// A word to look for in its search form (SPEC.md §5.3), or the start of
-/// one (`lov*` finds love, loved, lovingkindness).
+/// A word to look for in its search form (SPEC.md §5.3), the start of one
+/// (`lov*` finds love, loved, lovingkindness), or a word spelt nearly so
+/// (`recieve~` finds receive; see [`SearchTerm::fuzzy_distance`]).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchTerm {
     pub word: String,
     pub prefix: bool,
+    pub fuzzy: bool,
 }
 
 impl SearchTerm {
-    /// `word`, or `word*` for a prefix. None if nothing is left once
-    /// normalised.
+    /// `word`, `word*` for a prefix or `word~` for a near spelling. None if
+    /// nothing is left once normalised.
     pub fn parse(s: &str) -> Option<SearchTerm> {
-        let (w, prefix) = match s.strip_suffix('*') {
-            Some(w) => (w, true),
-            None => (s, false),
+        let (w, prefix, fuzzy) = if let Some(w) = s.strip_suffix('*') {
+            (w, true, false)
+        } else if let Some(w) = s.strip_suffix('~') {
+            (w, false, true)
+        } else {
+            (s, false, false)
         };
         let word = text::search_norm(w);
-        (!word.is_empty()).then_some(SearchTerm { word, prefix })
+        (!word.is_empty()).then_some(SearchTerm { word, prefix, fuzzy })
     }
 
     /// The whole word only (a `*` is just a character to normalise away).
     pub fn exact(s: &str) -> Option<SearchTerm> {
         let word = text::search_norm(s);
-        (!word.is_empty()).then_some(SearchTerm { word, prefix: false })
+        (!word.is_empty()).then_some(SearchTerm { word, prefix: false, fuzzy: false })
+    }
+
+    /// How many letters a near spelling may differ by (a letter added,
+    /// dropped, changed, or two side by side swapped): none for words of
+    /// up to three letters, one up to six, two beyond.
+    pub fn fuzzy_distance(word: &str) -> usize {
+        match word.chars().count() {
+            0..=3 => 0,
+            4..=6 => 1,
+            _ => 2,
+        }
     }
 
     /// Does a word in search form match?
     pub fn matches(&self, norm: &str) -> bool {
-        if self.prefix { norm.starts_with(&self.word) } else { norm == self.word }
+        if self.prefix {
+            norm.starts_with(&self.word)
+        } else if self.fuzzy {
+            within_edits(&self.word, norm, SearchTerm::fuzzy_distance(&self.word))
+        } else {
+            norm == self.word
+        }
     }
+}
+
+/// Are `a` and `b` at most `max` edits apart (insertions, deletions,
+/// substitutions and swaps of neighbouring letters)?
+fn within_edits(a: &str, b: &str, max: usize) -> bool {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    if a.len().abs_diff(b.len()) > max {
+        return false;
+    }
+    // optimal string alignment distance, three rows
+    let mut before = vec![0usize; b.len() + 1];
+    let mut prev: Vec<usize> = (0..=b.len()).collect();
+    let mut cur = vec![0usize; b.len() + 1];
+    for i in 1..=a.len() {
+        cur[0] = i;
+        for j in 1..=b.len() {
+            let cost = usize::from(a[i - 1] != b[j - 1]);
+            cur[j] = (prev[j] + 1).min(cur[j - 1] + 1).min(prev[j - 1] + cost);
+            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
+                cur[j] = cur[j].min(before[j - 2] + 1);
+            }
+        }
+        if cur.iter().min().copied().unwrap_or(0) > max {
+            return false;
+        }
+        std::mem::swap(&mut before, &mut prev);
+        std::mem::swap(&mut prev, &mut cur);
+    }
+    prev[b.len()] <= max
+}
+
+/// Words that must all stand within `within` words of one another
+/// (`"God light"~10`: from the first of them to the last is at most 10
+/// words on).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Near {
+    pub terms: Vec<SearchTerm>,
+    pub within: usize,
 }
 
 /// What [`Resource::search_verses`] looks for.
@@ -89,12 +150,14 @@ pub struct VerseQuery {
     pub phrases: Vec<Vec<SearchTerm>>,
     /// None of these.
     pub none: Vec<SearchTerm>,
+    /// Each group of words close together.
+    pub near: Vec<Near>,
 }
 
 impl VerseQuery {
     /// Is there a word to look for (not only words to leave out)?
     pub fn looks_for_something(&self) -> bool {
-        !self.all.is_empty() || !self.any.is_empty() || self.phrases.iter().any(|p| !p.is_empty())
+        !self.all.is_empty() || !self.any.is_empty() || self.phrases.iter().any(|p| !p.is_empty()) || self.near.iter().any(|n| !n.terms.is_empty())
     }
 
     /// Does a verse with these words (search forms, in order) match?
@@ -104,6 +167,12 @@ impl VerseQuery {
             && (self.any.is_empty() || self.any.iter().any(has))
             && !self.none.iter().any(has)
             && self.phrases.iter().filter(|p| !p.is_empty()).all(|p| words.windows(p.len()).any(|w| w.iter().zip(p).all(|(w, t)| t.matches(w))))
+            && self.near.iter().filter(|n| !n.terms.is_empty()).all(|n| {
+                (0..words.len()).filter(|&i| n.terms.iter().any(|t| t.matches(&words[i]))).any(|i| {
+                    let window = &words[i..(i + n.within + 1).min(words.len())];
+                    n.terms.iter().all(|t| window.iter().any(|w| t.matches(w)))
+                })
+            })
     }
 }
 
@@ -1058,9 +1127,53 @@ impl Resource {
         self.search_verses(&VerseQuery { all, ..Default::default() })
     }
 
+    /// The full-text query narrowing a search: None without the index,
+    /// Some(None) when a word that must be there is in no verse (a near
+    /// spelling found nowhere). A near spelling stands for the indexed
+    /// words it matches.
+    fn fts_match(&self, q: &VerseQuery) -> Result<Option<Option<String>>> {
+        let has_fts: bool = self.conn.query_row("SELECT count(*) FROM sqlite_master WHERE name = ?1", [FTS_TABLE], |r| r.get::<_, i64>(0))? > 0;
+        if !has_fts {
+            return Ok(None);
+        }
+        let quoted = |w: &str| format!("\"{}\"", w.replace('"', ""));
+        let vocab: Vec<String> = if q.all.iter().chain(&q.any).chain(q.phrases.iter().flatten()).chain(q.near.iter().flat_map(|n| &n.terms)).any(|t| t.fuzzy) {
+            self.conn.execute_batch(&format!("CREATE VIRTUAL TABLE IF NOT EXISTS temp.sheaf_fts_vocab USING fts5vocab(main, {FTS_TABLE}, 'row')"))?;
+            let mut st = self.conn.prepare("SELECT term FROM temp.sheaf_fts_vocab")?;
+            st.query_map([], |r| r.get(0))?.collect::<std::result::Result<_, _>>()?
+        } else {
+            vec![]
+        };
+        // None: the term is in no verse
+        let fts = |t: &SearchTerm| -> Option<String> {
+            if t.fuzzy {
+                let found: Vec<String> = vocab.iter().filter(|v| t.matches(v)).map(|v| quoted(v)).collect();
+                (!found.is_empty()).then(|| format!("({})", found.join(" OR ")))
+            } else {
+                Some(format!("{}{}", quoted(&t.word), if t.prefix { "*" } else { "" }))
+            }
+        };
+        let mut parts: Vec<String> = Vec::new();
+        for t in q.all.iter().chain(q.phrases.iter().flatten()).chain(q.near.iter().flat_map(|n| &n.terms)) {
+            match fts(t) {
+                Some(p) => parts.push(p),
+                None => return Ok(Some(None)),
+            }
+        }
+        if !q.any.is_empty() {
+            let any: Vec<String> = q.any.iter().filter_map(fts).collect();
+            if any.is_empty() {
+                return Ok(Some(None));
+            }
+            parts.push(format!("({})", any.join(" OR ")));
+        }
+        Ok(Some(Some(parts.join(" AND "))))
+    }
+
     /// Verses (or entries) matching a query: every `all` word, one of the
     /// `any` words if there are some, every phrase as consecutive words, and
-    /// none of the `none` words. A query with nothing to look for finds
+    /// none of the `none` words, and each `near` group's words close
+    /// together. A query with nothing to look for finds
     /// nothing. Uses the full-text index to narrow the candidates when
     /// present; each candidate is then checked on its words.
     pub fn search_verses(&self, q: &VerseQuery) -> Result<Vec<String>> {
@@ -1069,24 +1182,23 @@ impl Resource {
         }
         let own = self.versification()?;
         let has_fts: bool = self.conn.query_row("SELECT count(*) FROM sqlite_master WHERE name = ?1", [FTS_TABLE], |r| r.get::<_, i64>(0))? > 0;
-        let candidates: Vec<(String, i64, i64)> = if has_fts {
-            let fts = |t: &SearchTerm| format!("\"{}\"{}", t.word.replace('"', ""), if t.prefix { "*" } else { "" });
-            let mut parts: Vec<String> = q.all.iter().chain(q.phrases.iter().flatten()).map(fts).collect();
-            if !q.any.is_empty() {
-                parts.push(format!("({})", q.any.iter().map(fts).collect::<Vec<_>>().join(" OR ")));
+        let candidates: Vec<(String, i64, i64)> = match self.fts_match(q)? {
+            Some(None) => return Ok(vec![]),
+            Some(Some(m)) => {
+                let mut st = self.conn.prepare(&format!(
+                    "SELECT v.ref, v.first_pos, v.last_pos FROM {FTS_TABLE} f JOIN sheaf_verse v ON v.first_pos = f.rowid AND v.scheme = ?2 WHERE {FTS_TABLE} MATCH ?1 ORDER BY v.first_pos"
+                ))?;
+                st.query_map(params![m, own], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<std::result::Result<_, _>>()?
             }
-            let mut st = self.conn.prepare(&format!(
-                "SELECT v.ref, v.first_pos, v.last_pos FROM {FTS_TABLE} f JOIN sheaf_verse v ON v.first_pos = f.rowid AND v.scheme = ?2 WHERE {FTS_TABLE} MATCH ?1 ORDER BY v.first_pos"
-            ))?;
-            st.query_map(params![parts.join(" AND "), own], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<std::result::Result<_, _>>()?
-        } else {
-            let mut st = self.conn.prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND first_pos IS NOT NULL ORDER BY first_pos")?;
-            st.query_map([&own], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<std::result::Result<_, _>>()?
+            None => {
+                let mut st = self.conn.prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND first_pos IS NOT NULL ORDER BY first_pos")?;
+                st.query_map([&own], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<std::result::Result<_, _>>()?
+            }
         };
         let runs = self.tokens_are_runs()?;
         // whole words are exact in the index; entries of prose are long, so
         // reading them all again is left to queries the index can't settle
-        if runs && has_fts && q.phrases.is_empty() && q.none.is_empty() {
+        if runs && has_fts && q.phrases.is_empty() && q.none.is_empty() && q.near.is_empty() {
             return Ok(candidates.into_iter().map(|c| c.0).collect());
         }
         // confirm on the tokens themselves (FTS detail=none has no positions)
@@ -1338,6 +1450,8 @@ mod tests {
         let phrase = |p: &[&str]| VerseQuery { phrases: vec![p.iter().filter_map(|w| SearchTerm::parse(w)).collect()], ..Default::default() };
         assert_eq!(r.search_verses(&phrase(&["in", "beginning"])).unwrap(), vec!["Gen.1.1"], "without the index");
         assert!(r.search_verses(&phrase(&["beginning", "in"])).unwrap().is_empty());
+        let near_spelling = VerseQuery { all: vec![SearchTerm::parse("begining~").unwrap()], ..Default::default() };
+        assert_eq!(r.search_verses(&near_spelling).unwrap(), vec!["Gen.1.1"], "a near spelling without the index");
         drop(r);
         let built = build_indexes(&path, &IndexPlan { search_layers: true, layers: vec![], fts: true }).unwrap();
         assert_eq!(built, vec!["sheaf_idx_l_strongs".to_string(), FTS_TABLE.to_string()]);
@@ -1349,6 +1463,7 @@ mod tests {
             any: any.iter().map(|w| t(w)).collect(),
             phrases: phrases.iter().map(|p| p.iter().map(|w| t(w)).collect()).collect(),
             none: none.iter().map(|w| t(w)).collect(),
+            near: vec![],
         };
         assert_eq!(r.search_verses(&q(&[], &[], &[&["in", "beginning"]], &[])).unwrap(), vec!["Gen.1.1"]);
         assert!(r.search_verses(&q(&[], &[], &[&["beginning", "in"]], &[])).unwrap().is_empty(), "a phrase keeps its order");
@@ -1356,11 +1471,36 @@ mod tests {
         assert_eq!(r.search_verses(&q(&[], &["god", "beginning"], &[], &["in"])).unwrap(), vec!["Gen.1.2"]);
         assert_eq!(r.search_verses(&q(&["begin*"], &[], &[], &[])).unwrap(), vec!["Gen.1.1"], "a prefix");
         assert!(r.search_verses(&q(&[], &[], &[], &["god"])).unwrap().is_empty(), "only words to leave out finds nothing");
+        assert_eq!(r.search_verses(&q(&["begining~"], &[], &[], &[])).unwrap(), vec!["Gen.1.1"], "a near spelling, through the index's words");
+        assert_eq!(r.search_verses(&q(&[], &["gods~", "nowhereword~"], &[], &[])).unwrap(), vec!["Gen.1.2"]);
+        assert!(r.search_verses(&q(&["nowhereword~"], &[], &[], &[])).unwrap().is_empty());
+        let near = |w: &[&str], within| VerseQuery { near: vec![Near { terms: w.iter().map(|w| t(w)).collect(), within }], ..Default::default() };
+        assert_eq!(r.search_verses(&near(&["beginning", "in"], 1)).unwrap(), vec!["Gen.1.1"], "near words in either order");
+        assert!(r.search_verses(&near(&["in", "god"], 5)).unwrap().is_empty(), "near words in one verse");
         assert_eq!(r.find_token_attr("strongs", "H430").unwrap().len(), 1);
         assert!(r.validate().unwrap().is_empty());
         drop(r);
         assert_eq!(drop_indexes(&path).unwrap().len(), 2);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn near_spellings_and_near_words() {
+        let t = |w: &str| SearchTerm::parse(w).unwrap();
+        assert!(t("recieve~").matches("receive"), "two letters swapped");
+        assert!(t("beleive~").matches("believe") && t("jerusalem~").matches("jerusalam"));
+        assert!(t("faith~").matches("faith") && t("faith~").matches("faiths") && !t("faith~").matches("fate"));
+        assert!(t("god~").matches("god") && !t("god~").matches("good"), "short words must be spelt right");
+        assert!(!t("love~").matches("lovingkindness"));
+        assert_eq!(SearchTerm::parse("love~").map(|t| (t.word, t.prefix, t.fuzzy)), Some(("love".into(), false, true)));
+        assert!(SearchTerm::parse("~").is_none());
+        let words: Vec<String> = "god said let there be light and there was light".split(' ').map(String::from).collect();
+        let near = |w: &[&str], within| VerseQuery { near: vec![Near { terms: w.iter().map(|w| t(w)).collect(), within }], ..Default::default() };
+        assert!(near(&["god", "light"], 5).matches(&words), "god … light: five words on");
+        assert!(!near(&["god", "light"], 4).matches(&words));
+        assert!(near(&["light", "was"], 1).matches(&words), "either order");
+        assert!(!near(&["god", "darkness"], 20).matches(&words));
+        assert!(near(&["god", "light"], 5).looks_for_something() && !near(&[], 5).looks_for_something());
     }
 
     #[test]
