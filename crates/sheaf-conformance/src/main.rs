@@ -497,6 +497,25 @@ fn verse_shift(reference: PathBuf, bible: PathBuf, max: usize) -> Result<bool> {
     Ok(ok)
 }
 
+/// Do a Bible's Strong's numbers turn up in the same verses of a reference
+/// tagged Bible? See [`sheaf_core::bible::strongs_check`]. Passes with at
+/// most 1% of verses agreeing poorly and no number from the other lexicon.
+fn strongs_check(reference: PathBuf, bible: PathBuf) -> Result<bool> {
+    let (k, b) = (Resource::open(&reference)?, Resource::open(&bible)?);
+    let c = sheaf_core::bible::strongs_check(&k, &b)?;
+    let pct = |a: usize, n: usize| 100.0 * a as f64 / n.max(1) as f64;
+    println!("{} verses with numbers in both; {:.1}% of their numbers found in the same verse", c.compared, pct(c.found, c.numbers));
+    println!("verses agreeing poorly (under half): {} ({:.2}%)", c.poor.len(), pct(c.poor.len(), c.compared));
+    for v in c.poor.iter().take(20) {
+        println!("  {v}");
+    }
+    println!("numbers from the other lexicon: {} in {} verses", c.other_lexicon, c.other_lexicon_verses.len());
+    println!("numbered words with the same number on the same word: {:.1}% (telling only in the same language)", pct(c.words_found, c.words));
+    let ok = c.compared > 0 && c.poor.len() * 100 <= c.compared && c.other_lexicon == 0;
+    println!("result: {} (at most 1% of verses agreeing poorly, no number from the other lexicon)", if ok { "PASS" } else { "FAIL" });
+    Ok(ok)
+}
+
 fn main() -> Result<std::process::ExitCode> {
     let mut args = std::env::args().skip(1);
     match args.next().as_deref() {
@@ -551,6 +570,13 @@ fn main() -> Result<std::process::ExitCode> {
             let ok = verse_shift(a, b, max)?;
             Ok(if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
         }
-        _ => bail!("usage: sheaf-conformance <tahot|bsb-text|align-strongs|lexicon-coverage|same-text|verse-shift> ..."),
+        Some("strongs-check") => {
+            let usage = "usage: sheaf-conformance strongs-check <reference.sheaf> <bible.sheaf>";
+            let a = PathBuf::from(args.next().context(usage)?);
+            let b = PathBuf::from(args.next().context(usage)?);
+            let ok = strongs_check(a, b)?;
+            Ok(if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
+        }
+        _ => bail!("usage: sheaf-conformance <tahot|bsb-text|align-strongs|lexicon-coverage|same-text|verse-shift|strongs-check> ..."),
     }
 }

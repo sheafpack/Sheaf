@@ -222,3 +222,71 @@ fn verse_shift_finds_text_one_verse_off() {
     assert_eq!(verses, [("Jude.1.11", "Jude.1.12"), ("Jude.1.12", "Jude.1.11")]);
     assert!(found.shifts[0].fit_neighbour > found.shifts[0].fit_own + 0.3);
 }
+
+/// `sheaf_core::bible::strongs_check` finds numbers moved to another verse
+/// or another word, wrong numbers, and numbers from the other lexicon.
+#[test]
+fn strongs_check_finds_misplaced_numbers() {
+    use sheaf_core::bible::{strongs_check, strongs_key};
+    assert_eq!(strongs_key("H0430"), Some("H430".into()));
+    assert_eq!(strongs_key("g3588a"), Some("G3588".into()));
+    assert_eq!(strongs_key("strong:H7225"), Some("H7225".into()));
+    assert_eq!(strongs_key("X12"), None);
+    assert_eq!(strongs_key("H0"), None);
+
+    // Jude, each verse with four tagged words of its own: verse v's numbers
+    // are G(100v + 1..4)
+    let words = ["apple", "barley", "cedar", "olive", "myrtle", "almond", "fennel", "lentil", "hyssop", "willow"];
+    let book = |number: &dyn Fn(usize, usize) -> String, word_of: &dyn Fn(usize, usize) -> usize| {
+        let mut s = String::from("\\id JUD\n\\c 1\n\\p\n");
+        for v in 1..=25 {
+            s.push_str(&format!("\\v {v}"));
+            for i in 1..=4 {
+                let w = words[(v + word_of(v, i)) % 10];
+                s.push_str(&format!(" \\w {w}|strong=\"{}\"\\w*", number(v, i)));
+            }
+            s.push_str(" harvest.\n");
+        }
+        s
+    };
+    let d = dir("strongs-check");
+    let make = |name: &str, usfm: String| {
+        let p = d.join(format!("{name}.sheaf"));
+        import(&[write(&d, &format!("{name}.usfm"), &usfm)], &meta(), &p).unwrap();
+        Resource::open(&p).unwrap()
+    };
+    let g = |v: usize, i: usize| format!("G{}", 100 * v + i);
+    let same = |_: usize, i: usize| i;
+    let reference = make("ref", book(&g, &same));
+
+    let c = strongs_check(&reference, &reference).unwrap();
+    assert_eq!((c.compared, c.numbers, c.found, c.poor.len(), c.other_lexicon), (25, 100, 100, 0, 0));
+    assert_eq!((c.words, c.words_found), (100, 100));
+
+    // the numbers of the verse before: every verse after the first agrees poorly
+    let shifted = make("verse", book(&|v, i| g(v.max(2) - 1, i), &same));
+    let c = strongs_check(&reference, &shifted).unwrap();
+    assert_eq!((c.compared, c.poor.len()), (25, 24));
+    assert_eq!(c.poor[0], "Jude.1.2");
+
+    // each number on the next word: verses agree, words don't
+    let next_word = make("word", book(&|v, i| g(v, if i == 4 { 1 } else { i + 1 }), &same));
+    let c = strongs_check(&reference, &next_word).unwrap();
+    assert_eq!((c.found, c.poor.len()), (100, 0));
+    assert_eq!(c.words_found, 0);
+
+    // Hebrew numbers in a New Testament book
+    let hebrew = make("hebrew", book(&|v, i| if v == 7 { format!("H{}", 100 * v + i) } else { g(v, i) }, &same));
+    let c = strongs_check(&reference, &hebrew).unwrap();
+    assert_eq!((c.other_lexicon, c.other_lexicon_verses.as_slice(), c.poor.as_slice()), (4, &["Jude.1.7".to_string()][..], &["Jude.1.7".to_string()][..]));
+
+    // a Bible without numbers has nothing to compare; a reference without them is an error
+    let plain_dir = dir("strongs-plain");
+    let plain = plain_dir.join("plain.sheaf");
+    let mut m = meta();
+    m.drop_strongs = Some("for the test".into());
+    import(&[write(&plain_dir, "a.usfm", &book(&g, &same))], &m, &plain).unwrap();
+    let plain = Resource::open(&plain).unwrap();
+    assert_eq!(strongs_check(&reference, &plain).unwrap().compared, 0);
+    assert!(strongs_check(&plain, &reference).unwrap_err().to_string().contains("no Strong's numbers"));
+}

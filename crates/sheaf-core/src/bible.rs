@@ -318,3 +318,111 @@ pub fn verse_shift(reference: &crate::Resource, bible: &crate::Resource) -> crat
     out.shifts = bad.into_values().collect();
     Ok(out)
 }
+
+/// What [`strongs_check`] found.
+#[derive(Debug, Clone, Default)]
+pub struct StrongsCheck {
+    /// Verses with Strong's numbers in both Bibles.
+    pub compared: usize,
+    /// The Bible's distinct numbers in those verses (counted verse by
+    /// verse), and how many of them the reference's counterpart has too.
+    pub numbers: usize,
+    pub found: usize,
+    /// Verses with at least 3 numbers, fewer than half of them in the
+    /// reference's counterpart, in the Bible's order.
+    pub poor: Vec<String>,
+    /// Numbers from the other lexicon (Hebrew where the reference's verse
+    /// has only Greek ones, or the reverse), and the verses holding them.
+    pub other_lexicon: usize,
+    pub other_lexicon_verses: Vec<String>,
+    /// Numbered words longer than 3 letters, and how many of them the
+    /// reference's counterpart has with the same number on the same word.
+    /// Only telling when the reference is in the same language.
+    pub words: usize,
+    pub words_found: usize,
+}
+
+/// `H0430`, `h430a` and `strong:H430` are `H430`. `None` for what isn't a
+/// Strong's number.
+pub fn strongs_key(value: &str) -> Option<String> {
+    let s = value.trim();
+    let s = s.strip_prefix("strong:").unwrap_or(s);
+    let mut chars = s.chars();
+    let p = chars.next()?.to_ascii_uppercase();
+    if p != 'H' && p != 'G' {
+        return None;
+    }
+    let digits: String = chars.take_while(char::is_ascii_digit).collect();
+    let n: u32 = digits.parse().ok().filter(|n| *n > 0)?;
+    Some(format!("{p}{n}"))
+}
+
+/// Compare a Bible's Strong's numbers with a reference's, verse by verse:
+/// do the numbers in each verse turn up in the same verse of the reference?
+/// They name the original words, so any translation can be the reference,
+/// in any language. Numbers moved by a verse, wrong numbers and numbers
+/// from the other lexicon show up as verses that agree poorly. Numbers
+/// moved to a neighbouring *word* show only in [`StrongsCheck::words_found`],
+/// with a reference in the same language. A correct Bible typically has
+/// about nine in ten of its numbers found, and a few verses in a thousand
+/// that agree poorly (translations differ).
+pub fn strongs_check(reference: &crate::Resource, bible: &crate::Resource) -> crate::Result<StrongsCheck> {
+    use std::collections::{HashMap, HashSet};
+
+    use crate::text::search_norm;
+    type Words = Vec<(String, Vec<String>)>;
+    if reference.layer("strongs")?.is_none() {
+        return Err(crate::Error::Invalid("the reference has no Strong's numbers".into()));
+    }
+    let mut out = StrongsCheck::default();
+    if bible.layer("strongs")?.is_none() {
+        return Ok(out);
+    }
+    let (ks, bs) = (reference.versification()?, bible.versification()?);
+    let verses = |r: &crate::Resource, scheme: &str| -> crate::Result<Vec<(String, Words)>> {
+        let numbers = r.layer_values("strongs")?;
+        let mut st = r.sql().prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND first_pos IS NOT NULL ORDER BY first_pos")?;
+        let rows: Vec<(String, i64, i64)> = st.query_map([scheme], |x| Ok((x.get(0)?, x.get(1)?, x.get(2)?)))?.collect::<std::result::Result<_, _>>()?;
+        let mut out = Vec::with_capacity(rows.len());
+        for (v, f, l) in rows {
+            let words = r
+                .tokens(f, l)?
+                .iter()
+                .map(|t| (search_norm(&t.text), numbers.get(&t.pos).map(|n| n.iter().flat_map(|s| s.split_whitespace()).filter_map(strongs_key).collect()).unwrap_or_default()))
+                .collect();
+            out.push((v, words));
+        }
+        Ok(out)
+    };
+    let kv: HashMap<String, Words> = verses(reference, &ks)?.into_iter().collect();
+    for (v, words) in verses(bible, &bs)? {
+        let to = if bs == ks { vec![v.clone()] } else { bible.map_ref(&bs, &ks, &v).map(|m| m.into_iter().map(|m| m.ref_).collect()).unwrap_or_default() };
+        let Some(theirs) = to.first().and_then(|t| kv.get(t)) else { continue };
+        let mine: HashSet<&String> = words.iter().flat_map(|w| &w.1).collect();
+        let their_numbers: HashSet<&String> = theirs.iter().flat_map(|w| &w.1).collect();
+        if mine.is_empty() || their_numbers.is_empty() {
+            continue;
+        }
+        out.compared += 1;
+        let found = mine.iter().filter(|n| their_numbers.contains(*n)).count();
+        out.numbers += mine.len();
+        out.found += found;
+        if mine.len() >= 3 && found * 2 < mine.len() {
+            out.poor.push(v.clone());
+        }
+        let lexicons: HashSet<&str> = their_numbers.iter().map(|n| &n[..1]).collect();
+        let other = mine.iter().filter(|n| !lexicons.contains(&n[..1])).count();
+        if other > 0 {
+            out.other_lexicon += other;
+            out.other_lexicon_verses.push(v.clone());
+        }
+        let pairs: HashSet<(&String, &String)> = theirs.iter().flat_map(|(w, ns)| ns.iter().map(move |n| (w, n))).collect();
+        for (w, ns) in words.iter().filter(|(w, _)| w.chars().count() > 3) {
+            for n in ns {
+                out.words += 1;
+                out.words_found += usize::from(pairs.contains(&(w, n)));
+            }
+        }
+    }
+    Ok(out)
+}

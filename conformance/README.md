@@ -181,6 +181,40 @@ iconv -f CP1252 -t UTF-8 data/sources/msb/msb.txt | sed -E 's/^Romans 14:24\t/Ro
 
 Numbering: the publisher's tables and plain text number the doxology Romans 14:24-26; its USFM edition prints it as 16:25-27. We use 16:25-27 (the KJV's numbers) and the file says so. The eBible MSB text agrees in 99.3% of verses (at least 90% the same words); the four verses under 50% (Num 31:33, 34, 44, 45) are numbers such as "72,000" split into words differently.
 
+## Strong's numbers against the BSB (2026-12-23)
+
+`strongs-check` asks of each verse whether the Bible's Strong's numbers turn up in the same verse of a reference tagged Bible (`sheaf_core::bible::strongs_check`). The numbers name the original words, so the reference can be in any language. A verse "agrees poorly" when it has at least 3 numbers and fewer than half are found. It passes with at most 1% of verses agreeing poorly and no Hebrew number where the reference's verse has only Greek ones (or the reverse). The BSB is the better reference: it tags nearly every word. The KJV tags about half of them, so fewer of a Bible's numbers are found there (78–82% for sound ones), though it agrees as well on which verses are poor.
+
+```sh
+./target/release/sheaf-conformance strongs-check data/out/library/bsb.sheaf data/out/library/kjv.sheaf
+```
+
+| Bible (against the BSB) | Numbers found | Verses agreeing poorly | Same number on the same word |
+|---|---|---|---|
+| KJV (eBible, library) | 90.3% | 111 (0.36%) **PASS** | 56.4% |
+| MSB (library) | 99.0% | 9 (0.03%) **PASS** | 99.0% |
+| WLC (library) | 90.9% | 37 (0.16%) **PASS** | (Hebrew) |
+| Greek NT, NA28 (library) | 84.1% | 60 (0.76%) **PASS** | (Greek) |
+| RWebster (CrossWire) | 89.7% | 128 (0.41%) **PASS** | 58.6% |
+| ASV (CrossWire) | 88.9% | 1,218 (3.94%) FAIL | 50.0% |
+| Darby (CrossWire) | 88.8% | 1,222 (3.95%) FAIL | 49.1% |
+| WEB (eBible) | 88.8% | 1,227 (3.97%) FAIL | 47.3% |
+| DRA (eBible; 8,627 verses map to the KJV's) | 88.4% | 184 (2.13%) FAIL | 39.7% |
+
+The failures are in the sources. In eBible's ASV, Psalm 55:17 tags "and", "at", "will", "I", "he" and "my" with H3068 (LORD), which belongs to verse 16. CrossWire's ASV and Darby have verse 16's numbers on that verse's small words. Most of the poor verses are in the Psalms. The library leaves out the Strong's numbers of these Bibles (`text.strongs_note`).
+
+Broken tagging made from the KJV's numbers, against the BSB:
+
+| Simulated | Numbers found | Verses agreeing poorly | Same number on the same word |
+|---|---|---|---|
+| none | 90.3% | 0.36% | 56.4% |
+| each verse given the numbers of the one before | 16.1% | 93.4% | 1.6% |
+| each number moved to the next word | 90.2% | 0.33% | 4.6% |
+| numbers one too high | 0.6% | 99.9% | 0.1% |
+| random numbers | 0.2% | 99.9% | 0.0% |
+
+Numbers moved to the next word show only in the last column, which needs a reference in the same language. Sound English Bibles are at 40–60% there against the BSB (a different wording), and 93% for RWebster against the KJV.
+
 ## Commentaries (CCEL ThML, downloaded 2026-12-02)
 
 ```sh
