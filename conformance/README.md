@@ -183,7 +183,11 @@ Numbering: the publisher's tables and plain text number the doxology Romans 14:2
 
 ## Strong's numbers against the BSB (2026-12-23)
 
-`strongs-check` asks of each verse whether the Bible's Strong's numbers turn up in the same verse of a reference tagged Bible (`sheaf_core::bible::strongs_check`). The numbers name the original words, so the reference can be in any language. A verse "agrees poorly" when it has at least 3 numbers and fewer than half are found. It passes with at most 1% of verses agreeing poorly and no Hebrew number where the reference's verse has only Greek ones (or the reverse). The BSB is the better reference: it tags nearly every word. The KJV tags about half of them, so fewer of a Bible's numbers are found there (78–82% for sound ones), though it agrees as well on which verses are poor.
+`strongs-check` asks of each verse whether the Bible's Strong's numbers turn up in the same verse of a reference tagged Bible (`sheaf_core::bible::strongs_check`). The numbers name the original words, so the reference can be in any language. A verse "agrees poorly" when it has at least 3 numbers and fewer than half are found. It passes with at most 1% of verses agreeing poorly and no Hebrew number where the reference's verse has only Greek ones (or the reverse).
+
+Numbers are compared by family (`strongs_family`), because taggings follow different numbering habits for the same word. Classic Strong's gives inflected forms their own numbers ("you" is G5209, G5213, G5216 or G5210; "to be" is G1511, G1526 and others), and the BSB uses the dictionary form (G4771, G1510). The BSB tags a numeral such as "45,650" with one number, and others tag each Hebrew number word, so the number words of each language form one class. Without families, a SWORD ESV tagged from STEPBible's TTESV had 63 verses agreeing poorly; with them it has 14. Each of those 14 was looked at: 12 are the two translations' wording (the BSB freer or shorter, or a clause in the neighbouring verse, as in Gen 17:25 and 1 Kgs 18:33), and 2 are the module's own (numbers from Textus Receptus words the ESV doesn't have: Acts 24:6, Mark 13:18).
+
+The BSB is the better reference: it tags nearly every word. The KJV tags about half of them, so fewer of a Bible's numbers are found there, though it agrees as well on which verses are poor.
 
 ```sh
 ./target/release/sheaf-conformance strongs-check data/out/library/bsb.sheaf data/out/library/kjv.sheaf
@@ -191,15 +195,16 @@ Numbering: the publisher's tables and plain text number the doxology Romans 14:2
 
 | Bible (against the BSB) | Numbers found | Verses agreeing poorly | Same number on the same word |
 |---|---|---|---|
-| KJV (eBible, library) | 90.3% | 111 (0.36%) **PASS** | 56.4% |
-| MSB (library) | 99.0% | 9 (0.03%) **PASS** | 99.0% |
-| WLC (library) | 90.9% | 37 (0.16%) **PASS** | (Hebrew) |
-| Greek NT, NA28 (library) | 84.1% | 60 (0.76%) **PASS** | (Greek) |
-| RWebster (CrossWire) | 89.7% | 128 (0.41%) **PASS** | 58.6% |
-| ASV (CrossWire) | 88.9% | 1,218 (3.94%) FAIL | 50.0% |
-| Darby (CrossWire) | 88.8% | 1,222 (3.95%) FAIL | 49.1% |
-| WEB (eBible) | 88.8% | 1,227 (3.97%) FAIL | 47.3% |
-| DRA (eBible; 8,627 verses map to the KJV's) | 88.4% | 184 (2.13%) FAIL | 39.7% |
+| KJV (eBible, library) | 92.8% | 35 (0.11%) **PASS** | 56.7% |
+| MSB (library) | 99.2% | 8 (0.03%) **PASS** | 99.3% |
+| WLC (library) | 91.4% | 6 (0.03%) **PASS** | (Hebrew) |
+| Greek NT, NA28 (library) | 86.1% | 51 (0.64%) **PASS** | (Greek) |
+| RWebster (CrossWire) | 92.2% | 38 (0.12%) **PASS** | 58.9% |
+| ESV with TTESV tags (a SWORD module) | 92.0% | 14 (0.05%) **PASS** | 67.4% |
+| ASV (CrossWire) | 89.9% | 1,170 (3.78%) FAIL | 50.3% |
+| Darby (CrossWire) | 89.8% | 1,178 (3.81%) FAIL | 49.4% |
+| WEB (eBible) | 89.8% | 1,184 (3.83%) FAIL | 47.5% |
+| DRA (eBible; 8,627 verses map to the KJV's) | 89.9% | 159 (1.84%) FAIL | 39.9% |
 
 The failures are in the sources. In eBible's ASV, Psalm 55:17 tags "and", "at", "will", "I", "he" and "my" with H3068 (LORD), which belongs to verse 16. CrossWire's ASV and Darby have verse 16's numbers on that verse's small words. Most of the poor verses are in the Psalms. The library leaves out the Strong's numbers of these Bibles (`text.strongs_note`).
 
@@ -207,13 +212,13 @@ Broken tagging made from the KJV's numbers, against the BSB:
 
 | Simulated | Numbers found | Verses agreeing poorly | Same number on the same word |
 |---|---|---|---|
-| none | 90.3% | 0.36% | 56.4% |
-| each verse given the numbers of the one before | 16.1% | 93.4% | 1.6% |
-| each number moved to the next word | 90.2% | 0.33% | 4.6% |
-| numbers one too high | 0.6% | 99.9% | 0.1% |
+| none | 92.8% | 0.11% | 56.7% |
+| each verse given the numbers of the one before | 17.4% | 92.5% | 1.7% |
+| each number moved to the next word | 92.7% | 0.10% | 4.7% |
+| numbers one too high | 1.8% | 99.8% | 1.0% |
 | random numbers | 0.2% | 99.9% | 0.0% |
 
-Numbers moved to the next word show only in the last column, which needs a reference in the same language. Sound English Bibles are at 40–60% there against the BSB (a different wording), and 93% for RWebster against the KJV.
+Numbers moved to the next word show only in the last column, which needs a reference in the same language. Sound English Bibles are at 40–70% there against the BSB (a different wording).
 
 ## Commentaries (CCEL ThML, downloaded 2026-12-02)
 

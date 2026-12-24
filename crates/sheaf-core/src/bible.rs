@@ -357,6 +357,35 @@ pub fn strongs_key(value: &str) -> Option<String> {
     Some(format!("{p}{n}"))
 }
 
+/// Numbers that name the same word in different numbering habits, as one
+/// key for comparing: classic Strong's gives inflected forms their own
+/// numbers (G5209 "you", accusative plural), lemma-based tagging such as
+/// the BSB's uses the dictionary form (G4771); and a numeral such as
+/// "45,650" is several number words in one tagging and one number in
+/// another, so the number words of each language are one class.
+pub fn strongs_family(n: &str) -> &str {
+    const FAMILIES: &[(&str, &[&str])] = &[
+        // ἐγώ, ἡμεῖς: με, μοι, μου, ἐμέ, ἐμοί, ἐμοῦ, ἡμᾶς, ἡμῖν, ἡμῶν, ἡμεῖς
+        ("G1473", &["G3165", "G3427", "G3450", "G1691", "G1698", "G1700", "G2248", "G2254", "G2257", "G2249"]),
+        // σύ, ὑμεῖς: σε, σοι, σου, ὑμᾶς, ὑμῖν, ὑμῶν, ὑμεῖς
+        ("G4771", &["G4571", "G4671", "G4675", "G5209", "G5213", "G5216", "G5210"]),
+        // εἰμί: εἶ, εἴην, εἶναι, εἰσί, ἐσμέν, ἔσομαι, ἐστέ, ἐστί, ἦν, ἦσαν, ὦ, ὤν, ἦμεν, ἤμην, ἦς, ἴσθι
+        ("G1510", &["G1488", "G1498", "G1511", "G1526", "G2070", "G2071", "G2075", "G2076", "G2258", "G2468", "G5600", "G5607", "G2250", "G2252", "G2277"]),
+        // λέγω and its other tenses: εἶπον, ἐρῶ, ῥέω
+        ("G3004", &["G2036", "G2046", "G4483"]),
+        // ἄρχω / ἄρχομαι, προλέγω / προερῶ, ὁράω / εἶδον, ἵνα μή
+        ("G756", &["G757"]),
+        ("G4302", &["G4280"]),
+        ("G3708", &["G1492", "G3700"]),
+        ("G2443", &["G3363"]),
+        // Hebrew number words: one, two … ten, -teen, twenty … ninety, hundred, thousand, ten thousand
+        ("H#", &["H259", "H8147", "H7969", "H702", "H2568", "H8337", "H7651", "H8083", "H8672", "H6235", "H6240", "H6242", "H7970", "H705", "H2572", "H8346", "H7657", "H8084", "H8673", "H3967", "H505", "H7239", "H7240", "H8648", "H7243", "H8803"]),
+        // Greek number words
+        ("G#", &["G1520", "G1417", "G5140", "G5064", "G4002", "G1803", "G2033", "G3638", "G1767", "G1176", "G1427", "G1501", "G5144", "G5062", "G4004", "G1835", "G1440", "G3589", "G1768", "G1540", "G5507", "G3461", "G1367", "G5153", "G5070", "G4000", "G2035", "G1812", "G5145"]),
+    ];
+    FAMILIES.iter().find(|(_, members)| members.contains(&n)).map_or(n, |(key, _)| key)
+}
+
 /// Compare a Bible's Strong's numbers with a reference's, verse by verse:
 /// do the numbers in each verse turn up in the same verse of the reference?
 /// They name the original words, so any translation can be the reference,
@@ -388,7 +417,7 @@ pub fn strongs_check(reference: &crate::Resource, bible: &crate::Resource) -> cr
             let words = r
                 .tokens(f, l)?
                 .iter()
-                .map(|t| (search_norm(&t.text), numbers.get(&t.pos).map(|n| n.iter().flat_map(|s| s.split_whitespace()).filter_map(strongs_key).collect()).unwrap_or_default()))
+                .map(|t| (search_norm(&t.text), numbers.get(&t.pos).map(|n| n.iter().flat_map(|s| s.split_whitespace()).filter_map(strongs_key).map(|k| strongs_family(&k).to_string()).collect()).unwrap_or_default()))
                 .collect();
             out.push((v, words));
         }

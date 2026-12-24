@@ -280,6 +280,24 @@ fn strongs_check_finds_misplaced_numbers() {
     let c = strongs_check(&reference, &hebrew).unwrap();
     assert_eq!((c.other_lexicon, c.other_lexicon_verses.as_slice(), c.poor.as_slice()), (4, &["Jude.1.7".to_string()][..], &["Jude.1.7".to_string()][..]));
 
+    // the same words in other numbering habits agree: an inflected form's
+    // own number (G5209 "you") and the dictionary form's (G4771); a numeral
+    // as several number words or as one
+    let habits = |v: usize, i: usize| match (v, i) {
+        (1, 1) => "G5209".to_string(),
+        (2, 1) => "H505".to_string(),
+        (2, 2) => "H2568".to_string(),
+        (2, 3) => "H3967".to_string(),
+        _ => g(v, i),
+    };
+    let r2 = make("habits-ref", book(&|v, i| match (v, i) {
+        (1, 1) => "G4771".to_string(),
+        (2, 1..=3) => "H8337".to_string(),
+        _ => g(v, i),
+    }, &same));
+    let c = strongs_check(&r2, &make("habits", book(&habits, &same))).unwrap();
+    assert_eq!((c.found, c.poor.len()), (c.numbers, 0), "{c:?}");
+
     // a Bible without numbers has nothing to compare; a reference without them is an error
     let plain_dir = dir("strongs-plain");
     let plain = plain_dir.join("plain.sheaf");
