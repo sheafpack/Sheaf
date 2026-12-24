@@ -480,7 +480,7 @@ impl Layout<'_> {
             self.end_section();
             let prev = self.sections.last().map_or(0, |s| s.depth);
             let depth = if self.sections.len() == 1 { 0 } else { self.toc[e].depth.min(prev + 1) };
-            self.sections.push(Section { title: self.toc[e].title.clone(), depth, runs: vec![] });
+            self.sections.push(Section { title: self.toc[e].title.clone(), depth, ..Default::default() });
         }
     }
 

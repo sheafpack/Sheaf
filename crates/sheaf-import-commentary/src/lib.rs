@@ -68,6 +68,22 @@ pub struct Section {
     /// 0 for a top-level section, 1 for its children, …
     pub depth: usize,
     pub runs: Vec<Run>,
+    /// The day of the year it is read on, `--MM-DD` (a devotional).
+    pub day: Option<String>,
+    /// Its part of that day, as the book says (`morning`, `evening`).
+    pub day_part: Option<String>,
+}
+
+/// Is it a day of the year as `--MM-DD` (`--02-29` included)?
+pub fn is_day(s: &str) -> bool {
+    let Some(md) = s.strip_prefix("--") else { return false };
+    let Some((m, d)) = md.split_once('-') else { return false };
+    if m.len() != 2 || d.len() != 2 {
+        return false;
+    }
+    let (Ok(m), Ok(d)) = (m.parse::<u32>(), d.parse::<u32>()) else { return false };
+    let days = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    (1..=12).contains(&m) && d >= 1 && d <= days[m as usize - 1]
 }
 
 /// Collects text into [`Run`]s, collapsing white space.
@@ -177,7 +193,7 @@ pub struct Written {
 /// One unit to write: its key, the layer value covering it, and its text.
 struct Unit<'a> {
     key: String,
-    cover: Option<(&'static str, String)>,
+    cover: Vec<(&'static str, String)>,
     runs: &'a [Run],
 }
 
@@ -239,7 +255,7 @@ fn write_units(w: &mut Writer, scheme: &str, units: &[Unit<'_>], link: &dyn Fn(&
             }
         }
         let first = first.ok_or_else(|| Error::Invalid(format!("entry {} has no text", u.key)))?;
-        if let Some((layer, v)) = &u.cover {
+        for (layer, v) in &u.cover {
             w.add_span_attr(layer, first, last, v)?;
         }
         for (layer, a, b, v) in spans {
@@ -277,7 +293,7 @@ pub fn write_dictionary(entries: &[DictEntry], meta: &[(String, String)], slug: 
     let units: Vec<Unit<'_>> = entries
         .iter()
         .filter(|e| !e.runs.is_empty())
-        .map(|e| Unit { key: unique(&mut keys, e.headword.to_uppercase()), cover: Some(("headword", e.headword.clone())), runs: &e.runs })
+        .map(|e| Unit { key: unique(&mut keys, e.headword.to_uppercase()), cover: vec![("headword", e.headword.clone())], runs: &e.runs })
         .collect();
     let link = |x: &str| match x.strip_prefix("entry:") {
         Some(h) => {
@@ -328,6 +344,15 @@ pub fn write_book(sections: &[Section], meta: &[(String, String)], slug: &str, o
     w.add_scheme(v11n::KJV.scheme, "bible", "King James Version numbering (used by the references)")?;
     w.add_stream("main", "", "Book text")?;
     w.add_layer(&span("title", true, "The section's title as the contents give it (covers the whole section)"))?;
+    if let Some(bad) = sections.iter().filter_map(|s| s.day.as_deref()).find(|d| !is_day(d)) {
+        return Err(Error::Invalid(format!("{bad:?} is not a day of the year (--MM-DD)")));
+    }
+    if sections.iter().any(|s| s.day.is_some()) {
+        w.add_layer(&span("day", true, "The day of the year the section is read on, --MM-DD (covers the whole section)"))?;
+    }
+    if sections.iter().any(|s| s.day_part.is_some()) {
+        w.add_layer(&span("day.part", false, "The section's part of its day, as the book names it (covers the whole section)"))?;
+    }
     layers(&mut w)?;
     let filled: Vec<Vec<Run>> = sections
         .iter()
@@ -343,7 +368,12 @@ pub fn write_book(sections: &[Section], meta: &[(String, String)], slug: &str, o
         .iter()
         .zip(&keys)
         .zip(&filled)
-        .map(|((s, k), runs)| Unit { key: k.clone(), cover: Some(("title", s.title.clone())), runs })
+        .map(|((s, k), runs)| {
+            let mut cover = vec![("title", s.title.clone())];
+            cover.extend(s.day.clone().map(|d| ("day", d)));
+            cover.extend(s.day_part.clone().map(|p| ("day.part", p)));
+            Unit { key: k.clone(), cover, runs }
+        })
         .collect();
     let link = |x: &str| match x.strip_prefix("section:") {
         Some(n) => n.parse::<usize>().ok().and_then(|n| keys.get(n)).map(|k| format!("{scheme}:{k}")),
@@ -383,7 +413,7 @@ pub fn write(entries: &[Entry], meta: &[(String, String)], slug: &str, out: &Pat
         .filter(|e| !e.runs.is_empty())
         .map(|e| Unit {
             key: unique(&mut keys, e.passage.clone().unwrap_or_else(|| e.label.clone())),
-            cover: e.passage.as_ref().map(|p| ("passage", format!("{}:{p}", v11n::KJV.scheme))),
+            cover: e.passage.iter().map(|p| ("passage", format!("{}:{p}", v11n::KJV.scheme))).collect(),
             runs: &e.runs,
         })
         .collect();
@@ -455,6 +485,36 @@ mod tests {
         assert_eq!(section_keys(&[0, 0, 1, 2, 1, 0]).unwrap(), ["1", "2", "2.1", "2.1.1", "2.2", "3"]);
         assert!(section_keys(&[0, 2]).is_err());
         assert!(section_keys(&[1]).is_err());
+    }
+
+    #[test]
+    fn a_book_by_the_calendar() {
+        assert!(is_day("--01-01") && is_day("--02-29") && is_day("--12-31"));
+        for bad in ["01-01", "--13-01", "--04-31", "--1-01", "--01-00", "--01-1x"] {
+            assert!(!is_day(bad), "{bad}");
+        }
+        let dir = std::env::temp_dir().join(format!("sheaf-day-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let text = |t: &str| vec![Run { text: t.into(), ..Run::default() }];
+        let day = |title: &str, d: &str, part: Option<&str>| Section { title: title.into(), runs: text(title), day: Some(d.into()), day_part: part.map(String::from), ..Default::default() };
+        let sections = [day("January 1, morning", "--01-01", Some("morning")), day("January 1, evening", "--01-01", Some("evening")), day("January 2", "--01-02", None)];
+        let meta: Vec<(String, String)> = [("resource.id", "t.dev"), ("resource.version", "1"), ("resource.title", "T"), ("resource.language", "en"), ("license.spdx", "CC0-1.0"), ("license.permitted_uses", "display"), ("provenance.source", "t"), ("provenance.converter", "t")]
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        let out = dir.join("dev.sheaf");
+        write_book(&sections, &meta, "dev", &out).unwrap();
+        let r = sheaf_core::Resource::open(&out).unwrap();
+        let mut st = r.sql().prepare("SELECT l.id, s.value FROM sheaf_span_attr s JOIN sheaf_layer l USING (lid) WHERE l.id LIKE 'day%' ORDER BY s.first_pos, l.id").unwrap();
+        let got: Vec<(String, String)> = st.query_map([], |x| Ok((x.get(0)?, x.get(1)?))).unwrap().map(|x| x.unwrap()).collect();
+        let want = [("day", "--01-01"), ("day.part", "morning"), ("day", "--01-01"), ("day.part", "evening"), ("day", "--01-02")];
+        assert_eq!(got, want.map(|(a, b)| (a.to_string(), b.to_string())));
+        drop(st);
+        drop(r);
+        let bad = [day("Nowhere", "--02-30", None)];
+        assert!(write_book(&bad, &meta, "bad", &dir.join("bad.sheaf")).is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

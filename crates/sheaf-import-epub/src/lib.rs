@@ -188,7 +188,7 @@ fn split_long(sections: Vec<Section>) -> (Vec<Section>, Vec<usize>) {
             if title.chars().count() > 120 {
                 title = title.chars().take(119).collect::<String>() + "…";
             }
-            out.push(Section { title, depth, runs });
+            out.push(Section { title, depth, runs, ..Default::default() });
         }
     }
     (out, moved)
