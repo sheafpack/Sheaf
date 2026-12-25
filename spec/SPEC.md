@@ -251,15 +251,16 @@ An installer MUST do the following, in order:
 
 Sheaf content is data only. It contains no scripts or executable code. Readers SHOULD open every Sheaf file with SQLite's defensive settings (`SQLITE_DBCONFIG_DEFENSIVE` on, `SQLITE_DBCONFIG_TRUSTED_SCHEMA` off, `cell_size_check` on).
 
-#### 9.3.1 Unsigned `.sheaf` files the user chose
+#### 9.3.1 Unsigned files the user chose
 
-A reader MAY let a user add a bare `.sheaf` file of their own, for example a text they converted. Such a file proves nothing about who made it, and its SQL schema is as untrusted as its content. The reader MUST:
+A reader MAY let a user add a file of their own that nobody signed, for example a text they converted: a bare `.sheaf` file, or a pack that carries **no signature at all** (the smaller form of the same thing). Such a file proves nothing about who made it. The reader MUST:
 1. Open only files the user chose, ask first, and say that nobody signed the file.
-2. Read only the tables of the reference schema, and refuse the file if one of them is missing or is not an ordinary table, or has generated columns. Views, triggers, indexes and other tables are ignored and not copied.
-3. Rebuild the content from the reference schema and validate it, as in steps 6 and 7 above, with a limit on how much content is read.
-4. Never show the result as verified, and never let it replace a verified resource.
+2. For a `.sheaf` file, whose SQL schema is as untrusted as its content: read only the tables of the reference schema, and refuse the file if one of them is missing or is not an ordinary table, or has generated columns. Views, triggers, indexes and other tables are ignored and not copied.
+3. For a pack: refuse it if it carries any signature, and otherwise do steps 1 and 3 to 5 of §9.3.
+4. Rebuild the content from the reference schema and validate it, as in steps 6 and 7 above, with a limit on how much content is read.
+5. Never show the result as verified, and never let it replace a verified resource.
 
-This does not apply to packs: a pack without a trusted signature is still refused.
+A pack with signatures is always handled as in §9.3. One whose signers aren't trusted, or are revoked, is refused, never added as the user's own: otherwise anyone could pass off a pack signed by a key the user removed or never trusted. Packs found by browsing (repositories, mirrors, removable media) are never added this way, only files the user chose.
 
 ### 9.4 Reproducibility
 

@@ -823,7 +823,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
             );
             out!("content sha256 {}", st.manifest.content_sha256);
             if st.signers.is_empty() {
-                out!("WARNING: unsigned pack; installers will refuse it unless --allow-unsigned");
+                out!("unsigned pack: readers add it only as the user's own file, not verified (SPEC §9.3.1); installs refuse it");
             } else {
                 out!("signed by: {}", st.signers.join(", "));
             }

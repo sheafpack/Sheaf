@@ -228,3 +228,57 @@ fn an_unsigned_file_with_tricks_in_its_schema_is_refused() {
     std::fs::write(d.join("t.sheaf"), "hello").unwrap();
     assert!(install_unsigned(&d.join("t.sheaf"), &d.join("o")).is_err());
 }
+
+// ---- packs nobody signed, chosen by the user ----
+
+#[test]
+fn an_unsigned_pack_is_the_users_own_file() {
+    let f = fixture("unsigned-pack");
+    let src = f.d.join("src.sheaf");
+    let unsigned = f.d.join("u.sheafpack");
+    sheaf_pack::pack(&src, &unsigned, 3, 1, &[]).unwrap();
+    assert_eq!(sheaf_pack::signature_count(&unsigned).unwrap(), 0);
+    assert_eq!(sheaf_pack::signature_count(&f.pack).unwrap(), 1);
+    assert!(sheaf_pack::unsigned::is_pack(&unsigned) && !sheaf_pack::unsigned::is_pack(&src));
+    assert_eq!(read_meta(&unsigned).unwrap().get("resource.id").map(String::as_str), Some("test.security"));
+    let out = f.d.join("u.sheaf");
+    install_unsigned(&unsigned, &out).unwrap();
+    let (a, b) = (sheaf_core::Resource::open(&src).unwrap(), sheaf_core::Resource::open(&out).unwrap());
+    assert_eq!(a.stream_counts().unwrap(), b.stream_counts().unwrap());
+    assert!(!f.d.join("u.sheaf.manifest.json").exists(), "no install record: it is not verified");
+    assert!(install_unsigned(&unsigned, &out).is_err(), "never overwrites");
+    // still refused as a pack
+    assert!(matches!(install(&f, &unsigned, "u2.sheaf"), Err(Error::Untrusted(_))));
+}
+
+#[test]
+fn a_signed_or_altered_pack_is_never_the_users_own() {
+    let f = fixture("unsigned-pack-bad");
+    // signed, even by a key nobody trusts: verified as a pack or refused, never added unverified
+    let e = install_unsigned(&f.pack, &f.d.join("x.sheaf")).unwrap_err().to_string();
+    assert!(e.contains("signed"), "{e}");
+    assert!(read_meta(&f.pack).is_err());
+    // an unsigned pack whose payload was changed
+    let unsigned = f.d.join("u.sheafpack");
+    sheaf_pack::pack(&f.d.join("src.sheaf"), &unsigned, 3, 1, &[]).unwrap();
+    let mut b = std::fs::read(&unsigned).unwrap();
+    let (_, _, p0, pl) = layout(&b);
+    b[p0 + pl / 2] ^= 0x01;
+    let bad = f.d.join("bad.sheafpack");
+    std::fs::write(&bad, &b).unwrap();
+    assert!(matches!(install_unsigned(&bad, &f.d.join("y.sheaf")), Err(Error::PayloadMismatch)));
+    assert!(!f.d.join("y.sheaf").exists());
+    // a manifest that lies about the size (the payload untouched, so its hash still matches)
+    let mut b = std::fs::read(&unsigned).unwrap();
+    let (m0, ml, _, _) = layout(&b);
+    let m = String::from_utf8(b[m0..m0 + ml].to_vec()).unwrap();
+    let at = m.find("\"unpacked_len\": ").unwrap() + 16;
+    let digits = m[at..].chars().take_while(char::is_ascii_digit).count();
+    let n: u64 = m[at..at + digits].parse().unwrap();
+    let smaller = format!("{:0width$}", n - 1, width = digits);
+    b[m0 + at..m0 + at + digits].copy_from_slice(smaller.as_bytes());
+    let lying = f.d.join("lying.sheafpack");
+    std::fs::write(&lying, &b).unwrap();
+    assert!(install_unsigned(&lying, &f.d.join("z.sheaf")).is_err());
+    assert!(!f.d.join("z.sheaf").exists());
+}

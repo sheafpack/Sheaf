@@ -466,6 +466,33 @@ pub fn read_envelope(path: &Path) -> Result<Envelope> {
     Ok(Envelope { manifest, manifest_bytes, payload, signatures })
 }
 
+/// How many signatures a pack carries, read without loading its payload:
+/// enough to tell a pack nobody signed (the user's own, [`unsigned`]) from
+/// one to verify. Nothing about the pack is checked here.
+pub fn signature_count(path: &Path) -> Result<u32> {
+    use std::io::{Seek, SeekFrom};
+    let file_len = std::fs::metadata(path)?.len();
+    let mut f = std::io::BufReader::new(std::fs::File::open(path)?);
+    if read_exact_vec(&mut f, 8)? != MAGIC {
+        return Err(Error::BadMagic);
+    }
+    let mlen = u32::from_le_bytes(read_exact_vec(&mut f, 4)?.try_into().unwrap());
+    if mlen == 0 || mlen > MAX_MANIFEST {
+        return Err(Error::Corrupt(format!("manifest length {mlen} out of range")));
+    }
+    f.seek_relative(mlen as i64)?;
+    let plen = u64::from_le_bytes(read_exact_vec(&mut f, 8)?.try_into().unwrap());
+    if plen > MAX_PAYLOAD || 12 + mlen as u64 + 8 + plen + 4 > file_len {
+        return Err(Error::Corrupt(format!("payload length {plen} invalid")));
+    }
+    f.seek(SeekFrom::Start(12 + mlen as u64 + 8 + plen))?;
+    let n = u32::from_le_bytes(read_exact_vec(&mut f, 4)?.try_into().unwrap());
+    if n > MAX_SIGNATURES {
+        return Err(Error::Corrupt(format!("{n} signatures (max {MAX_SIGNATURES})")));
+    }
+    Ok(n)
+}
+
 /// Check every signature against the trust store. A signature by a
 /// trusted key that fails to verify is an error: the pack was altered.
 pub fn check_signatures(env: &Envelope, trust: &TrustStore) -> Result<Verified> {

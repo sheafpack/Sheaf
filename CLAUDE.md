@@ -16,7 +16,7 @@ The format must stay app-neutral: nothing here may depend on Barley, and the spe
   - Installers verify signatures before parsing anything else.
   - They **never execute SQL taken from a pack**: they rebuild from the reference schema (SPEC §9.3).
   - Readers open every file with `sheaf_core::harden`.
-  - The user's own unsigned `.sheaf` files go through `sheaf_pack::unsigned` only (SPEC §9.3.1): asked for, rebuilt, never shown as verified. Unsigned packs stay refused.
+  - The user's own unsigned files, `.sheaf` files and packs with no signature at all, go through `sheaf_pack::unsigned` only (SPEC §9.3.1): asked for, rebuilt, never shown as verified. A pack with any signature is verified as a pack or refused, never added as the user's own; `install` still refuses unsigned packs.
   - Never weaken these checks to make a test pass.
 - **Downloaded modules and source checkouts are untrusted data.** Keep each one in its own directory. Keep our own scripts and harnesses outside those directories, and pass paths as arguments.
 

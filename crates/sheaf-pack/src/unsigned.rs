@@ -1,5 +1,10 @@
-//! Adding a `.sheaf` file that nobody signed, because the user chose it
-//! themselves (SPEC.md §9.3.1): a Bible they converted, for example.
+//! Adding a `.sheaf` file or a pack that nobody signed, because the user
+//! chose it themselves (SPEC.md §9.3.1): a Bible they converted, for example.
+//!
+//! A pack must carry no signature at all: one signed by a key that isn't
+//! trusted is refused here as at install, and never added as the user's own.
+//! Its content goes through the same checks and rebuild as a signed pack's,
+//! without an install record.
 //!
 //! Unlike a pack, such a file is a whole SQLite database, so its *schema* is
 //! untrusted too. Nothing in it is executed: only the reference schema's
@@ -18,7 +23,7 @@ use std::path::Path;
 use rusqlite::types::Value;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 
-use crate::{Error, InnerHeader, Result, TableHeader, put_value, rebuild, sha256_hex};
+use crate::{Envelope, Error, InnerHeader, MAGIC, Result, TableHeader, check_payload, decompress, put_value, read_envelope, rebuild, sha256_hex, split_payload};
 
 /// Larger files are refused.
 pub const MAX_FILE: u64 = 1024 * 1024 * 1024;
@@ -118,21 +123,48 @@ fn open_checked(path: &Path) -> Result<(Connection, u64, Vec<Plan>)> {
     Ok((conn, md.len(), plan))
 }
 
+/// Whether the file starts like a pack (`.sheafpack`) rather than a
+/// `.sheaf` file.
+pub fn is_pack(path: &Path) -> bool {
+    let mut magic = [0u8; 8];
+    std::fs::File::open(path).and_then(|mut f| f.read_exact(&mut magic)).is_ok() && &magic == MAGIC
+}
+
+/// A pack nobody signed, with its payload checked against its manifest.
+fn open_pack(path: &Path) -> Result<Envelope> {
+    let env = read_envelope(path)?;
+    if !env.signatures.is_empty() {
+        return Err(Error::Unsafe("this pack is signed, so it is installed as a pack, with its signatures checked; it isn't added as your own file".into()));
+    }
+    check_payload(&env)?;
+    Ok(env)
+}
+
 /// The file's `sheaf_meta`, read with the same checks as [`install_unsigned`].
 /// For showing the user what they chose; nothing about it is proven.
 pub fn read_meta(path: &Path) -> Result<BTreeMap<String, String>> {
+    if is_pack(path) {
+        return crate::pack_meta(&open_pack(path)?);
+    }
     let (conn, _, _) = open_checked(path)?;
     let mut st = conn.prepare("SELECT key, value FROM sheaf_meta LIMIT 1000")?;
     let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
     Ok(rows.collect::<std::result::Result<_, _>>()?)
 }
 
-/// Copy an unsigned `.sheaf` file to `out` by rebuilding it from the
-/// reference schema, then validate the copy. `out` must not exist, and no
-/// install record is written: the result is not verified.
+/// Copy an unsigned `.sheaf` file, or a pack with no signature, to `out` by
+/// rebuilding it from the reference schema, then validate the copy. `out`
+/// must not exist, and no install record is written: the result is not
+/// verified.
 pub fn install_unsigned(path: &Path, out: &Path) -> Result<()> {
     if out.exists() {
         return Err(Error::Exists(out.into()));
+    }
+    if is_pack(path) {
+        let env = open_pack(path)?;
+        let plain = decompress(&env)?;
+        let (header, body) = split_payload(&plain, &env.manifest)?;
+        return rebuild_to(&header, body, out);
     }
     let (conn, file_len, plan) = open_checked(path)?;
     // A damaged or crafted file can make SQLite return the same pages again
@@ -174,13 +206,18 @@ pub fn install_unsigned(path: &Path, out: &Path) -> Result<()> {
         body_sha256: sha256_hex(&body),
         tables,
     };
+    rebuild_to(&header, &body, out)
+}
+
+/// Rebuild under a temporary name, then give the file its name.
+fn rebuild_to(header: &InnerHeader, body: &[u8], out: &Path) -> Result<()> {
     let mut tmp = out.as_os_str().to_owned();
     tmp.push(".partial");
     let tmp = std::path::PathBuf::from(tmp);
     if tmp.exists() {
         std::fs::remove_file(&tmp)?;
     }
-    if let Err(e) = rebuild(&header, &body, &tmp) {
+    if let Err(e) = rebuild(header, body, &tmp) {
         let _ = std::fs::remove_file(&tmp);
         return Err(e);
     }
