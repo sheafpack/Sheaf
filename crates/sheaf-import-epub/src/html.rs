@@ -418,6 +418,45 @@ struct Frame {
     caption_of: Option<String>,
     /// A title page (`epub:type="titlepage"`): its pictures are lettering.
     titlepage: bool,
+    /// A list: `Some(None)` unnumbered (`<ul>`), `Some(Some(_))` numbered
+    /// (`<ol>`), with the next number and its kind (`1`, `a`, `A`, `i`, `I`).
+    list: Option<Option<(i64, char)>>,
+    /// A list item.
+    li: bool,
+}
+
+/// A list item's number as the list's `type` writes it.
+fn list_number(n: i64, kind: char) -> String {
+    let letters = |upper: bool| {
+        let mut s = String::new();
+        let mut k = n;
+        while k > 0 {
+            k -= 1;
+            let c = (b'a' + (k % 26) as u8) as char;
+            s.insert(0, if upper { c.to_ascii_uppercase() } else { c });
+            k /= 26;
+        }
+        s
+    };
+    let roman = |upper: bool| {
+        let mut s = String::new();
+        let mut k = n;
+        for (v, r) in [(1000, "m"), (900, "cm"), (500, "d"), (400, "cd"), (100, "c"), (90, "xc"), (50, "l"), (40, "xl"), (10, "x"), (9, "ix"), (5, "v"), (4, "iv"), (1, "i")] {
+            while k >= v {
+                s.push_str(r);
+                k -= v;
+            }
+        }
+        if upper { s.to_uppercase() } else { s }
+    };
+    match kind {
+        _ if n <= 0 => n.to_string(),
+        'a' => letters(false),
+        'A' => letters(true),
+        'i' => roman(false),
+        'I' => roman(true),
+        _ => n.to_string(),
+    }
 }
 
 /// A picture the text places: its id, its file in the EPUB, the page a
@@ -506,6 +545,8 @@ struct Layout<'a> {
     picture_of: HashMap<String, usize>,
     /// The letter of a drop cap, for the text after it if that lacks it.
     initial: Option<String>,
+    /// An ordered list item's number ("3.", "b."), put before its first text.
+    marker: Option<String>,
     /// The text before was a drop cap's letter alone: the next text joins it.
     glue: bool,
 }
@@ -536,6 +577,12 @@ impl Layout<'_> {
             // the rest of the word whose first letter was set apart ("W", "ELL-BELOVED")
             text = text.trim_start().to_string();
             self.glue = false;
+        }
+        if !text.trim().is_empty()
+            && let Some(m) = self.marker.take()
+        {
+            text = format!("{m} {}", text.trim_start());
+            self.stats.list_numbers += 1;
         }
         if !text.trim().is_empty()
             && let Some(letter) = self.initial.take()
@@ -631,8 +678,41 @@ impl Layout<'_> {
         f.titlepage = types.iter().any(|t| t == "titlepage");
         // the link back from Project Gutenberg's page with a larger picture
         let back = name == "a" && attr(e, "title").as_deref() == Some("back");
+        if !skipped && !furniture && !self.quiet() && !self.before_start && !self.ended {
+            match name.as_str() {
+                // a formula: its text form, where the book gives one
+                "math" => match attr(e, "alttext").filter(|a| !a.trim().is_empty()) {
+                    Some(alt) => {
+                        self.pending = alt.split_whitespace().collect::<Vec<_>>().join(" ");
+                        self.flush_text();
+                        self.stats.formulas += 1;
+                    }
+                    None => *self.stats.left_out.entry("a formula (MathML) without a text form".into()).or_default() += 1,
+                },
+                "audio" | "video" | "object" | "iframe" => *self.stats.left_out.entry(format!("<{name}>")).or_default() += 1,
+                _ => {}
+            }
+        }
         if skipped || SKIP.contains(&name.as_str()) || furniture || back {
             f.quiet = true;
+        }
+        match name.as_str() {
+            "ol" => {
+                let start = attr(e, "start").and_then(|s| s.trim().parse().ok()).unwrap_or(1);
+                let kind = attr(e, "type").and_then(|t| t.chars().next()).filter(|c| matches!(c, 'a' | 'A' | 'i' | 'I')).unwrap_or('1');
+                f.list = Some(Some((start, kind)));
+            }
+            "ul" | "menu" | "dl" => f.list = Some(None),
+            "li" => {
+                f.li = true;
+                let value = attr(e, "value").and_then(|v| v.trim().parse::<i64>().ok());
+                if let Some(Some((next, kind))) = self.frames.iter_mut().rev().find_map(|f| f.list.as_mut()) {
+                    let n = value.unwrap_or(*next);
+                    *next = n + 1;
+                    self.marker = Some(format!("{}.", list_number(n, *kind)));
+                }
+            }
+            _ => {}
         }
         if name == "figure" || attr(e, "role").as_deref() == Some("figure") || classes.iter().any(|c| c.starts_with("fig")) {
             f.figure = true;
@@ -704,6 +784,10 @@ impl Layout<'_> {
     fn end(&mut self) {
         self.flush_text();
         let Some(f) = self.frames.pop() else { return };
+        if f.li {
+            // an item with no text keeps its number to itself
+            self.marker = None;
+        }
         if let Some(alt) = &f.caption_of {
             self.b.end_figure(alt);
         }
@@ -824,6 +908,7 @@ pub(crate) fn lay_out(
         pictures: Vec::new(),
         picture_of: HashMap::new(),
         initial: None,
+        marker: None,
         glue: false,
     };
     for doc in docs {

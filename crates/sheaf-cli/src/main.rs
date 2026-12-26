@@ -574,6 +574,9 @@ fn run(cli: Cli) -> Result<ExitCode> {
             if !st.empty_sections.is_empty() {
                 out!("sections left out (only a heading): {}", st.empty_sections.join("; "));
             }
+            for (what, n) in &st.left_out {
+                out!("LEFT OUT: {what} ×{n}");
+            }
         }
         Cmd::Import {
             source: ImportSource::Thml { files, output, id, title, abbrev, source, revision, license, license_notes, attribution, permitted_uses, corrections, pictures },
@@ -691,6 +694,12 @@ fn run(cli: Cli) -> Result<ExitCode> {
             for f in &stats.skipped_files {
                 out!("  skipped {f}");
             }
+            if stats.heading_notes > 0 {
+                out!("  notes in headings, kept with them: {}", stats.heading_notes);
+            }
+            if !stats.skipped_spans.is_empty() {
+                out!("  LEFT OUT, text of character styles: {:?}", stats.skipped_spans);
+            }
             if stats.skipped_lines > 0 {
                 out!("  skipped {} introduction/title lines", stats.skipped_lines);
             }
@@ -786,6 +795,27 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 stats.without_sense,
                 stats.ai_generated
             );
+            out!(
+                "kept: other spellings {}  inflections {}  word formations {}  sub-meanings {}  valencies {}  derived domains {}  links {}  related names {}  see-also {}  in the LXX {}  with Aramaic {}  contributors' notes {}  references with word positions {}  to check by a person {}  indents corrected {}",
+                stats.alternate_lemmas,
+                stats.inflections,
+                stats.constructs,
+                stats.sub_meanings,
+                stats.valencies,
+                stats.domain_sources,
+                stats.links,
+                stats.related_names,
+                stats.cross_references,
+                stats.in_lxx,
+                stats.aramaic,
+                stats.contributor_notes,
+                stats.word_positions,
+                stats.human_check,
+                stats.corrections
+            );
+            if stats.other_language > 0 {
+                out!("notes and glosses in other languages, left for UBS's editions in them: {}", stats.other_language);
+            }
             if stats.titles + stats.empty_refs > 0 {
                 out!("references to a book's title (no link): {}  empty references skipped: {}", stats.titles, stats.empty_refs);
             }

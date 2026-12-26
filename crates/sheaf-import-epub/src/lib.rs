@@ -75,6 +75,13 @@ pub struct Stats {
     /// Gutenberg): the larger copy is used there instead.
     pub larger_copies: usize,
     pub web_links: usize,
+    /// Ordered list items given their number ("3.", "b.").
+    pub list_numbers: usize,
+    /// Formulas given by their text form (MathML `alttext`).
+    pub formulas: usize,
+    /// What was left out and isn't counted above, by kind: sound, video,
+    /// embedded objects and formulas without a text form.
+    pub left_out: std::collections::BTreeMap<String, usize>,
     /// Sections with nothing but a heading and no subsections: left out
     /// (title pages, an endnotes page whose notes now sit in the text).
     pub empty_sections: Vec<String>,

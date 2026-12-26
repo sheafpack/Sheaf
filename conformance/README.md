@@ -142,9 +142,10 @@ R=$(git -C data/sources/ubs/repo rev-parse HEAD)
 
 | | Entries | Meanings | References (verses) | lexicon-refs | Renumbered verses: own / KJV reading | Pack | Installed |
 |---|---|---|---|---|---|---|---|
-| UBSG, against TAGNT | 5,507 | 9,161 | 106,024 (7,973) | 92.78% of 106,573, 0 missing | 93.8% / 10.5% (910) | 1.46 MB | 28.1 MB |
-| UBSH, against WLC | 7,943 | 16,645 | 260,787 (23,213) | 93.44% of 260,092, 0 missing | 92.7% / 9.6% (19,315) | 2.29 MB | 46.7 MB |
+| UBSG, against TAGNT | 5,507 | 9,161 | 106,024 (7,973) | 92.78% of 106,573, 0 missing | 93.8% / 10.5% (910) | 1.75 MB | 37.6 MB |
+| UBSH, against WLC | 7,943 | 16,645 | 260,787 (23,213) | 93.44% of 260,092, 0 missing | 92.7% / 9.6% (19,315) | 2.84 MB | 67.4 MB |
 
+- Every field of UBS's files is kept (2026-12-26; before then about a dozen were left out): inflections (3,695 Greek entries), word formation (712), other spellings (475 Greek, 1,030 Hebrew), links to UBS's handbooks and SAHD (428, 1,053), sub-meanings numbered as UBS indents them (620 Hebrew), derived domains (5,447), valencies (76), related names (797), the Septuagint and Aramaic marks, authors, contributors' notes, editing dates, meaning ids, and the positions of the cited words in each verse (`ubs.ref.words`, 106,022 and 260,784 references). That made the packs about a fifth larger. Unknown fields are refused, and fields that have always been empty fail the import if UBS fills them. One indent is corrected in code (עמד, meaning 005491001035000, `INDENT_CORRECTIONS`); 342 glosses of related words in Chinese, which belong to UBS's Chinese editions, are counted and left to them.
 - The Greek dictionary's three listed Old Testament references (Gen 1:26, 1:30, 1 Kgs 8:11) aren't in TAGNT and are counted apart; the import found them in the KJV.
 - Eleven Greek references are to a book's title (verse 0) and are shown without a link; one reference string is empty and is skipped. Neither dictionary has machine-generated English definitions (`AIGenerated`).
 

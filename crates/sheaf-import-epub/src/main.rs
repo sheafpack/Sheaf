@@ -176,4 +176,10 @@ fn report(b: &sheaf_import_epub::Book) {
     if !s.empty_sections.is_empty() {
         println!("sections left out (only a heading): {}", s.empty_sections.join("; "));
     }
+    if s.list_numbers + s.formulas > 0 {
+        println!("numbered list items: {}  formulas given in text: {}", s.list_numbers, s.formulas);
+    }
+    for (what, n) in &s.left_out {
+        println!("LEFT OUT: {what} ×{n}");
+    }
 }

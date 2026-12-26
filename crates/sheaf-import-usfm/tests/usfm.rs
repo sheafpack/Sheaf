@@ -39,7 +39,7 @@ fn write(d: &Path, name: &str, body: &str) -> PathBuf {
 
 /// Obadiah has one chapter of 21 verses in the KJV; Jude one of 25.
 fn obadiah(last: u32) -> String {
-    let mut s = String::from("\\id OBA Test\n\\h Obadiah\n\\mt1 Obadiah\n\\ip An introduction that is not verse text.\n\\c 1\n\\s1 The Vision\n\\p\n");
+    let mut s = String::from("\\id OBA Test\n\\h Obadiah\n\\mt1 Obadiah\n\\ip An introduction that is not verse text.\n\\c 1\n\\ms1 BOOK 1\n\\s1 The Vision\\f + \\fr 1:0 \\ft The word for “vision” is “\\+wh חֲזוֹן\\+wh*”.\\f*\n\\rq Isa 1:1\\rq*\n\\p\n");
     s.push_str("\\v 1 The \\w vision|strong=\"H2377\"\\w* of \\w Obadiah|strong=\"H5662\"\\w*.\\f + \\fr 1:1 \\ft Or \\fqa servant of Yahweh\\f*\n");
     s.push_str("\\v 2 \\add Behold,\\add* I made you small.\\x - \\xo 1:2 \\xt Jer 49:15\\x*\n\\q1\n\\v 3 ¶ The pride of your heart.\n");
     for v in 4..=last {
@@ -85,7 +85,10 @@ fn markup_notes_headings_and_kjv_numbering() {
 
     let v1 = r.verse_exact("bible.kjv", "Obad.1.1").unwrap();
     let p = v1.first_pos;
-    assert_eq!(r.token_values("heading.before", p).unwrap(), ["The Vision"]);
+    assert_eq!(r.token_values("heading.before", p).unwrap(), ["BOOK 1", "The Vision"], "the heading's note is not part of its text");
+    assert_eq!(r.token_values("heading.footnote", p).unwrap(), ["The word for “vision” is “חֲזוֹן”."], "kept with its heading, a nested style without a space");
+    assert_eq!(st.heading_notes, 1);
+    assert_eq!(st.skipped_spans.get("rq"), Some(&1), "left-out text is counted");
     assert_eq!(r.token_values("strongs", p + 1).unwrap(), ["H2377"], "zero padding is removed");
     assert_eq!(r.token_values("footnote", p + 3).unwrap(), ["Or servant of Yahweh"], "the note sits on the word before it");
     let v2 = r.verse_exact("bible.kjv", "Obad.1.2").unwrap().first_pos;

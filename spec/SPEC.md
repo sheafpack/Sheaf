@@ -142,6 +142,7 @@ Every token belongs to a stream declared in `sheaf_stream`. Stream `main` is the
 | `paragraph.before` (token-attr) | A paragraph starts before this token. The value is a paragraph class, e.g. `reg`, `indent1`, `red` |
 | `heading.before` (token-data) | Section heading text before this token |
 | `crossref.before` (token-data) | Parallel-passage references printed with that heading |
+| `heading.footnote` (token-data) | A footnote on the token's last `heading.before` (a psalm title's note), shown with that heading |
 | `footnote` (token-data) | Footnote attached after this token |
 
 ### 6.1 Alignment layers
@@ -340,12 +341,17 @@ A lexicon uses the same tables as a Bible. Readers need no new code paths, and p
 | Layer | Value |
 |---|---|
 | `lemma` | Headword in the original script |
+| `lemma.alt` | Another spelling of the headword; one value each — `search` = 1, so the entry is found by any of them |
 | `translit` | Transliteration |
 | `gloss` | Short gloss |
 | `morph` | Part of speech, in the scheme named by the layer's `value_scheme` |
 | `strongs` | Plain Strong's number (`H1254`, `G26`) — `search` = 1, so Bibles' `strongs` layers can find entries |
 | `strongs.extended` | Extended Strong's (`H1254a`), where the source has it |
 | `strongs.unified` | A number grouping variant forms of one word, where the source has it |
+| `inflection` | A principal part, ending or remark on inflection, as the source gives it (`aor. ἤγαγον`, `-ου`, `indeclinable`); one value each, in the source's order |
+| `author`, `contributor` | Who wrote, or contributed to, the entry, where the source names them; one value each |
+
+An entry field may instead cover only part of the entry, such as one of several base forms with their meanings; it then describes that part.
 
 - **Meanings.** A lexicon whose entries have several numbered meanings may mark each one with `span-attr` layers covering that meaning's tokens, inside the entry. Readers that don't know them ignore them:
 
@@ -353,6 +359,10 @@ A lexicon uses the same tables as a Bible. Readers need no new code paths, and p
 |---|---|
 | `domain` | A semantic domain code for the meaning, as the source numbers its domains; one value per domain |
 | `ln` | The meaning's Louw–Nida entry number (`25.43`), where the source has it |
+| `meaning.id` | The source's own stable id for the meaning, so other resources can cite it |
+| `domain.source` | A domain of the meaning and the domain it is derived from (a meaning in *Fruits* extended from *Vegetation*), as the two codes separated by a space |
+
+Layers a source has of its own are named with its prefix (`ubs.link`) and, like every unknown layer, ignored by readers that don't know them.
 
 - **Finding the entry for a word in a Bible:**
   1. look up the word's most specific number as an entry key;

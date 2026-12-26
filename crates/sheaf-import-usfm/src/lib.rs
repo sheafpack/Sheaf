@@ -96,6 +96,12 @@ pub struct Stats {
     pub skipped_files: Vec<String>,
     /// Introduction and title lines skipped.
     pub skipped_lines: usize,
+    /// Character styles whose text was left out (`\fig`, `\rq`, `\va`,
+    /// `\vp`, `\ca`, `\cat`, `\ref`), by marker.
+    pub skipped_spans: BTreeMap<String, usize>,
+    /// Footnotes and cross-references in headings (psalm titles), kept with
+    /// their heading (`heading.footnote`, `crossref.before`).
+    pub heading_notes: usize,
     /// Markers this importer doesn't know (their text is kept).
     pub unknown_markers: BTreeMap<String, usize>,
     /// Text found outside any verse (e.g. before `\v 1`), by location.
@@ -204,6 +210,33 @@ fn plain(s: &str) -> String {
     out.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// A heading line's text and the notes in it: `\d A Prayer of Moses\f + \fr
+/// 90:0 \ft …\f*` is the heading "A Prayer of Moses" and a footnote.
+/// Returns the text without its notes, the footnotes and the
+/// cross-references, each as [`note_text`].
+fn split_notes(line: &str) -> std::result::Result<(String, Vec<String>, Vec<String>), String> {
+    let mut text = String::new();
+    let (mut notes, mut xrefs) = (Vec::new(), Vec::new());
+    let mut rest = line;
+    loop {
+        let found = ["\\f ", "\\fe ", "\\ef ", "\\x ", "\\ex "].iter().filter_map(|m| rest.find(m).map(|i| (i, *m))).min();
+        let Some((i, m)) = found else {
+            text.push_str(rest);
+            break;
+        };
+        text.push_str(&rest[..i]);
+        let name = m[1..].trim_end();
+        let body = &rest[i + m.len()..];
+        let end = body.find(&format!("\\{name}*")).ok_or_else(|| format!("\\{name} without \\{name}* in a heading"))?;
+        let t = note_text(&body[..end]);
+        if !t.is_empty() {
+            if name.contains('x') { xrefs.push(t) } else { notes.push(t) }
+        }
+        rest = &body[end + name.len() + 2..];
+    }
+    Ok((text, notes, xrefs))
+}
+
 /// [`plain`], keeping a leading or trailing space (word boundaries).
 fn plain_keep_edges(s: &str) -> String {
     let p = plain(s);
@@ -244,7 +277,10 @@ fn note_text(body: &str) -> String {
                 if j < body.len() && b[j] == b' ' {
                     j += 1;
                 }
-                if !out.is_empty() && !out.ends_with(' ') {
+                // a new field (\\ft, \\fq) starts after a space; a character style
+                // inside the note (\\+wh, \\+add) is part of the text around it
+                let style = body[start..j].starts_with('+') || CHAR.contains(&name);
+                if !style && !out.is_empty() && !out.ends_with(' ') {
                     out.push(' ');
                 }
             }
@@ -503,47 +539,66 @@ impl<'a> Parser<'a> {
                             }
                             "lemma" => extra.push(("lemma.usfm".into(), v)),
                             "x-morph" => extra.push(("morph.usfm".into(), v)),
-                            _ => {}
+                            other => *self.stats.unknown_markers.entry(format!("w@{other} (attribute left out)")).or_default() += 1,
                         }
                     }
                     // spacing comes from the source around the marker
                     let words = plain_keep_edges(words);
                     self.text_piece(&words, &extra);
                 }
-                "f" | "fe" | "ef" => {
+                "f" | "fe" | "ef" | "x" | "ex" => {
                     let body = self.until_end(&name)?;
                     let t = note_text(body);
-                    if !t.is_empty() && self.verse.is_some() {
-                        self.tb.on_current("footnote", &t);
-                        self.stats.footnotes += 1;
-                    }
-                }
-                "x" | "ex" => {
-                    let body = self.until_end(&name)?;
-                    let t = note_text(body);
-                    if !t.is_empty() && self.verse.is_some() {
-                        self.tb.on_current("crossref", &t);
-                        self.stats.crossrefs += 1;
+                    let foot = !name.contains('x');
+                    if t.is_empty() {
+                    } else if self.verse.is_some() {
+                        self.tb.on_current(if foot { "footnote" } else { "crossref" }, &t);
+                        if foot { self.stats.footnotes += 1 } else { self.stats.crossrefs += 1 }
+                    } else if self.chapter.is_some() {
+                        // after \c, before \v 1: on the title written as text, or the first word
+                        if !self.pre_verse.trim().is_empty() {
+                            self.tb.before_next(if foot { "heading.footnote" } else { "crossref.before" }, &t);
+                            self.stats.heading_notes += 1;
+                        } else {
+                            self.tb.before_next(if foot { "footnote" } else { "crossref" }, &t);
+                            if foot { self.stats.footnotes += 1 } else { self.stats.crossrefs += 1 }
+                        }
+                    } else {
+                        let at = self.book.map_or("?", |b| b.osis);
+                        self.stats.text_outside_verses.push(format!("{at} intro: a note: {}", t.chars().take(40).collect::<String>()));
                     }
                 }
                 n if SKIP_SPAN.contains(&n) => {
-                    let _ = self.until_end(n)?;
+                    let body = self.until_end(n)?;
+                    if !body.trim().is_empty() {
+                        *self.stats.skipped_spans.entry(n.to_string()).or_default() += 1;
+                    }
                 }
                 n if SKIP_LINE.contains(&n) => {
                     let _ = self.rest_of_line();
                     self.stats.skipped_lines += 1;
                 }
-                n if HEADING_LINE.contains(&n) => {
-                    let t = plain(self.rest_of_line());
+                n if HEADING_LINE.contains(&n) || CROSSREF_LINE.contains(&n) => {
+                    let line = self.rest_of_line();
+                    let (text, notes, xrefs) = split_notes(line).map_err(|m| self.err(m))?;
+                    let t = plain(&text);
+                    let layer = if HEADING_LINE.contains(&n) { "heading.before" } else { "crossref.before" };
                     if !t.is_empty() {
-                        self.tb.before_next("heading.before", &t);
-                        self.stats.headings += 1;
+                        self.tb.before_next(layer, &t);
+                        if layer == "heading.before" {
+                            self.stats.headings += 1;
+                        }
+                    } else if !notes.is_empty() || !xrefs.is_empty() {
+                        return Err(self.err(format!("notes on an empty \\{n} line")));
                     }
-                }
-                n if CROSSREF_LINE.contains(&n) => {
-                    let t = plain(self.rest_of_line());
-                    if !t.is_empty() {
-                        self.tb.before_next("crossref.before", &t);
+                    // a heading's notes go with it: the last heading before the word
+                    for note in notes {
+                        self.tb.before_next("heading.footnote", &note);
+                        self.stats.heading_notes += 1;
+                    }
+                    for x in xrefs {
+                        self.tb.before_next("crossref.before", &x);
+                        self.stats.heading_notes += 1;
                     }
                 }
                 n if PARAGRAPH.contains(&n) => {
@@ -592,6 +647,7 @@ pub fn layer(id: &str) -> Option<LayerDef<'static>> {
         "heading.before" => ("heading.before", LayerKind::TokenData, false, None, "Section heading or psalm title before this word"),
         "crossref.before" => ("crossref.before", LayerKind::TokenData, false, None, "Parallel-passage references printed under the heading before this word"),
         "footnote" => ("footnote", LayerKind::TokenData, false, None, "Translator's footnote attached after this word"),
+        "heading.footnote" => ("heading.footnote", LayerKind::TokenData, false, None, "Translator's footnote on the last heading before this word (a psalm title's note)"),
         "crossref" => ("crossref", LayerKind::TokenData, false, None, "Cross-references attached after this word"),
         _ => return None,
     };

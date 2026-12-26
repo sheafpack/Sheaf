@@ -1911,6 +1911,7 @@ dependencies = [
  "sheaf-core",
  "sheaf-refs",
  "thiserror 2.0.21",
+ "unicode-normalization",
 ]
 
 [[package]]

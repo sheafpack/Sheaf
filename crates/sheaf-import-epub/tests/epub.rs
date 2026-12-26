@@ -313,3 +313,29 @@ fn pictures_captions_drop_caps_and_the_cover() {
     assert_eq!(r.media("map").unwrap().unwrap().data, PNG);
     assert!(r.validate().unwrap().is_empty());
 }
+
+#[test]
+fn list_numbers_and_what_is_left_out_are_counted() {
+    let (p, _) = make("lists", |f| {
+        f[3].1 = page(
+            r#"<section id="one"><h2>The First Sermon</h2>
+<p>To others, it is thus discovered:</p>
+<ol class="inline"><li><p>By a confession of faith.</p></li><li><p>By a life answerable.</p></li></ol>
+<ol start="3" type="a"><li>Third, lettered.</li><li value="9"><p>Ninth.</p></li></ol>
+<ul><li><p>Not numbered.</p></li></ul>
+<p>An area <math alttext="\pi r^2"><mi>π</mi></math> and <math><mi>x</mi></math>.</p>
+<audio src="a.mp3"/><video src="v.mp4"/><p id="second-half">Therefore.</p></section>"#,
+        );
+    });
+    let b = sheaf_import_epub::read(&p, &Options::default()).unwrap();
+    let all: String = b.sections.iter().flat_map(|s| s.runs.iter().map(|r| r.text.clone())).collect::<Vec<_>>().join(" ");
+    for want in ["1. By a confession of faith.", "2. By a life answerable.", "c. Third, lettered.", "i. Ninth."] {
+        assert!(all.contains(want), "{want:?} in {all}");
+    }
+    assert!(all.contains("Ninth. Not numbered."), "an unordered list has no numbers: {all}");
+    assert!(all.contains(r"\pi r^2"), "a formula's text form is kept: {all}");
+    assert_eq!(b.stats.list_numbers, 5, "and the endnotes list, whose notes no link places now");
+    assert_eq!(b.stats.formulas, 1);
+    let left: Vec<(&str, usize)> = b.stats.left_out.iter().map(|(k, v)| (k.as_str(), *v)).collect();
+    assert_eq!(left, [("<audio>", 1), ("<video>", 1), ("a formula (MathML) without a text form", 1)]);
+}
