@@ -149,8 +149,29 @@ fn report(b: &sheaf_import_epub::Book) {
     if s.notes_lost > 0 {
         println!("notes left out (nothing before them to attach to): {}", s.notes_lost);
     }
+    if s.pictures > 0 {
+        println!("pictures placed in the text: {} ({} files)", s.pictures, b.pictures.len() - usize::from(b.cover.is_some()));
+    }
+    if let Some(c) = &b.cover {
+        println!("cover: {c}");
+    }
+    if s.pictures_in_notes > 0 {
+        println!("pictures in notes, given by their description: {}", s.pictures_in_notes);
+    }
+    if s.initials > 0 {
+        println!("decorative capitals left out as pictures: {} ({} of their letters put back in the text)", s.initials, s.initials_restored);
+    }
+    if s.furniture_pictures > 0 {
+        println!("publishers' logos and drawn title pages left out: {}", s.furniture_pictures);
+    }
+    if s.larger_copies > 0 {
+        println!("pages with a larger copy of a picture (used in its place): {}", s.larger_copies);
+    }
+    if s.cover_in_text > 0 {
+        println!("the cover's own page left out of the text: {}", s.cover_in_text);
+    }
     if s.images > 0 {
-        println!("images left out: {}", s.images);
+        println!("pictures left out (drawn in SVG markup, on the web, or in notes without a description): {}", s.images);
     }
     if !s.empty_sections.is_empty() {
         println!("sections left out (only a heading): {}", s.empty_sections.join("; "));

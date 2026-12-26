@@ -53,6 +53,9 @@ pub(crate) struct Notes {
     marks: Marks,
     /// Notes some link in the running text points to.
     referenced: HashSet<usize>,
+    /// Pictures in notes, given by their description; and those without one.
+    pub(crate) pictures_described: usize,
+    pub(crate) pictures_lost: usize,
 }
 
 /// Where note references lead, found before the notes are read.
@@ -288,6 +291,18 @@ pub(crate) fn notes(z: &mut Zip, docs: &[String], skip_ids: &HashSet<String>) ->
                         n.texts.len() - 1
                     });
                     let label = is_note_label(&classes);
+                    // a note is plain text: a picture in it is given by its description
+                    if name == "img"
+                        && let (Some(i), false) = (inside, quiet)
+                    {
+                        match attr(e, "alt").map(|a| a.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|a| !a.is_empty()) {
+                            Some(alt) => {
+                                n.texts[i].push_str(&format!(" [Picture: {alt}] "));
+                                n.pictures_described += 1;
+                            }
+                            None => n.pictures_lost += 1,
+                        }
+                    }
                     if let Some(id) = &id
                         && (label || in_label)
                     {
@@ -391,10 +406,74 @@ struct Frame {
     quiet: bool,
     breaks: bool,
     note: bool,
+    /// An `<svg>`, quiet except for the pictures inside it.
+    svg: bool,
+    /// Pictures found inside this `<svg>`.
+    svg_pictures: usize,
+    /// A figure: a `<figure>`, or a box PG's books mark as one
+    /// (`figcenter`, `figleft`, `role="figure"`). Its text is the caption of
+    /// a picture inside it.
+    figure: bool,
+    /// The alt text of the picture whose caption this figure holds.
+    caption_of: Option<String>,
+    /// A title page (`epub:type="titlepage"`): its pictures are lettering.
+    titlepage: bool,
+}
+
+/// A picture the text places: its id, its file in the EPUB, the page a
+/// link around it leads to (Project Gutenberg links a small picture to a
+/// page with the larger one), and its alt text.
+#[derive(Debug, Clone)]
+pub(crate) struct Placed {
+    pub id: String,
+    pub path: String,
+    pub larger: Option<String>,
+    pub alt: String,
+}
+
+/// The class Project Gutenberg gives the picture on a page of its own that
+/// holds the larger copy of a picture in the text.
+const WRAPPER: &str = "x-ebookmaker-wrapper";
+
+/// A decorative capital letter (a drop cap), whose letter the text may
+/// lack: marked as one, or with a letter for its alt text (`W`, or `w2` for
+/// a second design). Returns its letter, if it says.
+fn initial(classes: &[String], alt: &str) -> Option<Option<String>> {
+    let mut cs = alt.chars();
+    let letter = cs.next().filter(|c| c.is_alphabetic() && cs.all(|d| d.is_ascii_digit()));
+    let marked = classes.iter().any(|c| c.contains("dropcap") || c.contains("drop-cap") || c.contains("initial"));
+    match letter {
+        Some(l) => Some(Some(l.to_uppercase().collect())),
+        None if marked => Some((!alt.is_empty()).then(|| alt.to_string())),
+        None => None,
+    }
+}
+
+/// An id for a picture from its file name: `i004.jpg` → `i004`.
+fn picture_id(path: &str, taken: &HashSet<String>) -> String {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    let stem = name.rsplit_once('.').map_or(name, |(a, _)| a);
+    // Project Gutenberg's files start with a long number: `6427543781795011828_i004`
+    let stem = match stem.split_once('_') {
+        Some((n, rest)) if n.len() > 8 && n.chars().all(|c| c.is_ascii_digit()) && !rest.is_empty() => rest,
+        _ => stem,
+    };
+    let mut base: String = stem.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '-' }).take(80).collect();
+    if base.is_empty() {
+        base = "picture".into();
+    }
+    let mut id = base.clone();
+    let mut k = 2;
+    while taken.contains(&id) {
+        id = format!("{base}-{k}");
+        k += 1;
+    }
+    id
 }
 
 pub(crate) struct Laid {
     pub sections: Vec<Section>,
+    pub pictures: Vec<Placed>,
     /// For each section, the anchors (file, id) inside it.
     pub anchors: HashMap<Target, usize>,
 }
@@ -421,6 +500,14 @@ struct Layout<'a> {
     frames: Vec<Frame>,
     /// Notes met so far in this file.
     doc_notes: usize,
+    /// The book's cover, shown as its cover and not in the text.
+    cover: Option<&'a str>,
+    pictures: Vec<Placed>,
+    picture_of: HashMap<String, usize>,
+    /// The letter of a drop cap, for the text after it if that lacks it.
+    initial: Option<String>,
+    /// The text before was a drop cap's letter alone: the next text joins it.
+    glue: bool,
 }
 
 impl Layout<'_> {
@@ -441,9 +528,29 @@ impl Layout<'_> {
 
     /// Lay out the text read since the last element.
     fn flush_text(&mut self) {
-        let text = std::mem::take(&mut self.pending);
+        let mut text = std::mem::take(&mut self.pending);
         if text.is_empty() || self.quiet() {
             return;
+        }
+        if self.glue && !text.trim().is_empty() {
+            // the rest of the word whose first letter was set apart ("W", "ELL-BELOVED")
+            text = text.trim_start().to_string();
+            self.glue = false;
+        }
+        if !text.trim().is_empty()
+            && let Some(letter) = self.initial.take()
+        {
+            let starts = text.trim_start().trim_start_matches(|c: char| !c.is_alphanumeric());
+            if starts.to_lowercase().starts_with(&letter.to_lowercase()) {
+                // the text has the letter, maybe on its own (a hidden copy for readers without pictures)
+                self.glue = starts.trim_end().chars().count() == letter.chars().count();
+                if self.glue {
+                    text = text.trim_end().to_string();
+                }
+            } else {
+                text = format!("{letter}{}", text.trim_start());
+                self.stats.initials_restored += 1;
+            }
         }
         let styles = self.styles();
         let block = self.frames.iter().rev().find_map(|f| f.block);
@@ -504,11 +611,31 @@ impl Layout<'_> {
         }
         let mut f = Frame::default();
         let skipped = id.as_ref().is_some_and(|i| self.skip_ids.contains(i));
-        if skipped || SKIP.contains(&name.as_str()) || is_furniture(&types, &classes) {
-            f.quiet = true;
-            if matches!(name.as_str(), "img" | "image" | "svg") && !self.quiet() {
-                self.stats.images += 1;
+        let furniture = is_furniture(&types, &classes);
+        // a picture: `<img>`, or `<image>` in an `<svg>` (Project Gutenberg's cover page)
+        let in_svg_only = self.frames.iter().any(|f| f.svg) && self.frames.iter().all(|f| !f.quiet || f.svg) && !self.before_start && !self.ended;
+        let src = match name.as_str() {
+            "img" if !self.quiet() => attr(e, "src"),
+            "image" if in_svg_only => attr(e, "xlink:href").or_else(|| attr(e, "href")),
+            _ => None,
+        };
+        if let Some(src) = src.filter(|_| !skipped && !furniture) {
+            if let Some(svg) = self.frames.iter_mut().rev().find(|f| f.svg) {
+                svg.svg_pictures += 1;
             }
+            self.picture(doc, &src, e, &types, &classes);
+        }
+        if name == "svg" {
+            f.svg = true;
+        }
+        f.titlepage = types.iter().any(|t| t == "titlepage");
+        // the link back from Project Gutenberg's page with a larger picture
+        let back = name == "a" && attr(e, "title").as_deref() == Some("back");
+        if skipped || SKIP.contains(&name.as_str()) || furniture || back {
+            f.quiet = true;
+        }
+        if name == "figure" || attr(e, "role").as_deref() == Some("figure") || classes.iter().any(|c| c.starts_with("fig")) {
+            f.figure = true;
         }
         // a note the text links to is shown with its link instead
         let target = id.as_ref().is_some_and(|i| self.notes.marks.targets.contains(&(doc.to_string(), Some(i.clone()))));
@@ -576,10 +703,75 @@ impl Layout<'_> {
 
     fn end(&mut self) {
         self.flush_text();
-        if let Some(f) = self.frames.pop()
-            && f.breaks
-        {
+        let Some(f) = self.frames.pop() else { return };
+        if let Some(alt) = &f.caption_of {
+            self.b.end_figure(alt);
+        }
+        if f.svg && f.svg_pictures == 0 && !self.quiet() {
+            // a drawing made in SVG itself: not converted yet
+            self.stats.images += 1;
+        }
+        if f.breaks {
             self.b.brk("par");
+        }
+    }
+
+    /// Place a picture here, its caption being the rest of the figure it is
+    /// in (or its alt text).
+    fn picture(&mut self, doc: &str, src: &str, e: &BytesStart<'_>, types: &[String], classes: &[String]) {
+        let alt = attr(e, "alt").or_else(|| attr(e, "title")).map(|a| a.split_whitespace().collect::<Vec<_>>().join(" ")).unwrap_or_default();
+        let Some((path, _)) = resolve(doc, src) else {
+            self.stats.images += 1; // a picture on the web
+            return;
+        };
+        if self.cover == Some(path.as_str()) {
+            self.stats.cover_in_text += 1;
+            return;
+        }
+        // publishers' logos and Standard Ebooks' drawn title pages
+        if types.iter().any(|t| t == "z3998:publisher-logo") || self.frames.iter().any(|f| f.titlepage) {
+            self.stats.furniture_pictures += 1;
+            return;
+        }
+        // Project Gutenberg's page with the larger copy of a picture placed before
+        if classes.iter().any(|c| c == WRAPPER) {
+            self.stats.larger_copies += 1;
+            return;
+        }
+        if let Some(letter) = initial(classes, &alt) {
+            self.stats.initials += 1;
+            self.initial = letter;
+            return;
+        }
+        // a link around it may lead to the larger picture
+        let larger = self.frames.iter().rev().find_map(|f| f.link.clone()).and_then(|l| l.strip_prefix("anchor:").map(|t| t.split('#').next().unwrap_or("").to_string()));
+        let i = match self.picture_of.get(&path) {
+            Some(&i) => i,
+            None => {
+                let taken: HashSet<String> = self.pictures.iter().map(|p| p.id.clone()).collect();
+                let id = picture_id(&path, &taken);
+                self.pictures.push(Placed { id, path: path.clone(), larger, alt: alt.clone() });
+                self.picture_of.insert(path, self.pictures.len() - 1);
+                self.pictures.len() - 1
+            }
+        };
+        let id = self.pictures[i].id.clone();
+        self.stats.pictures += 1;
+        // a figure takes the first picture's caption; a second picture in it,
+        // or one in no figure, gets its alt text
+        let fig = self.frames.iter().rposition(|f| f.figure);
+        match fig {
+            Some(k) if self.frames[k].caption_of.is_none() => {
+                self.b.begin_figure(&id);
+                self.frames[k].caption_of = Some(alt);
+            }
+            _ => {
+                if let Some(open) = self.frames.iter_mut().rev().find_map(|f| f.caption_of.take()) {
+                    self.b.end_figure(&open);
+                }
+                self.b.begin_figure(&id);
+                self.b.end_figure(&alt);
+            }
         }
     }
 }
@@ -601,6 +793,7 @@ pub(crate) fn lay_out(
     skip_ids: &HashSet<String>,
     cut: Cut<'_>,
     scripture: bool,
+    cover: Option<&str>,
     stats: &mut Stats,
 ) -> Result<Laid> {
     let mut at: HashMap<&Target, Vec<usize>> = HashMap::new();
@@ -627,6 +820,11 @@ pub(crate) fn lay_out(
         pending: String::new(),
         frames: Vec::new(),
         doc_notes: 0,
+        cover,
+        pictures: Vec::new(),
+        picture_of: HashMap::new(),
+        initial: None,
+        glue: false,
     };
     for doc in docs {
         let xml = z.text(doc)?;
@@ -682,7 +880,45 @@ pub(crate) fn lay_out(
     {
         return Err(Error::Invalid(format!("no element with the id {end} to end at")));
     }
-    Ok(Laid { sections: l.sections, anchors: l.anchors })
+    if let Some(letter) = l.initial.take() {
+        return Err(Error::Invalid(format!("a drop cap ({letter}) with no text after it")));
+    }
+    let spine: HashSet<&String> = docs.iter().collect();
+    let mut pictures = l.pictures;
+    for p in &mut pictures {
+        // the page a link around the picture leads to, if it holds just one picture
+        if let Some(page) = p.larger.take().filter(|d| z.has(d)) {
+            let srcs = page_pictures(z, &page)?;
+            // Project Gutenberg's page for the larger picture, in the reading order or not
+            if let [(one, wrapper)] = srcs.as_slice()
+                && (*wrapper || !spine.contains(&page))
+                && z.has(one)
+            {
+                p.larger = Some(one.clone());
+            }
+        }
+    }
+    Ok(Laid { sections: l.sections, anchors: l.anchors, pictures })
+}
+
+/// The pictures (`<img src>`) a page shows, as paths in the EPUB, and
+/// whether each is Project Gutenberg's larger copy of a picture.
+fn page_pictures(z: &mut Zip, page: &str) -> Result<Vec<(String, bool)>> {
+    let xml = z.text(page)?;
+    let mut rd = reader(&xml);
+    let mut out = Vec::new();
+    loop {
+        match rd.read_event().map_err(|e| Error::Invalid(format!("{page}: {e}")))? {
+            Event::Start(e) | Event::Empty(e) if local(&e) == "img" => {
+                if let Some(t) = attr(&e, "src").and_then(|s| resolve(page, &s)) {
+                    out.push((t.0, tokens(&e, "class").iter().any(|c| c == WRAPPER)));
+                }
+            }
+            Event::Eof => break,
+            _ => {}
+        }
+    }
+    Ok(out)
 }
 
 fn local_end(e: &quick_xml::events::BytesEnd<'_>) -> String {

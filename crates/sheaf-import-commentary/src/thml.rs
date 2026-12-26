@@ -18,7 +18,7 @@ use std::path::Path;
 use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
 
-use crate::{Entry, Error, Result, RunBuilder, check_passage};
+use crate::{Entry, Error, Picture, Result, RunBuilder, check_passage};
 
 #[derive(Debug, Default)]
 pub struct Stats {
@@ -33,6 +33,11 @@ pub struct Stats {
     pub left_out: Vec<String>,
     /// Rights statements found in the files.
     pub rights: Vec<String>,
+    /// Pictures placed in the text.
+    pub pictures: usize,
+    /// Pictures the text shows whose files weren't given or found: their
+    /// file name and alt text.
+    pub pictures_missing: Vec<String>,
 }
 
 /// Corrections to section ids: (as in the file, what it should be). In the
@@ -106,12 +111,22 @@ struct Place {
 }
 
 pub fn read(files: &[&Path], corrections: &Corrections) -> Result<(Vec<Entry>, Stats)> {
+    let (entries, _, stats) = read_with_pictures(files, corrections, None)?;
+    Ok((entries, stats))
+}
+
+/// [`read`], with the pictures the text shows (`<img src>`) taken from
+/// `pictures`: the folder their `src` paths are relative to (CCEL's
+/// `files/…`). Pictures not found there are listed in
+/// [`Stats::pictures_missing`].
+pub fn read_with_pictures(files: &[&Path], corrections: &Corrections, pictures: Option<&Path>) -> Result<(Vec<Entry>, Vec<Picture>, Stats)> {
     let mut entries = Vec::new();
     let mut stats = Stats::default();
     let mut used = vec![false; corrections.len()];
     let mut problems = Vec::new();
+    let mut pics = Pics { dir: pictures, list: Vec::new(), of: BTreeMap::new() };
     for f in files {
-        read_file(f, corrections, &mut used, &mut entries, &mut stats, &mut problems)?;
+        read_file(f, corrections, &mut used, &mut entries, &mut stats, &mut problems, &mut pics)?;
     }
     for (c, _) in corrections.iter().zip(&used).filter(|(_, u)| !**u) {
         problems.push(format!("the correction for {} was not needed", c.0));
@@ -119,10 +134,49 @@ pub fn read(files: &[&Path], corrections: &Corrections) -> Result<(Vec<Entry>, S
     if !problems.is_empty() {
         return Err(Error::Invalid(format!("{} sections don't fit:\n  {}", problems.len(), problems.join("\n  "))));
     }
-    Ok((entries, stats))
+    Ok((entries, pics.list, stats))
 }
 
-fn read_file(path: &Path, corrections: &Corrections, used: &mut [bool], out: &mut Vec<Entry>, stats: &mut Stats, problems: &mut Vec<String>) -> Result<()> {
+/// The pictures found so far.
+struct Pics<'a> {
+    dir: Option<&'a Path>,
+    list: Vec<Picture>,
+    /// `src` → index in `list`.
+    of: BTreeMap<String, usize>,
+}
+
+impl Pics<'_> {
+    /// The id of the picture `src`, read and converted the first time;
+    /// `None` if there is no folder or no such file there.
+    fn get(&mut self, src: &str, alt: &str) -> Result<Option<String>> {
+        if let Some(&i) = self.of.get(src) {
+            return Ok(Some(self.list[i].id.clone()));
+        }
+        let Some(dir) = self.dir else { return Ok(None) };
+        // a path inside the folder, never outside it
+        let rel = Path::new(src);
+        if rel.is_absolute() || rel.components().any(|c| !matches!(c, std::path::Component::Normal(_))) {
+            return Err(Error::Invalid(format!("picture {src:?}: not a path inside the pictures folder")));
+        }
+        let path = dir.join(rel);
+        if !path.is_file() {
+            return Ok(None);
+        }
+        let data = std::fs::read(&path)?;
+        let data = crate::picture::convert(&data).map_err(|e| Error::Invalid(format!("picture {src}: {e}")))?;
+        let stem = rel.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        let mut id: String = stem.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '-' }).collect();
+        if id.is_empty() || self.list.iter().any(|p| p.id == id) {
+            id = format!("picture-{}", self.list.len() + 1);
+        }
+        let alt = if alt.trim().is_empty() { "A picture in the commentary".to_string() } else { alt.to_string() };
+        self.list.push(Picture { id: id.clone(), alt, data, ..Picture::default() });
+        self.of.insert(src.to_string(), self.list.len() - 1);
+        Ok(Some(id))
+    }
+}
+
+fn read_file(path: &Path, corrections: &Corrections, used: &mut [bool], out: &mut Vec<Entry>, stats: &mut Stats, problems: &mut Vec<String>, pics: &mut Pics<'_>) -> Result<()> {
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let text = std::fs::read_to_string(path)?;
     let mut rd = Reader::from_str(&text);
@@ -310,6 +364,18 @@ fn read_file(path: &Path, corrections: &Corrections, used: &mut [bool], out: &mu
                         }
                     }
                     // page breaks are left out: only some volumes have them
+                    "img" if !place.skip => {
+                        let src = attr(e, "src", &at)?.unwrap_or_default();
+                        let alt = attr(e, "alt", &at)?.unwrap_or_default();
+                        match pics.get(&src, &alt)? {
+                            Some(id) => {
+                                b.begin_figure(&id);
+                                b.end_figure(&alt);
+                                stats.pictures += 1;
+                            }
+                            None => stats.pictures_missing.push(format!("{src} ({alt})")),
+                        }
+                    }
                     "pb" | "hr" | "insertIndex" | "img" | "ol" | "td" | "span" | "sic" => {}
                     "a" if place.skip => {}
                     _ => *stats.unknown.entry(tag.clone()).or_default() += 1,

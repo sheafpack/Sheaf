@@ -13,7 +13,7 @@ mod package;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-pub use sheaf_import_commentary::{Section, Written};
+pub use sheaf_import_commentary::{Picture, Section, Written};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -56,7 +56,24 @@ pub struct Stats {
     pub notes: usize,
     /// Notes whose link came before any text of its section: left out.
     pub notes_lost: usize,
+    /// Pictures left out: drawings in SVG markup, pictures on the web, and
+    /// pictures in notes without a description.
     pub images: usize,
+    /// Pictures placed in the text (each time one is placed).
+    pub pictures: usize,
+    /// Pictures in notes, which are text: given by their description.
+    pub pictures_in_notes: usize,
+    /// Decorative capitals (drop caps), left out as pictures; and how many
+    /// of their letters the text lacked and got back.
+    pub initials: usize,
+    pub initials_restored: usize,
+    /// Publishers' logos and drawn title pages, left out.
+    pub furniture_pictures: usize,
+    /// The cover's own page in the text, left out (it is the cover).
+    pub cover_in_text: usize,
+    /// Pages holding the larger copy of a picture in the text (Project
+    /// Gutenberg): the larger copy is used there instead.
+    pub larger_copies: usize,
     pub web_links: usize,
     /// Sections with nothing but a heading and no subsections: left out
     /// (title pages, an endnotes page whose notes now sit in the text).
@@ -81,6 +98,10 @@ pub struct Book {
     pub meta: Meta,
     pub sections: Vec<Section>,
     pub stats: Stats,
+    /// Pictures the text places, converted (SPEC.md §15), and the cover.
+    pub pictures: Vec<Picture>,
+    /// The id of the cover among `pictures`.
+    pub cover: Option<String>,
 }
 
 /// Read an EPUB.
@@ -95,6 +116,8 @@ pub fn read(path: &Path, opts: &Options) -> Result<Book> {
         return Err(Error::Invalid("the EPUB's reading order (spine) is empty".into()));
     }
     let notes = html::notes(&mut z, &p.spine, &skip)?;
+    stats.pictures_in_notes = notes.pictures_described;
+    stats.images += notes.pictures_lost;
     let laid = html::lay_out(
         &mut z,
         &p.spine,
@@ -103,8 +126,29 @@ pub fn read(path: &Path, opts: &Options) -> Result<Book> {
         &skip,
         html::Cut { start_at: opts.start_at.as_deref(), end_at: opts.end_at.as_deref() },
         !opts.no_scripture,
+        p.cover.as_deref(),
         &mut stats,
     )?;
+    let mut pictures = Vec::new();
+    for pl in &laid.pictures {
+        let path = pl.larger.as_deref().unwrap_or(&pl.path);
+        let data = z.read(path).map_err(|e| Error::Invalid(format!("picture {}: {e}", pl.path)))?;
+        let data = sheaf_import_commentary::picture::convert(&data).map_err(|e| Error::Invalid(format!("picture {path}: {e}")))?;
+        let alt = if pl.alt.is_empty() { "A picture in the book".to_string() } else { pl.alt.clone() };
+        pictures.push(Picture { id: pl.id.clone(), alt, data, ..Picture::default() });
+    }
+    let mut cover = None;
+    if let Some(c) = &p.cover {
+        let data = z.read(c).map_err(|e| Error::Invalid(format!("the cover {c}: {e}")))?;
+        match sheaf_import_commentary::picture::convert_cover(&data) {
+            Ok(data) => {
+                let id = if pictures.iter().any(|p| p.id == "cover") { "cover-image" } else { "cover" };
+                pictures.push(Picture { id: id.into(), alt: format!("The cover of {}", if p.meta.title.is_empty() { "the book" } else { &p.meta.title }), data, ..Picture::default() });
+                cover = Some(id.to_string());
+            }
+            Err(e) => return Err(Error::Invalid(format!("the cover {c}: {e}"))),
+        }
+    }
     let mut meta = p.meta;
     meta.rtl = p.rtl;
     let _ = &p.manifest;
@@ -112,7 +156,7 @@ pub fn read(path: &Path, opts: &Options) -> Result<Book> {
     if sections.is_empty() {
         return Err(Error::Invalid("the book has no text".into()));
     }
-    Ok(Book { meta, sections, stats })
+    Ok(Book { meta, sections, stats, pictures, cover })
 }
 
 /// Drop empty leaves, name the text before the contents, and turn links to
@@ -416,6 +460,7 @@ pub fn meta_rows(b: &Book, licence: &Licence, naming: &Naming) -> Result<Vec<(St
     add("book.published", naming.published.clone());
     add("provenance.publisher", m.publisher.clone());
     add("provenance.text_source", Some(m.sources.join(" ")));
+    add("resource.cover", b.cover.clone());
     Ok(rows)
 }
 
@@ -433,9 +478,9 @@ pub fn write(b: &Book, licence: &Licence, naming: &Naming, out: &Path) -> Result
     {
         let mut sections = b.sections.clone();
         sections[0].title = t.clone();
-        return Ok(sheaf_import_commentary::write_book(&sections, &rows, &slug, out)?);
+        return Ok(sheaf_import_commentary::write_book_with(&sections, &b.pictures, &rows, &slug, out)?);
     }
-    Ok(sheaf_import_commentary::write_book(&b.sections, &rows, &slug, out)?)
+    Ok(sheaf_import_commentary::write_book_with(&b.sections, &b.pictures, &rows, &slug, out)?)
 }
 
 #[cfg(test)]

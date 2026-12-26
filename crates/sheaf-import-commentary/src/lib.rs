@@ -6,6 +6,7 @@
 //! [`write_book`] (books, §14) are shared by importers.
 
 pub mod thml;
+pub mod picture;
 pub mod tyndale;
 
 use std::collections::BTreeMap;
@@ -42,6 +43,22 @@ pub struct Run {
     /// `par` or `line`: what starts before this run.
     pub break_before: Option<&'static str>,
     pub footnotes: Vec<String>,
+    /// The id of the picture this run is the caption (or alt text) of
+    /// (SPEC.md §15): readers draw the picture before it.
+    pub figure: Option<String>,
+}
+
+/// A picture to store (SPEC.md §15). Its type and size are read from its
+/// bytes, which must be a PNG or JPEG: convert anything else first.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Picture {
+    pub id: String,
+    /// What it shows, in words.
+    pub alt: String,
+    /// SPDX, when not the resource's own.
+    pub license: Option<String>,
+    pub attribution: Option<String>,
+    pub data: Vec<u8>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -94,6 +111,8 @@ pub struct RunBuilder {
     space: bool,
     brk: Option<&'static str>,
     fresh: bool,
+    figure: Option<String>,
+    figure_from: usize,
 }
 
 impl RunBuilder {
@@ -110,7 +129,7 @@ impl RunBuilder {
         for part in s.split_inclusive(char::is_whitespace) {
             let word = part.trim_end();
             if !word.is_empty() {
-                let same = !self.fresh && self.runs.last().is_some_and(|r| r.styles == styles && r.refs == refs && r.block == block && r.footnotes.is_empty());
+                let same = !self.fresh && self.runs.last().is_some_and(|r| r.styles == styles && r.refs == refs && r.block == block && r.footnotes.is_empty() && r.figure == self.figure);
                 if same {
                     let r = self.runs.last_mut().expect("checked");
                     if self.space {
@@ -123,7 +142,7 @@ impl RunBuilder {
                     {
                         r.space = true;
                     }
-                    self.runs.push(Run { text: word.into(), styles: styles.to_vec(), refs: refs.to_vec(), block, break_before: self.brk.take(), ..Run::default() });
+                    self.runs.push(Run { text: word.into(), styles: styles.to_vec(), refs: refs.to_vec(), block, break_before: self.brk.take(), figure: self.figure.clone(), ..Run::default() });
                     self.fresh = false;
                 }
                 self.space = false;
@@ -142,7 +161,32 @@ impl RunBuilder {
         }
     }
 
+    /// Place picture `id` here, in a paragraph of its own: text until
+    /// [`RunBuilder::end_figure`] is its caption.
+    pub fn begin_figure(&mut self, id: &str) {
+        self.end_figure("");
+        self.brk("par");
+        self.figure = Some(id.to_string());
+        self.figure_from = self.runs.len();
+    }
+
+    /// End the caption begun by [`RunBuilder::begin_figure`]. A picture
+    /// without one gets `alt` as its text, so text-only readers still show
+    /// something; with neither, the picture is placed on the word "Picture".
+    pub fn end_figure(&mut self, alt: &str) {
+        if self.figure.is_none() {
+            return;
+        }
+        if self.runs.len() == self.figure_from {
+            let alt = if alt.trim().is_empty() { "Picture" } else { alt };
+            self.text(alt, &["i"], &[], None);
+        }
+        self.figure = None;
+        self.brk("par");
+    }
+
     pub fn take(&mut self) -> Vec<Run> {
+        self.end_figure("");
         std::mem::take(self).runs
     }
 }
@@ -218,6 +262,29 @@ fn layers(w: &mut Writer) -> Result<()> {
     Ok(())
 }
 
+/// Store the pictures, and declare `figure` if any run places one. A run
+/// naming a picture that isn't given is an error.
+fn pictures<'a>(w: &mut Writer, pics: &[Picture], runs: impl Iterator<Item = &'a Run>) -> Result<()> {
+    let ids: std::collections::BTreeSet<&str> = pics.iter().map(|p| p.id.as_str()).collect();
+    if ids.len() != pics.len() {
+        return Err(Error::Invalid("two pictures share an id".into()));
+    }
+    let mut placed = false;
+    for f in runs.filter_map(|r| r.figure.as_deref()) {
+        if !ids.contains(f) {
+            return Err(Error::Invalid(format!("the text places picture {f:?}, which isn't given")));
+        }
+        placed = true;
+    }
+    if placed {
+        w.add_layer(&span(sheaf_core::media::FIGURE_LAYER, false, "The picture (sheaf_media id) drawn before this text, which is its caption"))?;
+    }
+    for p in pics {
+        w.add_media(&sheaf_core::media::NewMedia { id: &p.id, alt: &p.alt, license: p.license.as_deref(), attribution: p.attribution.as_deref(), data: &p.data })?;
+    }
+    Ok(())
+}
+
 /// Write units in order. `link` turns a run's reference into a `ref` value.
 fn write_units(w: &mut Writer, scheme: &str, units: &[Unit<'_>], link: &dyn Fn(&str) -> Option<String>) -> Result<Written> {
     let mut st = Written::default();
@@ -247,6 +314,9 @@ fn write_units(w: &mut Writer, scheme: &str, units: &[Unit<'_>], link: &dyn Fn(&
             }
             for s in &r.styles {
                 add("style", pos, (*s).into());
+            }
+            if let Some(f) = &r.figure {
+                add("figure", pos, f.clone());
             }
             for x in &r.refs {
                 match link(x) {
@@ -284,6 +354,11 @@ pub fn write_dictionary(entries: &[DictEntry], meta: &[(String, String)], slug: 
 /// (`Kadesh-Barnea` beside `Kadesh`): each gets a `headword` span of its own,
 /// so the entry is found by any of them. `also` may be shorter than `entries`.
 pub fn write_dictionary_names(entries: &[DictEntry], also: &[Vec<String>], meta: &[(String, String)], slug: &str, out: &Path) -> Result<Written> {
+    write_dictionary_with(entries, also, &[], meta, slug, out)
+}
+
+/// [`write_dictionary_names`] with pictures (SPEC.md §15).
+pub fn write_dictionary_with(entries: &[DictEntry], also: &[Vec<String>], pics: &[Picture], meta: &[(String, String)], slug: &str, out: &Path) -> Result<Written> {
     let scheme = format!("dictionary.{slug}");
     let mut w = Writer::create(out)?;
     for (k, v) in meta {
@@ -297,6 +372,7 @@ pub fn write_dictionary_names(entries: &[DictEntry], also: &[Vec<String>], meta:
     w.add_stream("main", "", "Dictionary text")?;
     w.add_layer(&span("headword", true, "The word or name this entry explains (covers the whole entry)"))?;
     layers(&mut w)?;
+    pictures(&mut w, pics, entries.iter().flat_map(|e| &e.runs))?;
     let mut keys = BTreeMap::new();
     let units: Vec<Unit<'_>> = entries
         .iter()
@@ -344,6 +420,12 @@ pub fn section_keys(depths: &[usize]) -> Result<Vec<String>> {
 /// section at index `n`. A section without text gets its title as a
 /// heading. `meta` as for [`write`].
 pub fn write_book(sections: &[Section], meta: &[(String, String)], slug: &str, out: &Path) -> Result<Written> {
+    write_book_with(sections, &[], meta, slug, out)
+}
+
+/// [`write_book`] with pictures (SPEC.md §15). A cover is named in `meta`
+/// as `resource.cover`.
+pub fn write_book_with(sections: &[Section], pics: &[Picture], meta: &[(String, String)], slug: &str, out: &Path) -> Result<Written> {
     let scheme = format!("book.{slug}");
     let keys = section_keys(&sections.iter().map(|s| s.depth).collect::<Vec<_>>())?;
     let mut w = Writer::create(out)?;
@@ -367,6 +449,7 @@ pub fn write_book(sections: &[Section], meta: &[(String, String)], slug: &str, o
         w.add_layer(&span("day.part", false, "The section's part of its day, as the book names it (covers the whole section)"))?;
     }
     layers(&mut w)?;
+    pictures(&mut w, pics, sections.iter().flat_map(|s| &s.runs))?;
     let filled: Vec<Vec<Run>> = sections
         .iter()
         .map(|s| {
@@ -402,6 +485,11 @@ pub fn write_book(sections: &[Section], meta: &[(String, String)], slug: &str, o
 /// `meta` holds everything except `resource.profile`, `.versification` and
 /// `text.tokens`.
 pub fn write(entries: &[Entry], meta: &[(String, String)], slug: &str, out: &Path) -> Result<Written> {
+    write_with(entries, &[], meta, slug, out)
+}
+
+/// [`write`] with pictures (SPEC.md §15).
+pub fn write_with(entries: &[Entry], pics: &[Picture], meta: &[(String, String)], slug: &str, out: &Path) -> Result<Written> {
     for e in entries {
         if let Some(p) = &e.passage {
             check_passage(p).map_err(Error::Invalid)?;
@@ -420,6 +508,7 @@ pub fn write(entries: &[Entry], meta: &[(String, String)], slug: &str, out: &Pat
     w.add_stream("main", "", "Commentary text")?;
     w.add_layer(&span("passage", true, "The passage this entry comments on, as <scheme>:<OSIS> (covers the whole entry)"))?;
     layers(&mut w)?;
+    pictures(&mut w, pics, entries.iter().flat_map(|e| &e.runs))?;
     let mut keys = BTreeMap::new();
     let units: Vec<Unit<'_>> = entries
         .iter()
@@ -551,6 +640,60 @@ mod tests {
         drop(r);
         let bad = [day("Nowhere", "--02-30", None)];
         assert!(write_book(&bad, &meta, "bad", &dir.join("bad.sheaf")).is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// A real 2×3 PNG.
+    const PNG: &[u8] = &[
+        137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 2, 0, 0, 0, 3, 8, 2, 0, 0, 0, 54, 136, 73, 214, 0, 0, 0, 16, 73, 68, 65, 84, 120, 156, 99, 248, 207, 192,
+        0, 68, 12, 40, 20, 0, 68, 208, 5, 251, 164, 207, 222, 128, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
+    ];
+
+    #[test]
+    fn a_book_with_pictures() {
+        let mut b = RunBuilder::default();
+        b.text("Before the map.", &[], &[], None);
+        b.begin_figure("map");
+        b.text("The land of", &[], &[], None);
+        b.text("Canaan", &["i"], &[], None);
+        b.end_figure("A map of Canaan");
+        b.text("After it.", &[], &[], None);
+        b.begin_figure("tree");
+        b.end_figure("A family tree");
+        let runs = b.take();
+        let shown: Vec<(&str, Option<&str>, Option<&str>)> = runs.iter().map(|r| (r.text.as_str(), r.figure.as_deref(), r.break_before)).collect();
+        assert_eq!(
+            shown,
+            [("Before the map.", None, None), ("The land of", Some("map"), Some("par")), ("Canaan", Some("map"), None), ("After it.", None, Some("par")), ("A family tree", Some("tree"), Some("par"))]
+        );
+        let dir = std::env::temp_dir().join(format!("sheaf-pics-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let mut meta: Vec<(String, String)> = [("resource.id", "t.pics"), ("resource.version", "1"), ("resource.title", "T"), ("resource.language", "en"), ("license.spdx", "CC0-1.0"), ("license.permitted_uses", "display"), ("provenance.source", "t"), ("provenance.converter", "t")]
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        meta.push(("resource.cover".into(), "cover".into()));
+        let sections = [Section { title: "One".into(), runs, ..Default::default() }];
+        let pic = |id: &str| Picture { id: id.into(), alt: format!("{id} picture"), data: PNG.to_vec(), ..Default::default() };
+        let out = dir.join("p.sheaf");
+        write_book_with(&sections, &[pic("map"), pic("tree"), pic("cover")], &meta, "p", &out).unwrap();
+        let r = sheaf_core::Resource::open(&out).unwrap();
+        assert_eq!(r.media_list().unwrap().len(), 3);
+        let n: i64 = r.sql().query_row("SELECT count(*) FROM sheaf_span_attr s JOIN sheaf_layer l USING (lid) WHERE l.id = 'figure'", [], |x| x.get(0)).unwrap();
+        assert_eq!(n, 2, "one span per picture, over its caption's runs");
+        drop(r);
+        // a picture the text places but nobody gave
+        assert!(write_book_with(&sections, &[pic("map")], &meta, "p", &dir.join("missing.sheaf")).is_err());
+        // a cover that isn't there
+        assert!(write_book_with(&sections, &[pic("map"), pic("tree")], &meta, "p", &dir.join("nocover.sheaf")).is_err());
+        // without pictures nothing changes: no table, no layer
+        meta.pop();
+        let plain = [Section { title: "One".into(), runs: vec![Run { text: "Text".into(), ..Run::default() }], ..Default::default() }];
+        write_book(&plain, &meta, "p", &dir.join("plain.sheaf")).unwrap();
+        let r = sheaf_core::Resource::open(dir.join("plain.sheaf")).unwrap();
+        assert!(!r.has_media().unwrap() && r.layer("figure").unwrap().is_none());
+        drop(r);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

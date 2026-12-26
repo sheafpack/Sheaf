@@ -5,6 +5,7 @@
 //! spec; any SQLite reader can read the format directly.
 
 pub mod bible;
+pub mod media;
 pub mod text;
 pub mod tokens;
 
@@ -1264,6 +1265,7 @@ impl Resource {
                 problems.push(format!("{n} × {what}"));
             }
         }
+        problems.extend(self.media_problems()?);
         Ok(problems)
     }
 }

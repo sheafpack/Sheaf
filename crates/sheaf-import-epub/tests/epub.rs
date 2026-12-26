@@ -13,6 +13,11 @@ fn tmp(name: &str) -> PathBuf {
 }
 
 fn epub(dir: &Path, files: &[(&str, &str)]) -> PathBuf {
+    epub_with(dir, files, &[])
+}
+
+/// An EPUB with binary files too (pictures).
+fn epub_with(dir: &Path, files: &[(&str, &str)], binary: &[(&str, &[u8])]) -> PathBuf {
     let p = dir.join("book.epub");
     let mut z = zip::ZipWriter::new(std::fs::File::create(&p).unwrap());
     let o = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
@@ -23,6 +28,10 @@ fn epub(dir: &Path, files: &[(&str, &str)]) -> PathBuf {
     for (name, body) in files {
         z.start_file(*name, o).unwrap();
         z.write_all(body.as_bytes()).unwrap();
+    }
+    for (name, body) in binary {
+        z.start_file(*name, o).unwrap();
+        z.write_all(body).unwrap();
     }
     z.finish().unwrap();
     p
@@ -116,7 +125,8 @@ fn a_book_with_parts_notes_poetry_and_scripture() {
     assert_eq!(titles, [(0, "Part I"), (1, "The First Sermon"), (1, "Its Application"), (0, "The Second Sermon")]);
     assert_eq!(b.stats.empty_sections, ["Titlepage", "Endnotes"]);
     assert_eq!(b.stats.notes, 2);
-    assert_eq!(b.stats.images, 1);
+    assert_eq!(b.stats.images, 0);
+    assert_eq!(b.stats.furniture_pictures, 1, "the drawn title page");
     assert_eq!(b.meta.authors, ["A. Writer"]);
     assert_eq!(b.meta.translators, ["B. Translator"]);
     assert_eq!(b.meta.description.as_deref(), Some("Two sermons."));
@@ -252,4 +262,54 @@ fn gutenberg_notes_pages_and_licence() {
     assert!(text(2).contains("never fails") && text(2).contains("abides"), "{}", text(2));
     let all: String = (0..b.sections.len()).map(text).collect();
     assert!(!all.contains("Licence text") && !all.contains("Whiston"), "{all}");
+}
+
+/// A real 2×3 PNG.
+const PNG: &[u8] = &[
+    137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 2, 0, 0, 0, 3, 8, 2, 0, 0, 0, 54, 136, 73, 214, 0, 0, 0, 16, 73, 68, 65, 84, 120, 156, 99, 248, 207, 192, 0, 68,
+    12, 40, 20, 0, 68, 208, 5, 251, 164, 207, 222, 128, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
+];
+
+#[test]
+fn pictures_captions_drop_caps_and_the_cover() {
+    let d = tmp("pictures");
+    let opf = OPF
+        .replace(r#"<item id="img" href="images/a.png" media-type="image/png"/>"#, r#"<item id="img" href="images/a.png" media-type="image/png"/><item id="cov" href="images/cover.png" media-type="image/png" properties="cover-image"/>"#);
+    let one = page(
+        r#"<section id="one"><h2 epub:type="title">The First Sermon</h2>
+<div class="figcenter"><img src="../images/map.png" alt="map"/><p class="caption">The land of Canaan.</p></div>
+<div class="ddropcapbox"><img alt="G" class="idropcap" src="../images/g.png"/></div><p>reat numbers of persons.</p>
+<p>A picture alone: <img src="../images/map.png" alt="The same map"/> and on.</p>
+<p id="second-half">A note<a href="notes.xhtml#note-1" epub:type="noteref">1</a>.</p>
+<a href="large.xhtml" title="linked image"><img src="../images/small.png" alt="A small copy"/></a>
+</section>"#,
+    );
+    let files = [
+        ("OEBPS/content.opf", opf.as_str()),
+        ("OEBPS/nav.xhtml", NAV),
+        ("OEBPS/text/title.xhtml", &page(r#"<section epub:type="titlepage"><img src="../images/a.png" alt=""/></section>"#)),
+        ("OEBPS/text/one.xhtml", &one),
+        ("OEBPS/text/two.xhtml", &page(r#"<section id="two"><h2>The Second Sermon</h2><p>Faith.</p></section>"#)),
+        ("OEBPS/text/notes.xhtml", &page(r#"<section epub:type="endnotes"><h2>Endnotes</h2><ol><li id="note-1"><p>See this: <img src="../images/a.png" alt="A drawing"/></p></li></ol></section>"#)),
+        ("OEBPS/text/large.xhtml", &page(r#"<div><img src="../images/large.png" alt="" class="x-ebookmaker-wrapper"/></div>"#)),
+    ];
+    let binary: Vec<(&str, &[u8])> = ["a", "map", "g", "small", "large", "cover"].iter().map(|n| (Box::leak(format!("OEBPS/images/{n}.png").into_boxed_str()) as &str, PNG)).collect();
+    let p = epub_with(&d, &files, &binary);
+    let b = sheaf_import_epub::read(&p, &Options::default()).unwrap();
+    let ids: Vec<&str> = b.pictures.iter().map(|p| p.id.as_str()).collect();
+    assert_eq!(ids, ["map", "small", "cover"], "one picture each, the larger copy in the small one's place");
+    assert_eq!(b.cover.as_deref(), Some("cover"));
+    assert_eq!((b.stats.pictures, b.stats.initials, b.stats.initials_restored, b.stats.pictures_in_notes, b.stats.furniture_pictures), (3, 1, 1, 1, 1));
+    let runs: Vec<(&str, Option<&str>)> = b.sections.iter().flat_map(|s| &s.runs).map(|r| (r.text.as_str(), r.figure.as_deref())).collect();
+    assert!(runs.contains(&("The land of Canaan.", Some("map"))), "a figure's caption: {runs:?}");
+    assert!(runs.contains(&("The same map", Some("map"))), "a picture alone gets its alt text");
+    assert!(runs.iter().any(|r| r.0.starts_with("Great numbers")), "the drop cap's letter is put back: {runs:?}");
+    let notes: Vec<&String> = b.sections.iter().flat_map(|s| &s.runs).flat_map(|r| &r.footnotes).collect();
+    assert!(notes.iter().any(|n| n.contains("[Picture: A drawing]")), "{notes:?}");
+    let out = d.join("book.sheaf");
+    sheaf_import_epub::write(&b, &pd(), &Naming::default(), &out).unwrap();
+    let r = sheaf_core::Resource::open(&out).unwrap();
+    assert_eq!(r.meta("resource.cover").unwrap().as_deref(), Some("cover"));
+    assert_eq!(r.media("map").unwrap().unwrap().data, PNG);
+    assert!(r.validate().unwrap().is_empty());
 }

@@ -282,3 +282,117 @@ fn a_signed_or_altered_pack_is_never_the_users_own() {
     assert!(install_unsigned(&lying, &f.d.join("z.sheaf")).is_err());
     assert!(!f.d.join("z.sheaf").exists());
 }
+
+// ---- pictures (SPEC.md §15): an optional table ----
+
+/// A real 2×3 PNG.
+const PNG: &[u8] = &[
+    137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 2, 0, 0, 0, 3, 8, 2, 0, 0, 0, 54, 136, 73, 214, 0, 0, 0, 16, 73, 68, 65, 84, 120, 156, 99, 248, 207, 192,
+    0, 68, 12, 40, 20, 0, 68, 208, 5, 251, 164, 207, 222, 128, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130,
+];
+
+/// The sample with a picture placed on its first word.
+fn sample_with_picture(path: &Path) {
+    let mut w = Writer::create(path).unwrap();
+    for (k, v) in [
+        ("resource.id", "test.pictures"),
+        ("resource.version", "1"),
+        ("resource.title", "Pictures"),
+        ("resource.profile", "bible"),
+        ("resource.language", "en"),
+        ("resource.versification", "bible.kjv"),
+        ("license.spdx", "CC0-1.0"),
+        ("license.permitted_uses", "display"),
+        ("provenance.source", "test"),
+        ("provenance.converter", "test"),
+        ("resource.cover", "cover"),
+    ] {
+        w.set_meta(k, v).unwrap();
+    }
+    w.add_scheme("bible.kjv", "bible", "KJV").unwrap();
+    w.add_stream("main", "", "text").unwrap();
+    w.add_layer(&LayerDef { id: "figure", kind: LayerKind::SpanAttr, search: false, value_scheme: None, description: "", license: None, attribution: None }).unwrap();
+    w.add_media(&sheaf_core::media::NewMedia { id: "cover", alt: "A red square", data: PNG, ..Default::default() }).unwrap();
+    let a = w.push_token("main", "Eden", " ").unwrap();
+    let b = w.push_token("main", "map.", "").unwrap();
+    w.add_span_attr("figure", a, b, "cover").unwrap();
+    w.add_verse("bible.kjv", &parse_verse("Gen 2:8").unwrap(), a, b).unwrap();
+    w.finish().unwrap();
+}
+
+#[test]
+fn a_pack_with_pictures_installs_and_one_without_gets_no_picture_table() {
+    let d = dir("media");
+    let key = SecretKey::generate("Publisher").unwrap();
+    let trust = TrustStore::parse(&key.public().to_line()).unwrap();
+    let opts = InstallOptions { trust: &trust, allow_unsigned: false, replace: false };
+    let src = d.join("m.sheaf");
+    sample_with_picture(&src);
+    sheaf_pack::pack(&src, &d.join("m.sheafpack"), 3, 1, &[&key]).unwrap();
+    sheaf_pack::install(&d.join("m.sheafpack"), &d.join("out.sheaf"), &opts).unwrap();
+    let r = sheaf_core::Resource::open(d.join("out.sheaf")).unwrap();
+    assert_eq!(r.media("cover").unwrap().unwrap().data, PNG);
+    // the user's own file and pack, unsigned
+    install_unsigned(&src, &d.join("own.sheaf")).unwrap();
+    assert_eq!(sheaf_core::Resource::open(d.join("own.sheaf")).unwrap().media("cover").unwrap().unwrap().data, PNG);
+    sheaf_pack::pack(&src, &d.join("u.sheafpack"), 3, 1, &[]).unwrap();
+    install_unsigned(&d.join("u.sheafpack"), &d.join("own2.sheaf")).unwrap();
+    // without pictures, no table
+    let f = fixture("media-none");
+    install(&f, &f.pack, "plain.sheaf").unwrap();
+    let c = rusqlite::Connection::open(f.d.join("plain.sheaf")).unwrap();
+    let n: i64 = c.query_row("SELECT count(*) FROM sqlite_master WHERE name = 'sheaf_media'", [], |r| r.get(0)).unwrap();
+    assert_eq!(n, 0);
+}
+
+/// A copy of the picture sample changed with raw SQL, then signed: the
+/// publisher's key is trusted, but the content is still checked.
+fn crafted_picture_pack(tag: &str, sql: &str) -> Result<sheaf_pack::Installed, Error> {
+    let d = dir(tag);
+    let src = d.join("m.sheaf");
+    sample_with_picture(&src);
+    rusqlite::Connection::open(&src).unwrap().execute_batch(sql).unwrap();
+    let key = SecretKey::generate("Publisher").unwrap();
+    let trust = TrustStore::parse(&key.public().to_line()).unwrap();
+    sheaf_pack::pack(&src, &d.join("m.sheafpack"), 3, 1, &[&key]).unwrap();
+    let r = sheaf_pack::install(&d.join("m.sheafpack"), &d.join("out.sheaf"), &InstallOptions { trust: &trust, allow_unsigned: false, replace: false });
+    assert!(r.is_err() || d.join("out.sheaf").exists());
+    if r.is_err() {
+        assert!(!d.join("out.sheaf").exists(), "nothing installed");
+    }
+    r
+}
+
+#[test]
+fn pictures_that_are_not_what_they_say_are_refused() {
+    // a header whose size isn't the recorded one
+    let e = crafted_picture_pack("media-size", "UPDATE sheaf_media SET width = 3, height = 2").unwrap_err().to_string();
+    assert!(e.contains("header says 2×3"), "{e}");
+    // another kind of file under a picture's type
+    let e = crafted_picture_pack("media-svg", "UPDATE sheaf_media SET data = CAST('<svg xmlns=\"http://www.w3.org/2000/svg\"><script/></svg>' AS BLOB)").unwrap_err().to_string();
+    assert!(e.contains("not a PNG or JPEG"), "{e}");
+    // text in place of the bytes
+    // text in place of the bytes, in a file made without the table's checks
+    let e = crafted_picture_pack("media-text", "PRAGMA ignore_check_constraints = 1; UPDATE sheaf_media SET data = 'xxxxxxxxxx'").unwrap_err().to_string();
+    assert!(e.contains("CHECK constraint failed"), "{e}");
+    let e = crafted_picture_pack("media-huge", "PRAGMA ignore_check_constraints = 1; UPDATE sheaf_media SET width = 100000").unwrap_err().to_string();
+    assert!(e.contains("CHECK constraint failed"), "{e}");
+    // a figure naming nothing
+    let e = crafted_picture_pack("media-dangling", "UPDATE sheaf_span_attr SET value = 'gone'").unwrap_err().to_string();
+    assert!(e.contains("figure naming"), "{e}");
+    // a picture table that isn't the reference one: the table's own SQL never runs
+    let e = crafted_picture_pack(
+        "media-cols",
+        "ALTER TABLE sheaf_media ADD COLUMN extra TEXT; UPDATE sheaf_media SET extra = 'x'",
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(e.contains("unexpected column"), "{e}");
+}
+
+#[test]
+fn an_unsigned_file_with_a_picture_view_is_refused() {
+    let (f, out) = crafted("unsigned-media-view", "CREATE VIEW sheaf_media AS WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i FROM n) SELECT i FROM n;");
+    let e = install_unsigned(&f, &out).unwrap_err().to_string();
+    assert!(e.contains("not an ordinary table"), "{e}");
+}

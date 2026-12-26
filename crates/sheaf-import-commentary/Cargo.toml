@@ -10,3 +10,7 @@ quick-xml = "0.41.0"
 sheaf-core = { path = "../sheaf-core" }
 sheaf-refs = { path = "../sheaf-refs" }
 thiserror = "2.0.21"
+# pictures (SPEC.md §15): checked, and GIF and SVG converted, at import
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "gif"] }
+resvg = { version = "0.51.0", default-features = false, features = ["raster-images"] }
+hayro = "0.10.0"

@@ -181,6 +181,9 @@ pub(crate) struct Package {
     pub nav: Option<String>,
     pub ncx: Option<String>,
     pub rtl: bool,
+    /// The cover picture's path: EPUB 3's `cover-image` item, or EPUB 2's
+    /// `<meta name="cover">`.
+    pub cover: Option<String>,
 }
 
 pub(crate) fn package(z: &mut Zip) -> Result<Package> {
@@ -211,6 +214,7 @@ pub(crate) fn package(z: &mut Zip) -> Result<Package> {
     let mut spine_ids = Vec::new();
     let mut ncx_id = None;
     let mut rtl = false;
+    let mut cover_id = None;
     loop {
         let ev = rd.read_event().map_err(at)?;
         match &ev {
@@ -219,6 +223,7 @@ pub(crate) fn package(z: &mut Zip) -> Result<Package> {
                 let empty = matches!(ev, Event::Empty(_));
                 match name.as_str() {
                     "metadata" => in_meta = true,
+                    "meta" if in_meta && attr(e, "name").as_deref() == Some("cover") => cover_id = attr(e, "content"),
                     "item" => {
                         if let (Some(id), Some(href)) = (attr(e, "id"), attr(e, "href")) {
                             let href = resolve(&opf, &href).map(|t| t.0).unwrap_or(href);
@@ -302,7 +307,14 @@ pub(crate) fn package(z: &mut Zip) -> Result<Package> {
         .and_then(|id| manifest.get(&id))
         .or_else(|| manifest.values().find(|i| i.media_type == "application/x-dtbncx+xml"))
         .map(|i| i.href.clone());
-    Ok(Package { meta, manifest, spine, nav, ncx, rtl })
+    let is_picture = |i: &&Item| i.media_type.starts_with("image/");
+    let cover = manifest
+        .values()
+        .find(|i| i.properties.iter().any(|p| p == "cover-image"))
+        .or_else(|| cover_id.and_then(|id| manifest.get(&id)))
+        .filter(is_picture)
+        .map(|i| i.href.clone());
+    Ok(Package { meta, manifest, spine, nav, ncx, rtl, cover })
 }
 
 /// Plain text of an HTML fragment (a description): block tags become

@@ -418,6 +418,9 @@ enum ImportSource {
         /// Corrected sections, tab-separated: `<Book.Chapter.> <id in the file>`, then the right passage
         #[arg(long)]
         corrections: Option<PathBuf>,
+        /// The folder the pictures' `src` paths are relative to (CCEL's `files/…` beside the volume)
+        #[arg(long)]
+        pictures: Option<PathBuf>,
     },
     /// A USFM Bible: a folder of book files (e.g. an eBible.org USFM zip, unpacked)
     Usfm {
@@ -573,7 +576,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
             }
         }
         Cmd::Import {
-            source: ImportSource::Thml { files, output, id, title, abbrev, source, revision, license, license_notes, attribution, permitted_uses, corrections },
+            source: ImportSource::Thml { files, output, id, title, abbrev, source, revision, license, license_notes, attribution, permitted_uses, corrections, pictures },
         } => {
             let t = std::time::Instant::now();
             let fixes: Vec<(String, String)> = match &corrections {
@@ -586,7 +589,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
                     .collect::<Result<_>>()?,
             };
             let paths: Vec<&std::path::Path> = files.iter().map(PathBuf::as_path).collect();
-            let (entries, st) = sheaf_import_commentary::thml::read(&paths, &fixes)?;
+            let (entries, pics, st) = sheaf_import_commentary::thml::read_with_pictures(&paths, &fixes, pictures.as_deref())?;
             let mut meta: Vec<(String, String)> = [
                 ("resource.id", id.as_str()),
                 ("resource.version", &revision),
@@ -608,13 +611,19 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 meta.push(("license.attribution".into(), a));
             }
             let slug = id.rsplit('.').next().unwrap_or(&id).to_ascii_lowercase();
-            let w = sheaf_import_commentary::write(&entries, &meta, &slug, &output)?;
+            let w = sheaf_import_commentary::write_with(&entries, &pics, &meta, &slug, &output)?;
             let size = std::fs::metadata(&output)?.len();
             out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
             out!("sections {}  entries {}  runs {}  words {}  refs {}  footnotes {}", st.sections, w.entries, w.runs, w.words, w.refs, w.footnotes);
             out!("rights stated in the files: {:?}", st.rights);
             out!("sections left out by a correction: {:?}", st.left_out);
             out!("parts without a passage: {:?}", st.front_matter);
+            if st.pictures > 0 {
+                out!("pictures placed: {} ({} files)", st.pictures, pics.len());
+            }
+            if !st.pictures_missing.is_empty() {
+                out!("pictures left out, their files not given or not found (--pictures): {}", st.pictures_missing.join("; "));
+            }
             out!("cited references without a link: {}", st.bad_refs.len());
             for r in st.bad_refs.iter().take(8) {
                 out!("  {r}");
@@ -826,6 +835,11 @@ fn run(cli: Cli) -> Result<ExitCode> {
             out!("\nlayers:");
             for (id, kind, desc, n) in r.layers()? {
                 out!("  {id:16} {kind:10} {n:>8}  {desc}");
+            }
+            let pictures = r.media_list()?;
+            if !pictures.is_empty() {
+                let bytes: i64 = r.sql().query_row("SELECT sum(length(data)) FROM sheaf_media", [], |x| x.get(0))?;
+                out!("\npictures: {} ({:.1} MB)", pictures.len(), bytes as f64 / 1e6);
             }
         }
         Cmd::Verse { file, reference, scheme, words } => {

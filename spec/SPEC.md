@@ -58,6 +58,7 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 - `text.direction` (`ltr` or `rtl`)
 - `text.normalization` (`NFC`, `NFD` or `source`)
 - `refmap.<from>.<to>.default` (see §4.3)
+- `resource.cover`: the id of a picture (§15) that shows the resource, such as a book's cover
 
 Packaging metadata (a Scripture Burrito manifest, signatures, checksums) lives outside the database, in the package. That will be specified separately.
 
@@ -245,7 +246,7 @@ An installer MUST do the following, in order:
 3. Check `payload_sha256` before decompressing.
 4. Decompress with a hard limit of `unpacked_len` (itself capped by the installer). Output beyond the declared length is an error.
 5. Check that `body_sha256` equals the manifest's `content_sha256` and the body's actual hash.
-6. **Rebuild the database from the reference schema of the declared `user_version`. An installer MUST NOT execute SQL taken from a pack.** Tables not in that schema, or unknown columns, MUST be rejected. The only exception is `token-col` columns that are declared in the pack's own `sheaf_layer` rows and match `l_[a-z0-9_]+`, which the installer adds itself.
+6. **Rebuild the database from the reference schema of the declared `user_version`. An installer MUST NOT execute SQL taken from a pack.** Tables not in that schema, or unknown columns, MUST be rejected. The schema's optional tables (`sheaf_media`, §15) are created from their reference DDL only when the pack holds them, so a pack without them rebuilds exactly as before. The only exception to the columns rule is `token-col` columns that are declared in the pack's own `sheaf_layer` rows and match `l_[a-z0-9_]+`, which the installer adds itself.
 7. Re-serialise the rebuilt database and compare with `content_sha256`, then validate it (§10).
 8. Refuse to replace an installed copy of the same resource with a lower or equal `sequence`.
 
@@ -255,7 +256,7 @@ Sheaf content is data only. It contains no scripts or executable code. Readers S
 
 A reader MAY let a user add a file of their own that nobody signed, for example a text they converted: a bare `.sheaf` file, or a pack that carries **no signature at all** (the smaller form of the same thing). Such a file proves nothing about who made it. The reader MUST:
 1. Open only files the user chose, ask first, and say that nobody signed the file.
-2. For a `.sheaf` file, whose SQL schema is as untrusted as its content: read only the tables of the reference schema, and refuse the file if one of them is missing or is not an ordinary table, or has generated columns. Views, triggers, indexes and other tables are ignored and not copied.
+2. For a `.sheaf` file, whose SQL schema is as untrusted as its content: read only the tables of the reference schema, and refuse the file if one of them is missing or is not an ordinary table, or has generated columns. The same applies to `sheaf_media` (§15) when the file has anything by that name. Views, triggers, indexes and other tables are ignored and not copied.
 3. For a pack: refuse it if it carries any signature, and otherwise do steps 1 and 3 to 5 of §9.3.
 4. Rebuild the content from the reference schema and validate it, as in steps 6 and 7 above, with a limit on how much content is read.
 5. Never show the result as verified, and never let it replace a verified resource.
@@ -321,7 +322,8 @@ Possible future extensions, not planned unless needed: **layer packs** (text fir
   - SQLite integrity and foreign keys;
   - declared schemes, streams and layers;
   - verse ranges, overlap and coverage;
-  - layer storage matching its kind.
+  - layer storage matching its kind;
+  - pictures (§15): the reference columns, each picture's type and size matching its own header and within the limits, and every `figure` and `resource.cover` naming a picture that is there.
 
 ## 11. The `lexicon` profile
 
@@ -388,9 +390,25 @@ A general book (a treatise, sermons, devotions, a history, poetry), read in orde
 - **Layers:** as in §12 (`style`, `ref`, `lang`, `footnote`, `break.before`), with `block` values `heading`, `verse` (poetry, one line per `line` break) and `quote` (a block quotation). A `ref` value is a Bible reference (`bible.kjv:Rom.8.28`) or a section of the same book (`book.<name>:<key>`).
 - **Optional metadata:** `book.author` (as printed; several separated by `; `), `book.translator`, `book.editor`, `book.published` (the year or date of the edition the text comes from), and `book.description` (plain text).
 - **Days of the year (devotionals).** A book read by the calendar marks the sections for each day with the `span-attr` layer `day` (`search` = 1) covering the whole section. Its value is the month and day as `--MM-DD` (the XML Schema `gMonthDay` form: `--01-01`, `--12-25`; `--02-29` for a leap day). Several sections may share a day (a morning and an evening reading), and the optional `span-attr` layer `day.part` names each one's part of the day as the book does (`morning`, `evening`). Readers offer the sections for today's date in the reader's own calendar; in years without 29 February they show that day's sections with 28 February's, never instead of them.
-- Images, page numbers of printed editions and indexes are not yet specified; writers leave them out and say so in `license.notes` or `provenance.source` when it matters.
+- Pictures (illustrations, maps, a cover) are placed as in §15. Page numbers of printed editions and indexes are not yet specified; writers leave them out and say so in `license.notes` or `provenance.source` when it matters.
 
-## 15. Not yet specified
+## 15. Pictures
+
+Any resource may hold pictures: illustrations, maps, charts, facsimiles and covers. They are stored in the resource itself, so it stays one file that works offline.
+
+- **Storage.** Pictures are rows of the optional table `sheaf_media` (`spec/schema/sheaf-0.3-media.sql`), which a file has only when it holds pictures. Each row has:
+  - `id`: the name text uses, of ASCII letters, digits, `-`, `_` and `.`;
+  - `type`: `image/png` or `image/jpeg`;
+  - `width` and `height` in pixels, at most 8192 a side and 33,554,432 pixels in all;
+  - `alt`: what the picture shows, in words, for readers that can't show it and for people who can't see it;
+  - `license` (SPDX) and `attribution`, when they differ from the resource's;
+  - `data`: the file's bytes, a blob of at most 16 MiB.
+- **Only PNG and JPEG.** Writers convert other kinds (GIF, SVG, PDF and so on) when they import. SVG and PDF can hold scripts and links; a raster picture holds only pixels. A file whose bytes don't start with its type's signature, or whose own header gives another size than `width` and `height`, is invalid, and readers MUST NOT decode it. Readers decode with these limits.
+- **Placing a picture.** The `span-attr` layer `figure` places a picture in text. Its value is a picture's `id`, and its tokens are the picture's caption; a picture without a caption covers a run holding its `alt`. Readers that show pictures draw the picture before its tokens, fitted to the width of the text, and SHOULD let the user open it larger. Readers that don't show pictures show the tokens, so nothing is silently lost. Several `figure` spans may name the same picture.
+- **A picture in no text**, such as a cover, is named by the metadata key `resource.cover` (§3), or stands alone. Readers may list a resource's pictures (a book's maps, for example) from the table.
+- Old readers ignore the table (§10). Installers older than this section refuse packs that hold it, as an unknown table (§9.3), rather than install them without their pictures.
+
+## 16. Not yet specified
 
 - Scripture Burrito metadata export.
 - Profiles other than `bible`, `lexicon`, `commentary`, `dictionary` and `book`.

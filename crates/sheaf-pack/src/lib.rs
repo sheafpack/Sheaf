@@ -758,6 +758,11 @@ fn rebuild(header: &InnerHeader, body: &[u8], path: &Path) -> Result<()> {
     let conn = Connection::open(path)?;
     conn.execute_batch(&format!("PRAGMA page_size = {page_size}; PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;"))?;
     conn.execute_batch(sheaf_core::SCHEMA_SQL)?;
+    // optional tables of the reference schema, created only when the pack
+    // has them, so packs without them rebuild to the same bytes as before
+    if decoded.iter().any(|(t, _)| t.name == sheaf_core::media::MEDIA_TABLE) {
+        conn.execute_batch(sheaf_core::media::MEDIA_SQL)?;
+    }
     let known: HashMap<String, HashSet<String>> = {
         let mut st = conn.prepare("SELECT name FROM sqlite_master WHERE type = 'table'")?;
         let names: Vec<String> = st.query_map([], |r| r.get(0))?.collect::<std::result::Result<_, _>>()?;

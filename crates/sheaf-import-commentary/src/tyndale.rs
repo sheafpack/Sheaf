@@ -21,7 +21,7 @@ use std::path::Path;
 use quick_xml::Reader;
 use quick_xml::events::Event;
 
-use crate::{DictEntry, Entry, Error, Result, RunBuilder, check_passage};
+use crate::{DictEntry, Entry, Error, Picture, Result, RunBuilder, check_passage};
 
 /// What the package's README must say.
 const LICENCE: &str = "Creative Commons Attribution-ShareAlike 4.0 International License";
@@ -52,7 +52,7 @@ pub struct Stats {
     pub dead_items: Vec<String>,
     /// Links within an article (`#section`), kept as text.
     pub anchors: usize,
-    /// Pictures and maps left out (the pictures aren't in the package; the maps are PDF).
+    /// What is left out: the pictures, which aren't in the package.
     pub left_out: BTreeMap<String, usize>,
     /// Classes this reader doesn't know (their text is kept).
     pub unknown: BTreeMap<String, usize>,
@@ -346,6 +346,11 @@ struct Reader2<'a> {
     problems: Vec<String>,
     /// Inserts placed in an article.
     placed: std::collections::HashSet<String>,
+    /// The dictionary's folder, where the maps' PDF files are.
+    dir: Option<std::path::PathBuf>,
+    /// Maps drawn so far, and the id of each file's.
+    pictures: Vec<Picture>,
+    picture_of: HashMap<String, String>,
 }
 
 const HEADINGS: [&str; 22] = [
@@ -377,7 +382,18 @@ fn is_hebrew_or_greek(s: &str) -> bool {
 
 impl<'a> Reader2<'a> {
     fn new(fixes: &'a Corrections) -> Self {
-        Reader2 { st: Stats::default(), fixes, used: vec![false; fixes.len()], items: HashMap::new(), inserts: HashMap::new(), problems: vec![], placed: Default::default() }
+        Reader2 {
+            st: Stats::default(),
+            fixes,
+            used: vec![false; fixes.len()],
+            items: HashMap::new(),
+            inserts: HashMap::new(),
+            problems: vec![],
+            placed: Default::default(),
+            dir: None,
+            pictures: vec![],
+            picture_of: HashMap::new(),
+        }
     }
 
     /// The key of an insert (`Textboxes/AbrahamsBosom`). The articles write an
@@ -400,6 +416,82 @@ impl<'a> Reader2<'a> {
             }
             _ => key,
         }
+    }
+
+    /// A map: its picture, drawn from its PDF, captioned by the rest of its body.
+    fn map(&mut self, b: &mut RunBuilder, ins: &Node, styles: &mut Vec<&'static str>, block: Option<&'static str>, at: &str) {
+        let title = ins.child("title").map(Node::text).unwrap_or_default().split_whitespace().collect::<Vec<_>>().join(" ");
+        let Some(body) = ins.child("body") else {
+            self.problems.push(format!("{at}: map {title:?} has no body"));
+            return;
+        };
+        let src = body.kids().iter().filter(|k| k.attr("class") == Some("artfile")).flat_map(|k| k.kids()).find(|k| k.name() == "img").and_then(|i| i.attr("src")).map(String::from);
+        let Some(src) = src else {
+            self.problems.push(format!("{at}: map {title:?} names no picture"));
+            return;
+        };
+        let id = match self.picture_of.get(&src) {
+            Some(id) => id.clone(),
+            None => {
+                let rel = Path::new(&src);
+                if rel.is_absolute() || rel.components().any(|c| !matches!(c, std::path::Component::Normal(_))) {
+                    self.problems.push(format!("{at}: map {src:?} is not a path inside Maps/"));
+                    return;
+                }
+                // the articles write some file names in other letter case (1sam14.pdf for 1Sam14.pdf)
+                let path = self.dir.as_ref().map(|d| d.join("Maps").join(rel)).map(|p| {
+                    if p.is_file() {
+                        return p;
+                    }
+                    let (Some(parent), Some(name)) = (p.parent(), p.file_name()) else { return p };
+                    let want = name.to_string_lossy().to_lowercase();
+                    let same: Vec<std::path::PathBuf> = std::fs::read_dir(parent)
+                        .into_iter()
+                        .flatten()
+                        .flatten()
+                        .map(|e| e.path())
+                        .filter(|q| q.file_name().is_some_and(|n| n.to_string_lossy().to_lowercase() == want))
+                        .collect();
+                    match same.as_slice() {
+                        [one] => {
+                            *self.st.mended.entry("a map's file name in other letter case").or_default() += 1;
+                            one.clone()
+                        }
+                        _ => p,
+                    }
+                });
+                let data = match path.as_ref().map(std::fs::read) {
+                    Some(Ok(d)) => d,
+                    _ => {
+                        self.problems.push(format!("{at}: map file {src} is not in the package"));
+                        return;
+                    }
+                };
+                let data = match crate::picture::convert(&data) {
+                    Ok(d) => d,
+                    Err(e) => {
+                        self.problems.push(format!("{at}: map {src}: {e}"));
+                        return;
+                    }
+                };
+                let stem = rel.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+                let mut id: String = format!("map-{}", stem.chars().map(|c| if c.is_ascii_alphanumeric() { c.to_ascii_lowercase() } else { '-' }).collect::<String>());
+                if self.pictures.iter().any(|p| p.id == id) {
+                    id = format!("{id}-{}", self.pictures.len() + 1);
+                }
+                self.pictures.push(Picture { id: id.clone(), alt: format!("Map: {title}"), data, ..Picture::default() });
+                self.picture_of.insert(src.clone(), id.clone());
+                id
+            }
+        };
+        *self.st.items.entry("Map placed".into()).or_default() += 1;
+        b.begin_figure(&id);
+        for k in body.kids() {
+            if k.attr("class") != Some("artfile") {
+                self.body(b, k, styles, block, at);
+            }
+        }
+        b.end_figure(&title);
     }
 
     fn correction(&mut self, key: &str, text: &str) -> Option<String> {
@@ -512,6 +604,7 @@ impl<'a> Reader2<'a> {
                     let key = self.insert_key(&kind, name, true);
                     self.placed.insert(key.clone());
                     match self.inserts.get(&key).cloned() {
+                        Some(ins) if kind == "Maps" => self.map(b, &ins, styles, block, at),
                         Some(ins) => {
                             if let Some(body) = ins.child("body") {
                                 for k in body.kids() {
@@ -519,7 +612,7 @@ impl<'a> Reader2<'a> {
                                 }
                             }
                         }
-                        None if kind == "Maps" || kind == "Pictures" => *self.st.left_out.entry(kind.to_lowercase()).or_default() += 1,
+                        None if kind == "Pictures" => *self.st.left_out.entry("pictures (not in the package)".into()).or_default() += 1,
                         None => self.problems.push(format!("{at}: {kind} {name:?} is not in the package")),
                     }
                 }
@@ -873,10 +966,11 @@ pub type NamedEntry = (DictEntry, Vec<String>);
 
 /// Read the Tyndale Open Bible Dictionary from the unpacked folder: its
 /// introduction, then the articles in order, each with its text boxes and
-/// charts where the article places them. Pictures (not in the package) and
-/// maps (PDF) are left out.
-pub fn read_dictionary(dir: &Path, fixes: &Corrections) -> Result<(Vec<NamedEntry>, Stats)> {
+/// charts where the article places them, and its maps drawn from their PDF
+/// files. Pictures (not in the package) are left out.
+pub fn read_dictionary(dir: &Path, fixes: &Corrections) -> Result<(Vec<NamedEntry>, Vec<Picture>, Stats)> {
     let mut r = Reader2::new(fixes);
+    r.dir = Some(dir.to_path_buf());
     r.st.rights = read_rights(dir)?;
     let intro = parse(&dir.join("_INTRODUCTION.xml"))?;
     let mut letters = Vec::new();
@@ -885,7 +979,7 @@ pub fn read_dictionary(dir: &Path, fixes: &Corrections) -> Result<(Vec<NamedEntr
     for f in &files {
         letters.push(parse(f)?);
     }
-    for (kind, file) in [("Textboxes", "Textboxes/Textboxes.xml"), ("Charts", "Charts/Charts.xml")] {
+    for (kind, file) in [("Textboxes", "Textboxes/Textboxes.xml"), ("Charts", "Charts/Charts.xml"), ("Maps", "Maps/Maps.xml")] {
         let root = parse(&dir.join(file))?;
         release(&root, &mut r.st);
         for it in items(&root) {
@@ -943,7 +1037,8 @@ pub fn read_dictionary(dir: &Path, fixes: &Corrections) -> Result<(Vec<NamedEntr
     for k in unplaced {
         r.problems.push(format!("{k} is in no article"));
     }
-    Ok((out, r.finish()?))
+    let pictures = std::mem::take(&mut r.pictures);
+    Ok((out, pictures, r.finish()?))
 }
 
 fn includes(n: &Node) -> Vec<String> {
@@ -998,14 +1093,14 @@ fn copyright_year(rights: &str) -> Result<&str> {
 pub fn import(dir: &Path, out: &Path, revision: &str, fixes: &Corrections) -> Result<(Package, Stats, crate::Written)> {
     let pkg = Package::of(dir)?;
     let (id, title, abbrev, zip) = pkg.names();
-    let (notes, dict, st) = match pkg {
+    let (notes, dict, pictures, st) = match pkg {
         Package::StudyNotes => {
             let (e, st) = read_notes(dir, fixes)?;
-            (e, vec![], st)
+            (e, vec![], vec![], st)
         }
         Package::Dictionary => {
-            let (d, st) = read_dictionary(dir, fixes)?;
-            (vec![], d, st)
+            let (d, p, st) = read_dictionary(dir, fixes)?;
+            (vec![], d, p, st)
         }
     };
     let year = copyright_year(&st.rights)?;
@@ -1016,7 +1111,7 @@ pub fn import(dir: &Path, out: &Path, revision: &str, fixes: &Corrections) -> Re
         "Converted to Sheaf. References in the NLT's numbering are moved to the KJV's (3 John 1:15 to 1:14, Revelation 12:18 to 13:1); typing slips in references are mended, and wrong ones corrected or kept as text without a link (sheaf mappings/tyndale-open-notes.tsv and -dictionary.tsv); references to the Apocrypha are kept as text.",
     );
     if pkg == Package::Dictionary {
-        changes.push_str(" Text boxes and charts are placed in their articles, charts with a row to a line. Pictures (not in the package) and maps (PDF files) are left out.");
+        changes.push_str(" Text boxes, charts and maps are placed in their articles, charts with a row to a line, maps drawn from their PDF files as pictures. The photographs the articles name are not in the package and are left out.");
     } else {
         changes.push_str(" Each book's summary and introduction make one entry on the whole book; profiles and theme articles are entries on their passages.");
     }
@@ -1050,7 +1145,7 @@ pub fn import(dir: &Path, out: &Path, revision: &str, fixes: &Corrections) -> Re
         Package::StudyNotes => crate::write(&notes, &meta, slug, out)?,
         Package::Dictionary => {
             let (entries, also): (Vec<DictEntry>, Vec<Vec<String>>) = dict.into_iter().unzip();
-            crate::write_dictionary_names(&entries, &also, &meta, slug, out)?
+            crate::write_dictionary_with(&entries, &also, &pictures, &meta, slug, out)?
         }
     };
     Ok((pkg, st, written))
