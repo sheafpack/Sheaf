@@ -1,0 +1,12 @@
+[package]
+name = "sheaf-import-ubs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sheaf-core = { path = "../sheaf-core" }
+sheaf-refs = { path = "../sheaf-refs" }
+thiserror = "2"

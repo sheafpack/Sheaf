@@ -345,6 +345,13 @@ A lexicon uses the same tables as a Bible. Readers need no new code paths, and p
 | `strongs.extended` | Extended Strong's (`H1254a`), where the source has it |
 | `strongs.unified` | A number grouping variant forms of one word, where the source has it |
 
+- **Meanings.** A lexicon whose entries have several numbered meanings may mark each one with `span-attr` layers covering that meaning's tokens, inside the entry. Readers that don't know them ignore them:
+
+| Layer | Value |
+|---|---|
+| `domain` | A semantic domain code for the meaning, as the source numbers its domains; one value per domain |
+| `ln` | The meaning's Louw–Nida entry number (`25.43`), where the source has it |
+
 - **Finding the entry for a word in a Bible:**
   1. look up the word's most specific number as an entry key;
   2. otherwise find entries whose `strongs.extended` equals it;

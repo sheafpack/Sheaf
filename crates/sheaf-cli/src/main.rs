@@ -479,6 +479,20 @@ enum ImportSource {
         #[arg(long, default_value = "unknown")]
         hebrew_strongs_revision: String,
     },
+    /// UBS open-licence dictionary (CC BY-SA 4.0): UBSGreekNTDic-v….JSON or UBSHebrewDic-v….JSON
+    Ubs {
+        /// The dictionary's JSON file, from ubs-open-license/dictionaries/*/JSON
+        json: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+        /// ubs-open-license commit to record as provenance
+        #[arg(long)]
+        revision: String,
+        /// Bibles to check the references against (repeatable): the Greek NT (bible.na28), WLC
+        /// (bible.wlc), the KJV (bible.kjv). Every cited verse must be in one with its numbering
+        #[arg(long = "check-bible")]
+        check_bibles: Vec<PathBuf>,
+    },
 }
 
 /// `println!` that returns an error instead of panicking (e.g. on a closed pipe).
@@ -687,6 +701,34 @@ fn run(cli: Cli) -> Result<ExitCode> {
             );
             for r in stats.unresolved_refs.iter().take(10) {
                 out!("  unresolved ref: {r:?}");
+            }
+        }
+        Cmd::Import { source: ImportSource::Ubs { json, output, revision, check_bibles } } => {
+            let t = std::time::Instant::now();
+            let src = sheaf_import_ubs::Source { json: &json, revision: &revision, check_bibles: &check_bibles };
+            let stats = sheaf_import_ubs::import(&src, &output).context("UBS dictionary import failed")?;
+            let size = std::fs::metadata(&output)?.len();
+            out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
+            out!(
+                "entries: {}  meanings: {}  tokens: {}  references: {} ({} verses)  without Strong's: {}  meanings without a definition: {}  machine-generated: {}",
+                stats.entries,
+                stats.meanings,
+                stats.tokens,
+                stats.refs,
+                stats.verses,
+                stats.without_strongs,
+                stats.without_sense,
+                stats.ai_generated
+            );
+            if stats.titles + stats.empty_refs > 0 {
+                out!("references to a book's title (no link): {}  empty references skipped: {}", stats.titles, stats.empty_refs);
+            }
+            match &stats.checked_against {
+                Some(b) => out!("every cited verse exists in {b}"),
+                None => out!("references NOT checked against a Bible (--check-bible)"),
+            }
+            for (m, n) in &stats.unknown_markup {
+                out!("  markup kept as text: {m:?} ×{n}");
             }
         }
         Cmd::Fetch { url, output, tor, proxy, max_mb, sha256 } => {

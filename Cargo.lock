@@ -1192,6 +1192,7 @@ dependencies = [
  "sheaf-import-epub",
  "sheaf-import-oshb",
  "sheaf-import-stepbible",
+ "sheaf-import-ubs",
  "sheaf-import-usfm",
  "sheaf-pack",
  "sheaf-refs",
@@ -1285,6 +1286,17 @@ name = "sheaf-import-stepbible"
 version = "0.1.0"
 dependencies = [
  "quick-xml",
+ "sheaf-core",
+ "sheaf-refs",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "sheaf-import-ubs"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
  "sheaf-core",
  "sheaf-refs",
  "thiserror 2.0.21",

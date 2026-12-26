@@ -516,6 +516,154 @@ fn strongs_check(reference: PathBuf, bible: PathBuf) -> Result<bool> {
     Ok(ok)
 }
 
+/// Do a lexicon's references point at verses that hold its word? For each
+/// entry, each linked verse in its reference lists (`ref` runs that start
+/// with a chapter number, as `1:21,`) in the Bible's numbering is looked up
+/// in the Bible, and counts as agreeing when a word there carries one of the
+/// entry's Strong's numbers. Where the Bible maps verses to `bible.kjv` with
+/// other numbers (WLC: Hebrew against English numbering), the references are
+/// also read as if they were KJV numbers: the right numbering must agree
+/// clearly more often.
+fn lexicon_refs(lexicon: PathBuf, bible: PathBuf, layer: String, min_pct: f64) -> Result<bool> {
+    let l = Resource::open(&lexicon)?;
+    let b = Resource::open(&bible)?;
+    let own = b.versification()?;
+    let lscheme = l.versification()?;
+    let plain = |v: &str| v.trim_end_matches(|c: char| c.is_ascii_alphabetic()).to_string();
+    let values = b.layer_values(&layer)?;
+    let mut verse_cache: HashMap<String, Option<HashSet<String>>> = HashMap::new();
+    let mut words_of = |osis: &str| -> Result<Option<HashSet<String>>> {
+        if let Some(v) = verse_cache.get(osis) {
+            return Ok(v.clone());
+        }
+        let set = match b.sql().query_row(
+            "SELECT first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND ref = ?2",
+            [&own, osis],
+            |r| Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, Option<i64>>(1)?)),
+        ) {
+            Ok((Some(f), Some(t))) => Some((f..=t).flat_map(|p| values.get(&p).into_iter().flatten()).map(|v| plain(v)).collect()),
+            Ok(_) => Some(HashSet::new()),
+            Err(_) => None,
+        };
+        verse_cache.insert(osis.to_string(), set.clone());
+        Ok(set)
+    };
+    // verses the Bible numbers differently from the KJV, both ways
+    let mut moved: HashMap<String, String> = HashMap::new();
+    let mut kjv_to_own: HashMap<String, String> = HashMap::new();
+    {
+        let mut st = b.sql().prepare("SELECT from_ref, to_ref FROM sheaf_ref_map WHERE from_scheme = ?1 AND to_scheme = 'bible.kjv'")?;
+        for row in st.query_map([&own], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
+            let (f, t) = row?;
+            let (f, t) = (f.split('!').next().unwrap_or("").to_string(), t.split('!').next().unwrap_or("").to_string());
+            if f != t {
+                moved.entry(f.clone()).or_insert_with(|| t.clone());
+                kjv_to_own.entry(t).or_insert(f);
+            }
+        }
+    }
+    let lid = |id: &str| -> Result<i64> { Ok(l.layer(id)?.with_context(|| format!("lexicon has no {id} layer"))?.lid) };
+    let (strongs_lid, ref_lid) = (lid("strongs")?, lid("ref")?);
+    let bible_schemes: HashSet<String> = {
+        let mut st = b.sql().prepare("SELECT id FROM sheaf_ref_scheme")?;
+        st.query_map([], |r| r.get(0))?.collect::<std::result::Result<_, _>>()?
+    };
+    // the books the Bible holds: references to others (the Old Testament a Greek dictionary cites,
+    // checked against a New Testament) are counted apart, not looked up
+    let bible_books: HashSet<String> = {
+        let mut st = b.sql().prepare("SELECT ref FROM sheaf_verse WHERE scheme = ?1")?;
+        st.query_map([&own], |r| r.get::<_, String>(0))?
+            .map(|r| r.map(|o| o.split('.').next().unwrap_or("").to_string()))
+            .collect::<std::result::Result<_, _>>()?
+    };
+    let mut other_books: HashMap<String, usize> = HashMap::new();
+    let mut entries = l.sql().prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND first_pos IS NOT NULL")?;
+    let rows: Vec<(String, i64, i64)> = entries.query_map([&lscheme], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<std::result::Result<_, _>>()?;
+    let (mut total, mut agree, mut renum, mut renum_agree, mut renum_alt) = (0usize, 0usize, 0usize, 0usize, 0usize);
+    let mut missing = 0usize;
+    let mut samples: Vec<String> = Vec::new();
+    for (key, f, t) in rows {
+        let numbers: HashSet<String> = l
+            .sql()
+            .prepare_cached("SELECT value FROM sheaf_span_attr WHERE lid = ?1 AND first_pos = ?2 AND last_pos = ?3")?
+            .query_map([strongs_lid, f, t], |r| r.get::<_, String>(0))?
+            .collect::<std::result::Result<_, _>>()?;
+        if numbers.is_empty() {
+            continue;
+        }
+        let refs: Vec<String> = l
+            .sql()
+            .prepare_cached(
+                "SELECT s.value FROM sheaf_span_attr s JOIN sheaf_token k ON k.pos = s.first_pos
+                  WHERE s.lid = ?1 AND s.first_pos BETWEEN ?2 AND ?3 AND substr(k.text, 1, 1) BETWEEN '0' AND '9'",
+            )?
+            .query_map([ref_lid, f, t], |r| r.get::<_, String>(0))?
+            .collect::<std::result::Result<_, _>>()?;
+        for r in refs {
+            // a reference in another numbering the Bible maps (NA28 to TAGNT's NRSV)
+            let Some((scheme, theirs)) = r.split_once(':') else { continue };
+            let book = theirs.split('.').next().unwrap_or("");
+            if !bible_books.contains(book) {
+                *other_books.entry(book.to_string()).or_default() += 1;
+                continue;
+            }
+            let mapped;
+            let osis = if scheme == own {
+                theirs
+            } else if bible_schemes.contains(scheme) {
+                mapped = match b.map_ref(scheme, &own, theirs) {
+                    Ok(m) if !m.is_empty() => m[0].ref_.clone(),
+                    _ => theirs.to_string(),
+                };
+                mapped.as_str()
+            } else {
+                continue;
+            };
+            let Some(words) = words_of(osis)? else {
+                missing += 1;
+                println!("  not in the Bible: {r} (looked up as {own}:{osis})");
+                continue;
+            };
+            total += 1;
+            let hit = !words.is_disjoint(&numbers);
+            if hit {
+                agree += 1;
+            } else if samples.len() < 10 {
+                samples.push(format!("{key} {numbers:?} {osis}"));
+            }
+            if moved.contains_key(osis) || kjv_to_own.contains_key(osis) {
+                renum += 1;
+                renum_agree += usize::from(hit);
+                if let Some(alt) = kjv_to_own.get(osis).cloned()
+                    && let Some(w) = words_of(&alt)?
+                    && !w.is_disjoint(&numbers)
+                {
+                    renum_alt += 1;
+                }
+            }
+        }
+    }
+    let pct = 100.0 * agree as f64 / total.max(1) as f64;
+    println!("{total} listed references in {own}: {agree} ({pct:.2}%) are verses holding a word with the entry's Strong's number; {missing} not in the Bible");
+    if !other_books.is_empty() {
+        let mut v: Vec<_> = other_books.into_iter().collect();
+        v.sort();
+        let list: Vec<String> = v.iter().map(|(b, n)| format!("{b} {n}")).collect();
+        println!("references to books this Bible doesn't hold, not checked here: {}", list.join(", "));
+    }
+    for s in &samples {
+        println!("  not found: {s}");
+    }
+    let mut ok = pct >= min_pct && missing == 0;
+    if renum > 0 {
+        let (a, b2) = (100.0 * renum_agree as f64 / renum as f64, 100.0 * renum_alt as f64 / renum as f64);
+        println!("{renum} of them are in verses numbered differently from the KJV: agree {a:.1}% read in {own}, {b2:.1}% read as KJV numbers");
+        ok &= a > 2.0 * b2;
+    }
+    println!("result: {} (at least {min_pct}%, none missing{})", if ok { "PASS" } else { "FAIL" }, if renum > 0 { ", own numbering at least twice as good as the KJV's" } else { "" });
+    Ok(ok)
+}
+
 fn main() -> Result<std::process::ExitCode> {
     let mut args = std::env::args().skip(1);
     match args.next().as_deref() {
@@ -577,6 +725,15 @@ fn main() -> Result<std::process::ExitCode> {
             let ok = strongs_check(a, b)?;
             Ok(if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
         }
-        _ => bail!("usage: sheaf-conformance <tahot|bsb-text|align-strongs|lexicon-coverage|same-text|verse-shift|strongs-check> ..."),
+        Some("lexicon-refs") => {
+            let usage = "usage: sheaf-conformance lexicon-refs <lexicon.sheaf> <bible.sheaf> <strongs layer> <min-pct>";
+            let lexicon = PathBuf::from(args.next().context(usage)?);
+            let bible = PathBuf::from(args.next().context(usage)?);
+            let layer = args.next().context(usage)?;
+            let min: f64 = args.next().context(usage)?.parse().context(usage)?;
+            let ok = lexicon_refs(lexicon, bible, layer, min)?;
+            Ok(if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
+        }
+        _ => bail!("usage: sheaf-conformance <tahot|bsb-text|align-strongs|lexicon-coverage|lexicon-refs|same-text|verse-shift|strongs-check> ..."),
     }
 }

@@ -13,6 +13,7 @@ sheaf-core = { path = "../sheaf-core" }
 sheaf-import-bsb = { path = "../sheaf-import-bsb" }
 sheaf-import-oshb = { path = "../sheaf-import-oshb" }
 sheaf-import-stepbible = { path = "../sheaf-import-stepbible" }
+sheaf-import-ubs = { path = "../sheaf-import-ubs" }
 sheaf-import-usfm = { path = "../sheaf-import-usfm" }
 sheaf-import-commentary = { path = "../sheaf-import-commentary" }
 sheaf-import-epub = { path = "../sheaf-import-epub" }

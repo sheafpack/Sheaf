@@ -121,6 +121,33 @@ Import results:
 - TBESH: 11,682 entries. 49 have no Strong's definition (prefixes, suffixes) and carry their gloss. TBESH's own definitions are deliberately not imported (licence; PLAN.md D23).
 - Sizes: TBESG 1.29 MB pack and 18.4 MB installed; TBESH 0.61 MB pack and 13.1 MB installed.
 
+## UBS dictionaries (ubs-open-license, downloaded 2026-12-26)
+
+- Source: ubsicap/ubs-open-license at commit `cead258c2b143966d9890bbe8e38d375b5fff6a7` (2026-12-22), only `dictionaries/` (a sparse clone), in `data/sources/ubs/repo`. `UBSGreekNTDic-v1.1-en.JSON` sha256 `514427b044e7af3c…`, `UBSHebrewDic-v0.9.4-en.JSON` sha256 `1ab5188709000299…`. Licence CC BY-SA 4.0 (`dictionaries/*/LICENSE.md`).
+
+```
+R=$(git -C data/sources/ubs/repo rev-parse HEAD)
+./target/release/sheaf import ubs data/sources/ubs/repo/dictionaries/greek/JSON/UBSGreekNTDic-v1.1-en.JSON -o data/out/ubs/ubsg.sheaf --revision $R \
+    --check-bible data/out/gnt-na28.sheaf --check-bible data/out/library/kjv.sheaf
+./target/release/sheaf import ubs data/sources/ubs/repo/dictionaries/hebrew/JSON/UBSHebrewDic-v0.9.4-en.JSON -o data/out/ubs/ubsh.sheaf --revision $R \
+    --check-bible data/out/wlc.sheaf
+./target/release/sheaf-conformance lexicon-refs data/out/ubs/ubsg.sheaf data/out/gnt-na28.sheaf strongs 90
+./target/release/sheaf-conformance lexicon-refs data/out/ubs/ubsh.sheaf data/out/wlc.sheaf strongs 90
+```
+
+- The import itself refuses any cited verse that isn't in the given Bibles under the scheme the importer gives it: `bible.wlc` for the Hebrew dictionary, `bible.na28` for the Greek New Testament, `bible.kjv` for the Greek dictionary's Old Testament citations (it cites Ps 69:25 where Acts 1:20 quotes it, the English number). All cited verses were found.
+- `lexicon-refs` is the independent check: for every listed reference, does the cited verse of the tagged Bible (TAGNT, OSHB) hold a word with the entry's Strong's number? It also compares, in verses the Bible numbers differently from the KJV, reading the reference in the Bible's own numbering against reading it as a KJV number, which shows the numbering was guessed right. Pass: at least 90%, no verse missing, own numbering more than twice as good as the KJV's. In the samples looked at, the rest weren't wrong verses. Some are verses cited for contrast (the agapaō entry cites John 21:17, where Peter's answer uses phileō). Others are numbering differences: the angellō entry carries G518, the number of the Textus Receptus reading ἀπαγγέλλουσα in John 20:18, where NA28 has ἀγγέλλουσα (G32), and the ἄγγος entry carries G30, the number of the Textus Receptus's ἀγγεῖα in Matt 13:48, where TAGNT tags NA28's ἄγγη as G6001.
+
+### Result (2026-12-26)
+
+| | Entries | Meanings | References (verses) | lexicon-refs | Renumbered verses: own / KJV reading | Pack | Installed |
+|---|---|---|---|---|---|---|---|
+| UBSG, against TAGNT | 5,507 | 9,161 | 106,024 (7,973) | 92.78% of 106,573, 0 missing | 93.8% / 10.5% (910) | 1.46 MB | 28.1 MB |
+| UBSH, against WLC | 7,943 | 16,645 | 260,787 (23,213) | 93.44% of 260,092, 0 missing | 92.7% / 9.6% (19,315) | 2.29 MB | 46.7 MB |
+
+- The Greek dictionary's three listed Old Testament references (Gen 1:26, 1:30, 1 Kgs 8:11) aren't in TAGNT and are counted apart; the import found them in the KJV.
+- Eleven Greek references are to a book's title (verse 0) and are shown without a link; one reference string is empty and is skipped. Neither dictionary has machine-generated English definitions (`AIGenerated`).
+
 ## USFM Bibles (eBible.org, downloaded 2026-12-02)
 
 `verse-shift` compares each verse with the KJV verse it maps to and with that verse's neighbours.
