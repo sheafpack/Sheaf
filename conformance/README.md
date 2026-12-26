@@ -148,6 +148,33 @@ R=$(git -C data/sources/ubs/repo rev-parse HEAD)
 - The Greek dictionary's three listed Old Testament references (Gen 1:26, 1:30, 1 Kgs 8:11) aren't in TAGNT and are counted apart; the import found them in the KJV.
 - Eleven Greek references are to a book's title (verse 0) and are shown without a link; one reference string is empty and is skipped. Neither dictionary has machine-generated English definitions (`AIGenerated`).
 
+## Tyndale Open Resources (tyndaleopenresources.com, downloaded 2026-12-26)
+
+- Sources: `tyndale_open-studynotes.zip` (release 1.25, sha256 `7b4d5ae088449d5a…`) and `TyndaleOpenBibleDictionary.zip` (release 1.6, sha256 `10758ea00dbea754…`), each unpacked in its own folder under `data/sources/tyndale-open/`. Both READMEs grant CC BY-SA 4.0; the importer reads the licence from them and refuses a package whose README doesn't. The dictionary's pictures aren't in the package (Tyndale holds no right to share them); its 80 maps are PDF files and are left out.
+
+```
+T=data/sources/tyndale-open
+./target/release/sheaf import tyndale "$T/notes/Tyndale Open Study Notes" -o data/out/tyndale/tosn.sheaf \
+    --revision $(sha256sum $T/notes-zip/*.zip | cut -c1-12) --corrections mappings/tyndale-open-notes.tsv
+./target/release/sheaf import tyndale $T/dict -o data/out/tyndale/tobd.sheaf \
+    --revision $(sha256sum $T/dict-zip/*.zip | cut -c1-12) --corrections mappings/tyndale-open-dictionary.tsv
+./target/release/sheaf-conformance commentary-quotes data/out/bsb.sheaf data/out/tyndale/tosn.sheaf b 1
+```
+
+- References are written for the NLT. Its numbering is the KJV's except for 3 John 1:15 and Revelation 12:18, which are moved to 3 John 1:14 and Revelation 13:1 (19 in the notes, 3 in the dictionary). Every other reference must be a verse, range or chapter the KJV has, or the import fails.
+- Typing slips that leave no doubt are mended in code and counted: dashes, `:` for `.`, spaces, a verse part (`16b`), a study note's id for its verse, Tyndale's own book codes (`Pr`, `1Thes`, `IIKgs`). The rest go through the corrections files: 17 in the notes and 32 in the dictionary, each corrected only from what the link's own text says. Where the text has the same slip ("Acts 8:32-25", "Rv 6:12-24"), the link is left out and the text kept: 1 in the notes, 12 in the dictionary. An unused correction is an error too.
+- Kept as text: 649 references to the Apocrypha (no numbering for those books here), 975 links to a section of the same article, a link to a theme article that isn't in the package (TheMessiahsBanquet) and one to a map.
+- `commentary-quotes` is the independent check that each note sits on the verse it explains. Study notes quote the NLT text they explain in bold. For every note on a single verse, it measures what share of the quoted words (more than three letters, at least six of them) are in that verse of the BSB, and in the verses on either side. A note fails if a neighbour holds 30 points more of them.
+
+### Result (2026-12-26)
+
+| | Entries | Links | Corrected / kept as text | Pack | Installed |
+|---|---|---|---|---|---|
+| Study notes (TOSN) | 17,412: 16,923 notes, 66 book entries (summary and introduction), 125 profiles, 298 theme articles | 73,810 | 17 / 1 | 2.30 MB | 21.6 MB |
+| Dictionary (TOBD) | 6,011: 6,010 articles and the introduction; 110 text boxes and 21 charts placed in their articles | 51,901 | 32 / 12 | 2.78 MB | 18.5 MB |
+
+- `commentary-quotes`: 1,683 single-verse notes quote six or more words; on average 55.0% of those words are in their own BSB verse (the NLT's wording isn't the BSB's). One fits a neighbour better, Job 21:28. It is on the right verse: the NLT's "houses have vanished because of their sins" shares only "their" with the BSB's 21:29, and nothing with the BSB's wording of 21:28 ("tents in which the wicked dwell"). Hence `max` 1. PASS.
+
 ## USFM Bibles (eBible.org, downloaded 2026-12-02)
 
 `verse-shift` compares each verse with the KJV verse it maps to and with that verse's neighbours.

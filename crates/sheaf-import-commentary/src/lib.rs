@@ -6,6 +6,7 @@
 //! [`write_book`] (books, §14) are shared by importers.
 
 pub mod thml;
+pub mod tyndale;
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -276,6 +277,13 @@ fn check(out: &Path) -> Result<()> {
 /// Write a dictionary. `slug` names its entry scheme, `dictionary.<slug>`.
 /// `meta` as for [`write`].
 pub fn write_dictionary(entries: &[DictEntry], meta: &[(String, String)], slug: &str, out: &Path) -> Result<Written> {
+    write_dictionary_names(entries, &[], meta, slug, out)
+}
+
+/// [`write_dictionary`], where `also[i]` holds entry `i`'s other names
+/// (`Kadesh-Barnea` beside `Kadesh`): each gets a `headword` span of its own,
+/// so the entry is found by any of them. `also` may be shorter than `entries`.
+pub fn write_dictionary_names(entries: &[DictEntry], also: &[Vec<String>], meta: &[(String, String)], slug: &str, out: &Path) -> Result<Written> {
     let scheme = format!("dictionary.{slug}");
     let mut w = Writer::create(out)?;
     for (k, v) in meta {
@@ -292,8 +300,13 @@ pub fn write_dictionary(entries: &[DictEntry], meta: &[(String, String)], slug: 
     let mut keys = BTreeMap::new();
     let units: Vec<Unit<'_>> = entries
         .iter()
-        .filter(|e| !e.runs.is_empty())
-        .map(|e| Unit { key: unique(&mut keys, e.headword.to_uppercase()), cover: vec![("headword", e.headword.clone())], runs: &e.runs })
+        .enumerate()
+        .filter(|(_, e)| !e.runs.is_empty())
+        .map(|(i, e)| {
+            let mut cover = vec![("headword", e.headword.clone())];
+            cover.extend(also.get(i).into_iter().flatten().map(|n| ("headword", n.clone())));
+            Unit { key: unique(&mut keys, e.headword.to_uppercase()), cover, runs: &e.runs }
+        })
         .collect();
     let link = |x: &str| match x.strip_prefix("entry:") {
         Some(h) => {
@@ -477,6 +490,30 @@ mod tests {
         let t: Vec<(&str, bool, Option<&str>)> = r.iter().map(|r| (r.text.as_str(), r.space, r.break_before)).collect();
         assert_eq!(t, [("In these verses,", true, Some("par")), ("v.", true, None), ("1,", true, None), ("we", false, None), ("Next", false, Some("par"))]);
         assert_eq!(r[2].footnotes, ["a note"]);
+    }
+
+    #[test]
+    fn an_entry_found_by_each_of_its_names() {
+        let dir = std::env::temp_dir().join(format!("sheaf-names-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let text = |t: &str| vec![Run { text: t.into(), ..Run::default() }];
+        let entries = [DictEntry { headword: "Empty".into(), runs: vec![] }, DictEntry { headword: "Kadesh".into(), runs: text("KADESH, KADESH-BARNEA") }, DictEntry { headword: "Moses".into(), runs: text("MOSES") }];
+        let also = [vec![], vec!["Kadesh-Barnea".to_string()]];
+        let meta: Vec<(String, String)> = [("resource.id", "t.d"), ("resource.version", "1"), ("resource.title", "T"), ("resource.language", "en"), ("license.spdx", "CC0-1.0"), ("license.permitted_uses", "display"), ("provenance.source", "t"), ("provenance.converter", "t")]
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        let out = dir.join("d.sheaf");
+        write_dictionary_names(&entries, &also, &meta, "d", &out).unwrap();
+        let r = sheaf_core::Resource::open(&out).unwrap();
+        let mut st = r.sql().prepare("SELECT v.ref, s.value FROM sheaf_span_attr s JOIN sheaf_layer l USING (lid) JOIN sheaf_verse v ON v.first_pos = s.first_pos WHERE l.id = 'headword' ORDER BY s.first_pos, s.value").unwrap();
+        let got: Vec<(String, String)> = st.query_map([], |x| Ok((x.get(0)?, x.get(1)?))).unwrap().map(|x| x.unwrap()).collect();
+        let want = [("KADESH", "Kadesh"), ("KADESH", "Kadesh-Barnea"), ("MOSES", "Moses")];
+        assert_eq!(got, want.map(|(a, b)| (a.to_string(), b.to_string())), "names stay with their entry when an empty one is skipped");
+        drop(st);
+        drop(r);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

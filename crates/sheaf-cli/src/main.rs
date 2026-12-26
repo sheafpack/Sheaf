@@ -479,6 +479,20 @@ enum ImportSource {
         #[arg(long, default_value = "unknown")]
         hebrew_strongs_revision: String,
     },
+    /// Tyndale Open Study Notes or Tyndale Open Bible Dictionary (CC BY-SA 4.0, read from the package's README)
+    Tyndale {
+        /// The unpacked package: the folder holding _README.txt
+        dir: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+        /// Recorded with the package's release, e.g. the start of the zip's SHA-256
+        #[arg(long)]
+        revision: String,
+        /// Corrected references, tab-separated: as in the source (or refs:<passage>), the link's
+        /// text (or *), what it should be (or - for no link), why
+        #[arg(long)]
+        corrections: Option<PathBuf>,
+    },
     /// UBS open-licence dictionary (CC BY-SA 4.0): UBSGreekNTDic-v….JSON or UBSHebrewDic-v….JSON
     Ubs {
         /// The dictionary's JSON file, from ubs-open-license/dictionaries/*/JSON
@@ -701,6 +715,49 @@ fn run(cli: Cli) -> Result<ExitCode> {
             );
             for r in stats.unresolved_refs.iter().take(10) {
                 out!("  unresolved ref: {r:?}");
+            }
+        }
+        Cmd::Import { source: ImportSource::Tyndale { dir, output, revision, corrections } } => {
+            let t = std::time::Instant::now();
+            let fixes: Vec<(String, String, String)> = match &corrections {
+                None => vec![],
+                Some(p) => std::fs::read_to_string(p)
+                    .with_context(|| format!("reading {}", p.display()))?
+                    .lines()
+                    .filter(|l| !l.trim().is_empty() && !l.starts_with('#'))
+                    .map(|l| {
+                        let f: Vec<&str> = l.split('\t').collect();
+                        match f.as_slice() {
+                            [a, b, c, ..] => Ok((a.to_string(), b.to_string(), c.trim().to_string())),
+                            _ => Err(anyhow::anyhow!("corrections: {l:?} needs three tab-separated columns")),
+                        }
+                    })
+                    .collect::<Result<_>>()?,
+            };
+            let (pkg, st, w) = sheaf_import_commentary::tyndale::import(&dir, &output, &revision, &fixes).context("Tyndale Open import failed")?;
+            let size = std::fs::metadata(&output)?.len();
+            out!("wrote {} ({:.1} MB) in {:.1?}: {pkg:?}, release {}", output.display(), size as f64 / 1e6, t.elapsed(), st.release);
+            out!("items: {:?}", st.items);
+            out!("entries {}  runs {}  words {}  refs {}  links {}", w.entries, w.runs, w.words, w.refs, st.links);
+            out!("mended: {:?}", st.mended);
+            out!("corrected: {}  kept as text by a correction: {}", st.corrected, st.unlinked.len());
+            for u in &st.unlinked {
+                out!("  {u}");
+            }
+            out!("moved from the NLT's numbering: {}  Apocrypha (kept as text): {}  links within an article (kept as text): {}", st.renumbered, st.apocrypha, st.anchors);
+            out!("links to items not in the package (kept as text): {}", st.dead_items.len());
+            for d in &st.dead_items {
+                out!("  {d}");
+            }
+            out!("left out: {:?}", st.left_out);
+            if w.dead_links > 0 {
+                out!("links to entries that don't exist (kept as text): {}", w.dead_links);
+            }
+            if !st.unknown.is_empty() {
+                out!("markup not known (text kept): {:?}", st.unknown);
+            }
+            if pkg == sheaf_import_commentary::tyndale::Package::StudyNotes {
+                out!("verses in no entry: {}", w.uncovered.len());
             }
         }
         Cmd::Import { source: ImportSource::Ubs { json, output, revision, check_bibles } } => {

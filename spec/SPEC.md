@@ -375,7 +375,7 @@ A commentary uses the same tables as a lexicon (§11): entries are units in a sc
 A dictionary, encyclopedia or topical index: entries found by a word or name in the reader's language. (A lexicon, §11, is found by the original-language word.) It uses the commentary's tables and layers (§12), with text in runs, and:
 
 - Entries are units in a scheme of `kind` = `dictionary` (`dictionary.<name>`). The key is the headword in upper case; repeats get `~2`, `~3`.
-- The `span-attr` layer `headword` (`search` = 1) covers the whole entry and holds the headword as printed. Readers look entries up by comparing search forms (§5.3) of whole headwords, and show every entry that matches. They MUST NOT offer a different headword as if it were the one asked for.
+- The `span-attr` layer `headword` (`search` = 1) covers the whole entry and holds the headword as printed. An entry with several names (`Kadesh`, `Kadesh-Barnea`) has a `headword` span for each, and is found by any of them; its key comes from the first. Readers look entries up by comparing search forms (§5.3) of whole headwords, and show every entry that matches. They MUST NOT offer a different headword as if it were the one asked for.
 - A `ref` value may name another entry of the same resource, as `<scheme>:<key>` (`dictionary.easton:MOSES`). Writers leave out links to entries that don't exist. A link to a key means every entry with that headword.
 
 ## 14. The `book` profile

@@ -1,0 +1,17 @@
+# Tyndale Open Study Notes, release 1.25 (tyndale_open-studynotes.zip, sha256 7b4d5ae0…). References whose
+# link doesn't fit the KJV's verses, corrected from the link's own text. Columns (tab-separated): the link
+# as in the source (refs:<value> for a note's own passage), the link's text (* for any), what it should
+# be (- keeps the text without a link), why. Tyndale's grammar: an end without a book is in the same book.
+Gen.1.3-2	1:3–2:3	Gen.1.3-2.3	end cut short; the text says 1:3–2:3
+Exod.29.38-30	29:38–30:38	Exod.29.38-30.38	end cut short; the text says 29:38–30:38
+Heb.3.11-4	Heb 3:11–4:11	Heb.3.11-4.11	end cut short; the text says 3:11–4:11
+Amos.1.3-2	Amos 1:3–2:3	Amos.1.3-2.3	end cut short; the text says 1:3–2:3
+Amos.1.3-2	1:3–2:3	Amos.1.3-2.3	end cut short; the text says 1:3–2:3
+Mark.11.27-12	11:27–12:27	Mark.11.27-12.27	end cut short; the text says 11:27–12:27
+Gal.2.14-3	2:14–3:14	Gal.2.14-3.14	end cut short; the text says 2:14–3:14
+2Chr.17.1-21	2 Chr 17:1–21:1	2Chr.17.1-21.1	end cut short; the text says 17:1–21:1
+2Chr.21.1-26	2 Chr 21:1–26:1	2Chr.21.1-26.1	end cut short; the text says 21:1–26:1
+Deut.27.1-29	Deut 27:1–29:1	Deut.27.1-29.1	end cut short; the text says 27:1–29:1
+John.2.13-16-20	John 2:13-16	John.2.13-16	two ends; the text says 2:13-16
+Exod.19.23-34	e.g., Exod 17:1-4	Exod.17.1-4	wrong link; the text names Exod 17:1-4
+2Sam.10.6-25	10:6-25	-	2 Samuel 10 has 19 verses; the text has the same slip, so the passage meant is unknown

@@ -1,0 +1,35 @@
+# Tyndale Open Bible Dictionary, release 1.6 (TyndaleOpenBibleDictionary.zip, sha256 10758ea0…). As in
+# tyndale-open-notes.tsv: the link as in the source, its text (* for any), what it should be (- keeps the
+# text without a link), why. Corrected only from what the text itself says; where the text has the same
+# slip, the link is left out rather than guessed.
+	58	Ps.58	empty link in "Psalms 57, 58, 59, and 75"
+Acts.8.32-25	Acts 8:32-25	-	the text has the same slip
+Buzzard	Buzzard	-	a link to a section of the article, written without its #
+1Sam.23.29-24.29	1 Sm 23:29–24:1ff	1Sam.23.29-24.1	1 Samuel 24 has 22 verses; the text says 23:29–24:1ff
+Rev.6.12-24	Rv 6:12-24	-	Revelation 6 has 17 verses; the text has the same slip
+Eccl.13.1-14	Romans 13	Rom.13	wrong book; the text says Romans 13
+Ezra.5.7-23	5:7-23	-	Ezra 5 has 17 verses; the text has the same slip
+1Chr.5.26-27	1 Chr 5:26-27	-	1 Chronicles 5 has 26 verses in this numbering; the text has the same slip
+Ps.135.5,136	135:5, 136:2	Ps.135.5,136.2	the text says 135:5, 136:2
+Mark.8.34-39	Mk 8:34-39	-	Mark 8 has 38 verses; the text has the same slip
+Esther.2.7	2:7	Esth.2.7	book code; the article is on Esther's name
+Isa.20.1-21.27	20-21	Isa.26.20-21	the text says "Verses 20-21" of chapter 26, named just before
+Mt.26.55	55	Matt.26.55	book code; the text says v 55 after Mt 26:50
+Acts.18.24-29.7	Acts 18:24–29:7	-	Acts has 28 chapters; the text has the same slip
+Jos.1.21	21	-	"v 21" follows Jos 1:8 (Joshua, linked as such), and Joshua 1 has 18 verses
+1Kgs.12.1-2.46	1 Kgs 12–2	1Kgs.12-2Kgs.17	the text says 1 Kgs 12–2 Kgs 17 (the link ends inside it)
+Lev.11.1-16.36	11–16	Lev.11-16	Leviticus 16 has 34 verses; the text says chapters 11–16
+Neh.13.23-32	23-32	-	Nehemiah 13 has 31 verses; the text has the same slip
+2Sam.21.21-35	21:21-35	Num.21.21-35	wrong book; the article is on Numbers (Amorites, Nm 21)
+Exod.13.1-10,11-16	Exodus 13:1-10 and 11-16	Exod.13.1-16	one link for two passages that meet
+Neh.10.32-40	10:32-40	-	Nehemiah 10 has 39 verses in this numbering; the text has the same slip
+Pr.5.1-21,6-35,7-27	Proverbs 5:1-21, 6:20-35, 7:1-27	Prov.5.1-21,6.20-35,7.1-27	the text says 5:1-21, 6:20-35, 7:1-27
+Ps.14.1,19	14:1, 19:1	Ps.14.1,19.1	the text says 14:1, 19:1
+Rev.1.1-3.24	1–3	Rev.1-3	Revelation 3 has 22 verses; the text says chapters 1–3
+Rev.4.1-5.32	4–5	Rev.4-5	Revelation 5 has 14 verses; the text says chapters 4–5
+Rev.6.1-8.22	6–8	Rev.6-8	Revelation 8 has 13 verses; the text says chapters 6–8
+Isa.46.13,48	46:13, 48:18	Isa.46.13,48.18	the text says 46:13, 48:18
+Ps.17.7,98	Pss 17:7, 98:1	Ps.17.7,98.1	the text says 17:7, 98:1
+1Kgs.14.25-38	1 Kgs 14:25-38	-	1 Kings 14 has 31 verses; the text has the same slip
+Ezek.26.1-28	Ez 26:1-28	-	Ezekiel 26 has 21 verses; the text has the same slip
+Zech.1.1-8.56	1–8	Zech.1-8	Zechariah 8 has 23 verses; the text says chapters 1–8

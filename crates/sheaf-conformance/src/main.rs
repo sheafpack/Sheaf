@@ -664,6 +664,85 @@ fn lexicon_refs(lexicon: PathBuf, bible: PathBuf, layer: String, min_pct: f64) -
     Ok(ok)
 }
 
+/// Does each single-verse entry of a commentary quote its own verse? The
+/// words of more than three letters in its `style` runs (at least six of
+/// them, or one chance word decides it) (a study Bible's bold
+/// excerpts) are looked for in the reference Bible's verse and in the
+/// verses next to it. An entry fails if a neighbour holds 30 points more of
+/// them than its own verse (as `verse-shift`). Passes with at most `max`.
+fn commentary_quotes(bible: PathBuf, commentary: PathBuf, style: String, max: usize) -> Result<bool> {
+    use sheaf_core::text::search_norm;
+    let (b, c) = (Resource::open(&bible)?, Resource::open(&commentary)?);
+    let own = b.versification()?;
+    let words = |r: &Resource, f: i64, l: i64| -> Result<Vec<String>> {
+        Ok(r.tokens(f, l)?.iter().flat_map(|t| t.text.split(|ch: char| !ch.is_alphanumeric() && ch != '\u{2019}' && ch != '\'').map(search_norm).collect::<Vec<_>>()).filter(|w| w.chars().count() > 3 && !w.chars().all(|c| c.is_ascii_digit())).collect())
+    };
+    let mut verse: HashMap<String, HashSet<String>> = HashMap::new();
+    {
+        let mut st = b.sql().prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND first_pos IS NOT NULL")?;
+        let rows: Vec<(String, i64, i64)> = st.query_map([&own], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<std::result::Result<_, _>>()?;
+        for (v, f, l) in rows {
+            verse.insert(v, words(&b, f, l)?.into_iter().collect());
+        }
+    }
+    let lid = |id: &str| -> Result<i64> { Ok(c.layer(id)?.with_context(|| format!("commentary has no {id} layer"))?.lid) };
+    let (passage, styles) = (lid("passage")?, lid("style")?);
+    let entries: Vec<(String, i64, i64)> = c
+        .sql()
+        .prepare("SELECT value, first_pos, last_pos FROM sheaf_span_attr WHERE lid = ?1")?
+        .query_map([passage], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+        .collect::<std::result::Result<_, _>>()?;
+    let (mut checked, mut no_quote, mut not_in_bible, mut sum) = (0usize, 0usize, 0usize, 0.0f64);
+    let mut bad: Vec<String> = Vec::new();
+    for (value, f, l) in entries {
+        let Some((scheme, osis)) = value.split_once(':') else { continue };
+        if scheme != own || osis.contains('-') || osis.matches('.').count() != 2 {
+            continue; // ranges, chapters and books
+        }
+        let runs: Vec<(i64, i64)> = c
+            .sql()
+            .prepare_cached("SELECT first_pos, last_pos FROM sheaf_span_attr WHERE lid = ?1 AND value = ?2 AND first_pos BETWEEN ?3 AND ?4")?
+            .query_map((styles, style.as_str(), f, l), |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<std::result::Result<_, _>>()?;
+        let mut quoted: HashSet<String> = HashSet::new();
+        for (a, z) in runs {
+            quoted.extend(words(&c, a, z)?);
+        }
+        if quoted.len() < 6 {
+            no_quote += 1;
+            continue;
+        }
+        let Some(here) = verse.get(osis) else {
+            not_in_bible += 1;
+            continue;
+        };
+        checked += 1;
+        let share = |v: &HashSet<String>| quoted.iter().filter(|w| v.contains(*w)).count() as f64 / quoted.len() as f64;
+        let mine = share(here);
+        sum += mine;
+        let (chapter, n) = osis.rsplit_once('.').context("verse")?;
+        let n: i64 = n.parse()?;
+        for d in [-1, 1] {
+            let near = format!("{chapter}.{}", n + d);
+            if let Some(v) = verse.get(&near)
+                && share(v) > mine + 0.3
+            {
+                bad.push(format!("{osis}: {:.0}% of its quoted words are in {near}, {:.0}% in its own verse", 100.0 * share(v), 100.0 * mine));
+            }
+        }
+    }
+    println!(
+        "{checked} single-verse entries quoting 6 or more words: on average {:.1}% of the quoted words are in their own verse; {no_quote} quote fewer; {not_in_bible} on verses the Bible lacks",
+        100.0 * sum / checked.max(1) as f64
+    );
+    for x in &bad {
+        println!("  {x}");
+    }
+    let ok = bad.len() <= max && not_in_bible == 0;
+    println!("result: {} ({} fit a neighbour better; at most {max}, none on a verse the Bible lacks)", if ok { "PASS" } else { "FAIL" }, bad.len());
+    Ok(ok)
+}
+
 fn main() -> Result<std::process::ExitCode> {
     let mut args = std::env::args().skip(1);
     match args.next().as_deref() {
@@ -734,6 +813,15 @@ fn main() -> Result<std::process::ExitCode> {
             let ok = lexicon_refs(lexicon, bible, layer, min)?;
             Ok(if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
         }
-        _ => bail!("usage: sheaf-conformance <tahot|bsb-text|align-strongs|lexicon-coverage|lexicon-refs|same-text|verse-shift|strongs-check> ..."),
+        Some("commentary-quotes") => {
+            let usage = "usage: sheaf-conformance commentary-quotes <bible.sheaf> <commentary.sheaf> <style, e.g. b> <max>";
+            let bible = PathBuf::from(args.next().context(usage)?);
+            let commentary = PathBuf::from(args.next().context(usage)?);
+            let style = args.next().context(usage)?;
+            let max: usize = args.next().context(usage)?.parse().context(usage)?;
+            let ok = commentary_quotes(bible, commentary, style, max)?;
+            Ok(if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
+        }
+        _ => bail!("usage: sheaf-conformance <tahot|bsb-text|align-strongs|lexicon-coverage|lexicon-refs|commentary-quotes|same-text|verse-shift|strongs-check> ..."),
     }
 }
