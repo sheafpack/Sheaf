@@ -187,6 +187,13 @@ impl TokenBuilder {
         out
     }
 
+    /// Take the values still waiting for the next word ([`Self::before_next`]),
+    /// e.g. a blank line at the end of an introduction, which must not go
+    /// to the first verse.
+    pub fn take_pending(&mut self) -> Vec<(String, String)> {
+        std::mem::take(&mut self.next_values)
+    }
+
     /// Take the values meant for "the current word" that arrived when the
     /// unit had no word (e.g. a footnote on a verse with no text), so the
     /// caller can place them; otherwise they would go to the next word,

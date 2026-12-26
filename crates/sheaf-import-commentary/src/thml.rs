@@ -35,6 +35,9 @@ pub struct Stats {
     pub rights: Vec<String>,
     /// Pictures placed in the text.
     pub pictures: usize,
+    /// Tables, and printed page numbers placed (only some volumes have them).
+    pub tables: usize,
+    pub pages: usize,
     /// Pictures the text shows whose files weren't given or found: their
     /// file name and alt text.
     pub pictures_missing: Vec<String>,
@@ -203,8 +206,11 @@ fn read_file(path: &Path, corrections: &Corrections, used: &mut [bool], out: &mu
         verse: bool,
         title: bool,
         breaks: bool,
+        table: bool,
     }
     let mut open: Vec<Open> = Vec::new();
+    // tables open here: cells of a table inside a cell are lines of that cell
+    let mut tables = 0;
     let mut styles: Vec<&'static str> = Vec::new();
     let mut refs: Vec<Vec<String>> = Vec::new();
     let mut blocks: Vec<&'static str> = Vec::new();
@@ -323,7 +329,35 @@ fn read_file(path: &Path, corrections: &Corrections, used: &mut [bool], out: &mu
                         title_text = Some(String::new());
                         o.title = true;
                     }
-                    "p" | "pre" | "h1" | "h2" | "h3" | "h4" | "h5" | "li" | "verse" | "div" | "table" | "tr" => {
+                    "table" => {
+                        tables += 1;
+                        o.table = true;
+                        if tables == 1 && !place.skip {
+                            b.begin_table();
+                            stats.tables += 1;
+                        } else {
+                            b.brk("par");
+                            o.breaks = true;
+                        }
+                    }
+                    "tr" if tables == 1 => b.row(),
+                    "td" | "th" if tables == 1 => {
+                        let n = |a: &str| -> Result<u32> { Ok(attr(e, a, &at)?.and_then(|v| v.trim().parse::<u32>().ok()).filter(|n| (1..=1000).contains(n)).unwrap_or(1)) };
+                        let span = match (n("colspan")?, n("rowspan")?) {
+                            (1, 1) => None,
+                            (c, 1) => Some(c.to_string()),
+                            (c, r) => Some(format!("{c}x{r}")),
+                        };
+                        b.cell(tag == "th", span);
+                    }
+                    "td" | "th" => b.brk("line"),
+                    "pb" => {
+                        if let Some(n) = attr(e, "n", &at)?.filter(|n| !n.trim().is_empty() && !place.skip && note.is_none()) {
+                            b.page(&n);
+                            stats.pages += 1;
+                        }
+                    }
+                    "p" | "pre" | "h1" | "h2" | "h3" | "h4" | "h5" | "li" | "verse" | "div" | "tr" => {
                         b.brk("par");
                         o.breaks = true;
                         let block = match tag.as_str() {
@@ -363,7 +397,6 @@ fn read_file(path: &Path, corrections: &Corrections, used: &mut [bool], out: &mu
                             }
                         }
                     }
-                    // page breaks are left out: only some volumes have them
                     "img" if !place.skip => {
                         let src = attr(e, "src", &at)?.unwrap_or_default();
                         let alt = attr(e, "alt", &at)?.unwrap_or_default();
@@ -376,7 +409,7 @@ fn read_file(path: &Path, corrections: &Corrections, used: &mut [bool], out: &mu
                             None => stats.pictures_missing.push(format!("{src} ({alt})")),
                         }
                     }
-                    "pb" | "hr" | "insertIndex" | "img" | "ol" | "td" | "span" | "sic" => {}
+                    "hr" | "insertIndex" | "img" | "ol" | "span" | "sic" => {}
                     "a" if place.skip => {}
                     _ => *stats.unknown.entry(tag.clone()).or_default() += 1,
                 }
@@ -388,6 +421,12 @@ fn read_file(path: &Path, corrections: &Corrections, used: &mut [bool], out: &mu
             }
             Event::End(_) => {
                 let o = open.pop().ok_or_else(|| Error::Invalid(format!("{at}: unbalanced markup")))?;
+                if o.table {
+                    tables -= 1;
+                    if tables == 0 {
+                        b.end_table();
+                    }
+                }
                 if o.style {
                     styles.pop();
                 }

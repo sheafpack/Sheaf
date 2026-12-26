@@ -39,7 +39,36 @@ fn is_furniture(types: &[String], classes: &[String]) -> bool {
     // page numbers, and Project Gutenberg's header and licence (`pg-boilerplate`):
     // with them gone the text is a plain public-domain book
     types.iter().any(|t| t == "pagebreak")
-        || classes.iter().any(|c| matches!(c.as_str(), "pagenum" | "pageno" | "page-number" | "pagenumber" | "tei-pb" | "pg-boilerplate" | "tei-notelabel"))
+        || classes.iter().any(|c| matches!(c.as_str(), "pagenum" | "pageno" | "page-number" | "pagenumber" | "tei-pb" | "x-ebookmaker-pageno" | "pg-boilerplate" | "tei-notelabel"))
+}
+
+/// A printed page number (SPEC.md §12.2): Standard Ebooks'
+/// `epub:type="pagebreak"`, Project Gutenberg's `pagenum` spans (made
+/// `x-ebookmaker-pageno`, the number in its `title`, in its newer EPUBs).
+fn is_page(types: &[String], classes: &[String]) -> bool {
+    types.iter().any(|t| t == "pagebreak") || classes.iter().any(|c| matches!(c.as_str(), "pagenum" | "pageno" | "page-number" | "pagenumber" | "tei-pb" | "x-ebookmaker-pageno"))
+}
+
+/// A page's label as printed: "[Pg 12]" → "12", "Page xiv" → "xiv".
+fn page_label(raw: &str) -> String {
+    let t = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+    let t = t.trim().trim_start_matches(['[', '(', '{']).trim_end_matches([']', ')', '}', '.']).trim();
+    let lower = t.to_lowercase();
+    let rest = ["page ", "page", "pg. ", "pg ", "pg.", "pg", "p. ", "p."].iter().find(|p| lower.starts_with(**p)).map_or(t, |p| &t[p.len()..]).trim();
+    if rest.is_empty() || !rest.chars().any(|c| c.is_alphanumeric()) {
+        return String::new();
+    }
+    rest.to_string()
+}
+
+/// Columns and rows a table cell spans, when more than one: `2`, `1x3`.
+fn cell_span(e: &BytesStart<'_>) -> Option<String> {
+    let n = |a: &str| attr(e, a).and_then(|v| v.trim().parse::<u32>().ok()).filter(|n| (1..=1000).contains(n)).unwrap_or(1);
+    match (n("colspan"), n("rowspan")) {
+        (1, 1) => None,
+        (c, 1) => Some(c.to_string()),
+        (c, r) => Some(format!("{c}x{r}")),
+    }
 }
 
 /// Notes found in the book: every id inside a note → that note's text.
@@ -423,6 +452,11 @@ struct Frame {
     list: Option<Option<(i64, char)>>,
     /// A list item.
     li: bool,
+    /// A printed page number: its text so far (or its `title`).
+    page: Option<String>,
+    /// A `<table>`: `Some(true)` laid out as a table, `Some(false)` one in
+    /// another's cell, read as paragraphs of that cell.
+    table: Option<bool>,
 }
 
 /// A list item's number as the list's `type` writes it.
@@ -570,6 +604,10 @@ impl Layout<'_> {
     /// Lay out the text read since the last element.
     fn flush_text(&mut self) {
         let mut text = std::mem::take(&mut self.pending);
+        if let Some(p) = self.frames.iter_mut().rev().find_map(|f| f.page.as_mut()) {
+            p.push_str(&text);
+            return;
+        }
         if text.is_empty() || self.quiet() {
             return;
         }
@@ -693,6 +731,14 @@ impl Layout<'_> {
                 _ => {}
             }
         }
+        if is_page(&types, &classes) && !skipped && !self.quiet() && !self.before_start && !self.ended {
+            let title = attr(e, "title").or_else(|| attr(e, "aria-label")).unwrap_or_default();
+            if empty {
+                self.place_page(&title);
+            } else {
+                f.page = Some(title);
+            }
+        }
         if skipped || SKIP.contains(&name.as_str()) || furniture || back {
             f.quiet = true;
         }
@@ -703,6 +749,19 @@ impl Layout<'_> {
                 f.list = Some(Some((start, kind)));
             }
             "ul" | "menu" | "dl" => f.list = Some(None),
+            "table" => f.table = Some(self.table_depth() == 0),
+            "tr" if self.table_depth() == 1 => {
+                if !self.b.in_table() {
+                    self.b.begin_table();
+                    self.stats.tables += 1;
+                }
+                self.b.row();
+            }
+            "td" | "th" if self.table_depth() == 1 && self.b.in_table() => self.b.cell(name == "th", cell_span(e)),
+            // cells of a table in a cell: one line each
+            "td" | "th" => self.b.brk("line"),
+            // a caption before the rows stays outside the table
+            "caption" if self.b.in_table() => self.b.end_table(),
             "li" => {
                 f.li = true;
                 let value = attr(e, "value").and_then(|v| v.trim().parse::<i64>().ok());
@@ -791,12 +850,34 @@ impl Layout<'_> {
         if let Some(alt) = &f.caption_of {
             self.b.end_figure(alt);
         }
+        if let Some(p) = &f.page {
+            self.place_page(p);
+        }
+        if f.table == Some(true) {
+            self.b.end_table();
+        }
         if f.svg && f.svg_pictures == 0 && !self.quiet() {
             // a drawing made in SVG itself: not converted yet
             self.stats.images += 1;
         }
         if f.breaks {
             self.b.brk("par");
+        }
+    }
+
+    /// Tables open here: 1 in a table, 2 in a table in one of its cells.
+    fn table_depth(&self) -> usize {
+        self.frames.iter().filter(|f| f.table.is_some()).count()
+    }
+
+    /// A printed page begins here, `raw` its number as the book gives it.
+    fn place_page(&mut self, raw: &str) {
+        let label = page_label(raw);
+        if label.is_empty() {
+            *self.stats.left_out.entry("a page number with no label".into()).or_default() += 1;
+        } else {
+            self.b.page(&label);
+            self.stats.pages += 1;
         }
     }
 

@@ -262,6 +262,10 @@ fn gutenberg_notes_pages_and_licence() {
     assert!(text(2).contains("never fails") && text(2).contains("abides"), "{}", text(2));
     let all: String = (0..b.sections.len()).map(text).collect();
     assert!(!all.contains("Licence text") && !all.contains("Whiston"), "{all}");
+    // the page number is kept as one, on the word that begins the page
+    let long = b.sections[1].runs.iter().find(|r| r.text.starts_with("long")).unwrap();
+    assert_eq!(long.pages, ["047"]);
+    assert_eq!(b.stats.pages, 1);
 }
 
 /// A real 2×3 PNG.
@@ -338,4 +342,66 @@ fn list_numbers_and_what_is_left_out_are_counted() {
     assert_eq!(b.stats.formulas, 1);
     let left: Vec<(&str, usize)> = b.stats.left_out.iter().map(|(k, v)| (k.as_str(), *v)).collect();
     assert_eq!(left, [("<audio>", 1), ("<video>", 1), ("a formula (MathML) without a text form", 1)]);
+}
+
+#[test]
+fn tables_and_page_numbers() {
+    let (p, d) = make("tables", |f| {
+        f[3].1 = page(
+            r#"<section id="one"><h2>The First Sermon</h2>
+<p>The kings, <span epub:type="pagebreak" id="page-xii" title="xii"/>in order:</p>
+<table><caption>The Kings of Judah</caption>
+<thead><tr><th>King</th><th>Years</th></tr></thead>
+<tbody><tr><td>Asa</td><td>41</td></tr>
+<tr><td></td><td>Jehoshaphat, <i>twenty-five</i></td></tr>
+<tr><td colspan="2">All <span class="pagenum"><a id="Page_13">[Pg 13]</a></span>good<span class="x-ebookmaker-pageno" title="[14]" id="pgepubid00002"><a id="Page_14" title="[14]"></a></span> kings.</td></tr>
+<tr><td rowspan="2"><p>Two</p><p>paragraphs</p></td><td><table><tr><td>inner</td><td>table</td></tr></table></td></tr></tbody></table>
+<p id="second-half">After the table.</p></section>"#,
+        );
+    });
+    let b = sheaf_import_epub::read(&p, &Options::default()).unwrap();
+    assert_eq!((b.stats.tables, b.stats.pages), (1, 3));
+    let runs = &b.sections[1].runs;
+    let run = |t: &str| runs.iter().find(|r| r.text.starts_with(t)).unwrap_or_else(|| panic!("{t}"));
+    assert_eq!(run("in order").pages, ["xii"]);
+    assert_eq!(run("The Kings").table, None, "the caption is outside the table");
+    assert!(run("King").cell.as_ref().unwrap().row && run("King").cell_head);
+    assert!(!run("Years").cell.as_ref().unwrap().row && run("Years").cell_head);
+    assert!(!run("Asa").cell_head && run("Asa").table.is_some());
+    let j = run("Jehoshaphat").cell.clone().unwrap();
+    assert!(j.row && j.empty_before == 1, "an empty first cell: {j:?}");
+    assert_eq!(run("twenty-five").cell, None);
+    assert_eq!(run("All").cell.as_ref().unwrap().span.as_deref(), Some("2"));
+    assert_eq!(run("good").pages, ["13"]);
+    assert_eq!(run("kings.").pages, ["14"], "Gutenberg's newer page marks");
+    assert_eq!(run("Two").cell.as_ref().unwrap().span.as_deref(), Some("1x2"));
+    assert_eq!(run("paragraphs").break_before, Some("par"), "a paragraph in a cell");
+    assert_eq!(run("table").break_before, Some("line"), "a table in a cell: a line for each of its cells");
+    // the next section, where the contents point
+    assert!(b.sections[2].runs.iter().all(|r| r.table.is_none()));
+
+    let out = d.join("book.sheaf");
+    sheaf_import_epub::write(&b, &pd(), &Naming::default(), &out).unwrap();
+    let r = sheaf_core::Resource::open(&out).unwrap();
+    assert!(r.validate().unwrap().is_empty());
+    let pos = |t: &str| -> i64 { r.sql().query_row("SELECT pos FROM sheaf_token WHERE text = ?1", [t], |x| x.get(0)).unwrap() };
+    assert_eq!(r.token_values("break.before", pos("King")).unwrap(), ["row"]);
+    assert_eq!(r.token_values("break.before", pos("Years")).unwrap(), ["cell"]);
+    assert_eq!(r.token_values("break.before", pos("Jehoshaphat,")).unwrap(), ["row", "cell"]);
+    assert_eq!(r.token_values("cell.span", pos("All")).unwrap(), ["2"]);
+    assert_eq!(r.token_values("page.before", pos("good")).unwrap(), ["13"]);
+    let span = |layer: &str, t: &str| -> Option<String> {
+        r.sql()
+            .query_row(
+                "SELECT s.value FROM sheaf_span_attr s JOIN sheaf_layer l USING (lid) WHERE l.id = ?1 AND ?2 BETWEEN s.first_pos AND s.last_pos",
+                (layer, pos(t)),
+                |x| x.get(0),
+            )
+            .ok()
+    };
+    assert_eq!(span("table", "Asa").as_deref(), Some("1"));
+    assert_eq!(span("table", "After the table."), None);
+    assert_eq!(span("table", "The Kings of Judah"), None);
+    assert_eq!(span("cell.head", "Years").as_deref(), Some("1"));
+    assert_eq!(span("cell.head", "Asa"), None);
 }

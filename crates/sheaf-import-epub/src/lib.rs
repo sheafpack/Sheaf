@@ -79,6 +79,9 @@ pub struct Stats {
     pub list_numbers: usize,
     /// Formulas given by their text form (MathML `alttext`).
     pub formulas: usize,
+    /// Tables kept as tables, and printed page numbers placed in the text.
+    pub tables: usize,
+    pub pages: usize,
     /// What was left out and isn't counted above, by kind: sound, video,
     /// embedded objects and formulas without a text form.
     pub left_out: std::collections::BTreeMap<String, usize>,

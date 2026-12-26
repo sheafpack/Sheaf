@@ -52,6 +52,8 @@ pub struct Stats {
     pub dead_items: Vec<String>,
     /// Links within an article (`#section`), kept as text.
     pub anchors: usize,
+    /// Charts, laid out as tables.
+    pub tables: usize,
     /// What is left out: the pictures, which aren't in the package.
     pub left_out: BTreeMap<String, usize>,
     /// Classes this reader doesn't know (their text is kept).
@@ -617,24 +619,40 @@ impl<'a> Reader2<'a> {
                     }
                 }
                 "table" => {
-                    for tr in kids.iter().filter(|k| k.name() == "tr") {
+                    // a table in a table's cell: a line to a row
+                    let nested = b.in_table();
+                    if nested {
                         b.brk("line");
+                    } else {
+                        b.begin_table();
+                        self.st.tables += 1;
+                    }
+                    for tr in kids.iter().filter(|k| k.name() == "tr") {
+                        if nested {
+                            b.brk("line");
+                        } else {
+                            b.row();
+                        }
                         for (i, td) in tr.kids().iter().filter(|k| k.name() == "td").enumerate() {
-                            if i > 0 {
+                            if !nested {
+                                b.cell(false, None);
+                            } else if i > 0 {
                                 let st = styles.clone();
                                 b.text(" · ", &st, &[], block);
                             }
-                            // a cell's paragraphs run on in its line
-                            for p in td.kids() {
+                            // a cell's paragraphs are lines of it
+                            for (j, p) in td.kids().iter().enumerate() {
+                                if j > 0 && p.name() == "p" {
+                                    b.brk("line");
+                                }
                                 for k in p.kids() {
                                     self.body(b, k, styles, block, at);
                                 }
-                                if p.name() == "p" {
-                                    let st = styles.clone();
-                                    b.text(" ", &st, &[], block);
-                                }
                             }
                         }
+                    }
+                    if !nested {
+                        b.end_table();
                     }
                 }
                 "img" => *self.st.left_out.entry("image".into()).or_default() += 1,
@@ -1111,7 +1129,7 @@ pub fn import(dir: &Path, out: &Path, revision: &str, fixes: &Corrections) -> Re
         "Converted to Sheaf. References in the NLT's numbering are moved to the KJV's (3 John 1:15 to 1:14, Revelation 12:18 to 13:1); typing slips in references are mended, and wrong ones corrected or kept as text without a link (sheaf mappings/tyndale-open-notes.tsv and -dictionary.tsv); references to the Apocrypha are kept as text.",
     );
     if pkg == Package::Dictionary {
-        changes.push_str(" Text boxes, charts and maps are placed in their articles, charts with a row to a line, maps drawn from their PDF files as pictures. The photographs the articles name are not in the package and are left out.");
+        changes.push_str(" Text boxes, charts and maps are placed in their articles, charts as tables, maps drawn from their PDF files as pictures. The photographs the articles name are not in the package and are left out.");
     } else {
         changes.push_str(" Each book's summary and introduction make one entry on the whole book; profiles and theme articles are entries on their passages.");
     }

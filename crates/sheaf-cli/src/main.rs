@@ -627,6 +627,9 @@ fn run(cli: Cli) -> Result<ExitCode> {
             if !st.pictures_missing.is_empty() {
                 out!("pictures left out, their files not given or not found (--pictures): {}", st.pictures_missing.join("; "));
             }
+            if w.tables + w.pages > 0 {
+                out!("tables: {}  printed page numbers: {}", w.tables, w.pages);
+            }
             out!("cited references without a link: {}", st.bad_refs.len());
             for r in st.bad_refs.iter().take(8) {
                 out!("  {r}");
@@ -700,8 +703,11 @@ fn run(cli: Cli) -> Result<ExitCode> {
             if !stats.skipped_spans.is_empty() {
                 out!("  LEFT OUT, text of character styles: {:?}", stats.skipped_spans);
             }
-            if stats.skipped_lines > 0 {
-                out!("  skipped {} introduction/title lines", stats.skipped_lines);
+            if stats.intros > 0 || !stats.parts.is_empty() {
+                out!("  titles and introductions: {} books  front and back matter: {}", stats.intros, if stats.parts.is_empty() { "none".to_string() } else { stats.parts.join(", ") });
+            }
+            if !stats.skipped_lines.is_empty() {
+                out!("  lines left out (no text to read), by marker: {:?}", stats.skipped_lines);
             }
             if !stats.unknown_markers.is_empty() {
                 out!("  unknown markers (text kept): {:?}", stats.unknown_markers);
@@ -763,6 +769,9 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 out!("  {u}");
             }
             out!("moved from the NLT's numbering: {}  Apocrypha (kept as text): {}  links within an article (kept as text): {}", st.renumbered, st.apocrypha, st.anchors);
+            if st.tables > 0 {
+                out!("charts laid out as tables: {}", st.tables);
+            }
             out!("links to items not in the package (kept as text): {}", st.dead_items.len());
             for d in &st.dead_items {
                 out!("  {d}");

@@ -547,6 +547,23 @@ impl Writer {
         Ok(())
     }
 
+    /// A Bible's front or back matter (SPEC.md §4.2): the unit
+    /// `<PART>.0.0`, whose book is `part` (`FRT`, `INT`, `GLO`, …), never an
+    /// OSIS book.
+    pub fn add_part(&mut self, scheme: &str, part: &str, first: i64, last: i64) -> Result<()> {
+        if !is_part_id(part) {
+            return Err(Error::Invalid(format!("{part:?} can't name front or back matter: upper-case letters and digits, not a Bible book")));
+        }
+        self.flush()?;
+        self.conn
+            .prepare_cached(
+                "INSERT INTO sheaf_verse(scheme, ref, book, chapter, verse, first_pos, last_pos)
+                 VALUES (?1, ?2 || '.0.0', ?2, 0, 0, ?3, ?4)",
+            )?
+            .execute(params![scheme, part, first, last])?;
+        Ok(())
+    }
+
     /// A unit with no text.
     pub fn add_empty_unit(&mut self, scheme: &str, key: &str, order: u32) -> Result<()> {
         self.flush()?;
@@ -636,6 +653,15 @@ pub fn create_views(conn: &Connection) -> Result<()> {
         parts.join(" UNION ALL ")
     ))?;
     Ok(())
+}
+
+/// Can this name a Bible's front or back matter (`FRT`, `INT`, `GLO`)?
+/// Upper-case ASCII letters and digits, starting with a letter, and not an
+/// OSIS book id.
+pub fn is_part_id(part: &str) -> bool {
+    part.chars().next().is_some_and(|c| c.is_ascii_uppercase())
+        && part.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit())
+        && sheaf_refs::book_index(part).is_none()
 }
 
 // ---------------------------------------------------------------------------
@@ -905,6 +931,28 @@ impl Resource {
             _ => (0, 0, Vec::new()),
         };
         Ok(Verse { scheme: scheme.into(), ref_: ref_.into(), first_pos: first, last_pos: last, tokens })
+    }
+
+    /// A Bible's front and back matter, in text order: (part, unit), e.g.
+    /// `("FRT", …)` for a preface, `("GLO", …)` for a glossary.
+    pub fn parts(&self) -> Result<Vec<(String, Verse)>> {
+        let own = self.versification()?;
+        let ids: Vec<String> = {
+            let mut st = self.conn.prepare("SELECT book FROM sheaf_verse WHERE scheme = ?1 AND chapter = 0 AND verse = 0 AND first_pos IS NOT NULL ORDER BY first_pos")?;
+            st.query_map([&own], |r| r.get::<_, String>(0))?.collect::<std::result::Result<_, _>>()?
+        };
+        ids.into_iter().filter(|b| is_part_id(b)).map(|b| Ok((b.clone(), self.verse_exact(&own, &format!("{b}.0.0"))?))).collect()
+    }
+
+    /// A Bible book's title and introduction (SPEC.md §4.2): the unit
+    /// `<Book>.0.0` of the resource's own scheme, if it has one.
+    pub fn intro(&self, book: &str) -> Result<Option<Verse>> {
+        let own = self.versification()?;
+        let r = format!("{book}.0.0");
+        match self.verse_range(&own, &r)? {
+            Some((Some(_), Some(_))) => self.verse_exact(&own, &r).map(Some),
+            _ => Ok(None),
+        }
     }
 
     /// The verse (own versification) containing a token: (ref, first, last).

@@ -42,7 +42,8 @@ fn obadiah(last: u32) -> String {
     let mut s = String::from("\\id OBA Test\n\\h Obadiah\n\\mt1 Obadiah\n\\ip An introduction that is not verse text.\n\\c 1\n\\ms1 BOOK 1\n\\s1 The Vision\\f + \\fr 1:0 \\ft The word for “vision” is “\\+wh חֲזוֹן\\+wh*”.\\f*\n\\rq Isa 1:1\\rq*\n\\p\n");
     s.push_str("\\v 1 The \\w vision|strong=\"H2377\"\\w* of \\w Obadiah|strong=\"H5662\"\\w*.\\f + \\fr 1:1 \\ft Or \\fqa servant of Yahweh\\f*\n");
     s.push_str("\\v 2 \\add Behold,\\add* I made you small.\\x - \\xo 1:2 \\xt Jer 49:15\\x*\n\\q1\n\\v 3 ¶ The pride of your heart.\n");
-    for v in 4..=last {
+    s.push_str("\\v 4 Thus says the \\nd Lord\\nd* \\qs Selah\\qs*\n");
+    for v in 5..=last {
         s.push_str(&format!("\\v {v} Verse {v}.\n"));
     }
     s
@@ -69,8 +70,9 @@ fn markup_notes_headings_and_kjv_numbering() {
     let st = import(&files, &meta(), &out).unwrap();
     assert_eq!(st.versification, "bible.kjv");
     assert_eq!((st.books, st.chapters, st.verses), (2, 2, 46));
-    assert_eq!(st.skipped_files.len(), 1, "front matter is not a book");
-    assert!(st.skipped_lines >= 3, "titles and introductions are not verse text");
+    assert!(st.skipped_files.is_empty(), "{:?}", st.skipped_files);
+    assert_eq!(st.parts, ["FRT"], "front matter is kept as a part of its own");
+    assert_eq!(st.intros, 1, "Obadiah's title and introduction");
     assert_eq!(st.unknown_markers.get("zaln-s (milestone)"), Some(&1));
 
     let r = Resource::open(&out).unwrap();
@@ -83,7 +85,19 @@ fn markup_notes_headings_and_kjv_numbering() {
     assert_eq!(text("Jude.1.2"), "Two verses in one.");
     assert!(r.verse_exact("bible.kjv", "Jude.1.3").unwrap().tokens.is_empty(), "the second verse of a range is empty");
 
+    // the title and introduction, before chapter 1, with the book's names
+    let intro = r.intro("Obad").unwrap().expect("an introduction");
+    assert_eq!(intro.text(), "Obadiah An introduction that is not verse text.");
+    assert_eq!(r.token_values("paragraph.before", intro.first_pos).unwrap(), ["mt1"]);
+    assert_eq!(r.token_values("book.name.header", intro.first_pos).unwrap(), ["Obadiah"]);
+    assert_eq!(r.token_values("paragraph.before", intro.first_pos + 1).unwrap(), ["ip"]);
+    assert!(r.intro("Jude").unwrap().is_none());
+    let parts = r.parts().unwrap();
+    assert_eq!(parts.len(), 1);
+    assert_eq!((parts[0].0.as_str(), parts[0].1.text().as_str()), ("FRT", "Preface."));
+    assert!(intro.first_pos > parts[0].1.last_pos, "front matter comes first");
     let v1 = r.verse_exact("bible.kjv", "Obad.1.1").unwrap();
+    assert!(v1.first_pos > intro.last_pos, "the introduction comes before chapter 1");
     let p = v1.first_pos;
     assert_eq!(r.token_values("heading.before", p).unwrap(), ["BOOK 1", "The Vision"], "the heading's note is not part of its text");
     assert_eq!(r.token_values("heading.footnote", p).unwrap(), ["The word for “vision” is “חֲזוֹן”."], "kept with its heading, a nested style without a space");
@@ -95,6 +109,11 @@ fn markup_notes_headings_and_kjv_numbering() {
     assert_eq!(r.token_values("supplied", v2).unwrap(), ["1"]);
     assert!(r.token_values("supplied", v2 + 1).unwrap().is_empty());
     assert_eq!(r.token_values("crossref", v2 + 4).unwrap(), ["Jer 49:15"]);
+    let v4 = r.verse_exact("bible.kjv", "Obad.1.4").unwrap();
+    assert_eq!(v4.text(), "Thus says the Lord Selah");
+    assert_eq!(r.token_values("style", v4.first_pos + 3).unwrap(), ["nd"], "the divine name keeps its style");
+    assert_eq!(r.token_values("style", v4.first_pos + 4).unwrap(), ["qs"]);
+    assert!(r.token_values("style", v4.first_pos).unwrap().is_empty());
     let v3 = r.verse_exact("bible.kjv", "Obad.1.3").unwrap().first_pos;
     let pars = r.token_values("paragraph.before", v3).unwrap();
     assert!(pars.contains(&"q1".to_string()) && pars.contains(&"¶".to_string()), "{pars:?}");

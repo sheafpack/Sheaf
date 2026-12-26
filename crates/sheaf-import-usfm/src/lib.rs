@@ -27,7 +27,7 @@ pub mod ebible;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use sheaf_core::bible::{BibleOptions, BookText, VerseText, write_bible};
+use sheaf_core::bible::{BibleOptions, BookText, VerseText, write_bible_with};
 use sheaf_core::tokens::TokenBuilder;
 use sheaf_core::{LayerDef, LayerKind};
 use sheaf_refs::Book;
@@ -94,8 +94,13 @@ pub struct Stats {
     pub mapped_verses: usize,
     /// Files not read: not a book (front matter, glossary), with the reason.
     pub skipped_files: Vec<String>,
-    /// Introduction and title lines skipped.
-    pub skipped_lines: usize,
+    /// Lines left out, by marker (remarks, encoding, chapter labels, and
+    /// titles or introductions found after chapter 1).
+    pub skipped_lines: BTreeMap<String, usize>,
+    /// Books with a title or introduction kept (`<Book>.0.0`), and front
+    /// and back matter kept (`FRT.0.0`…).
+    pub intros: usize,
+    pub parts: Vec<String>,
     /// Character styles whose text was left out (`\fig`, `\rq`, `\va`,
     /// `\vp`, `\ca`, `\cat`, `\ref`), by marker.
     pub skipped_spans: BTreeMap<String, usize>,
@@ -122,13 +127,31 @@ const PARAGRAPH: &[&str] = &[
     "p", "m", "po", "pr", "cls", "pmo", "pm", "pmc", "pmr", "pi", "pi1", "pi2", "pi3", "mi", "nb", "pc", "ph", "ph1", "ph2", "ph3", "q", "q1", "q2", "q3",
     "q4", "qr", "qc", "qm", "qm1", "qm2", "qm3", "qd", "b", "li", "li1", "li2", "li3", "li4", "lh", "lf", "lim", "lim1", "lim2", "tr", "pb",
 ];
-/// Lines that are not verse text: identification, titles, introductions.
-const SKIP_LINE: &[&str] = &[
-    "id", "ide", "h", "h1", "h2", "h3", "toc1", "toc2", "toc3", "toca1", "toca2", "toca3", "rem", "usfm", "sts", "mt", "mt1", "mt2", "mt3", "mt4",
-    "mte", "mte1", "mte2", "cl", "cp", "cd", "imt", "imt1", "imt2", "imt3", "is", "is1", "is2", "ip", "ipi", "im", "imi", "ipq", "imq", "ipr", "iq", "iq1",
-    "iq2", "iq3", "ili", "ili1", "ili2", "ib", "ie", "iex", "iot", "io", "io1", "io2", "io3", "io4", "imte", "imte1", "imte2", "periph", "sd", "sd1",
-    "sd2", "lit",
+/// Lines that hold no text to read: identification, encoding, remarks,
+/// status, and chapter labels. Left out and counted by marker.
+const SKIP_LINE: &[&str] = &["ide", "rem", "usfm", "sts", "cl", "cp", "cd", "sd", "sd1", "sd2", "sd3", "sd4", "lit", "toca1", "toca2", "toca3"];
+/// A book's names (SPEC.md §6): running header, long and short names,
+/// abbreviation, kept on the first word of its introduction.
+const NAME_LINE: &[(&str, &str)] = &[
+    ("h", "book.name.header"),
+    ("h1", "book.name.header"),
+    ("h2", "book.name.header"),
+    ("h3", "book.name.header"),
+    ("toc1", "book.name.long"),
+    ("toc2", "book.name.short"),
+    ("toc3", "book.name.abbr"),
 ];
+/// Titles and introductions: before chapter 1 they are the book's
+/// introduction (`<Book>.0.0`), and in front and back matter its text, as
+/// paragraphs named by their marker.
+const INTRO_LINE: &[&str] = &[
+    "mt", "mt1", "mt2", "mt3", "mt4", "mte", "mte1", "mte2", "imt", "imt1", "imt2", "imt3", "imt4", "imte", "imte1", "imte2", "is", "is1", "is2", "is3", "ip",
+    "ipi", "im", "imi", "ipq", "imq", "ipr", "ipc", "iq", "iq1", "iq2", "iq3", "ili", "ili1", "ili2", "ib", "ie", "iex", "iot", "io", "io1", "io2", "io3", "io4",
+    "periph",
+];
+/// Front and back matter: a file whose `\id` is one of these is kept as its
+/// own part of the Bible (`FRT.0.0`), not a book.
+const PARTS: &[(&str, bool)] = &[("FRT", true), ("INT", true), ("BAK", false), ("OTH", false), ("GLO", false), ("CNC", false), ("TDX", false), ("NDX", false)];
 const HEADING_LINE: &[&str] = &["s", "s1", "s2", "s3", "s4", "ms", "ms1", "ms2", "ms3", "d", "sp", "qa", "sr"];
 const CROSSREF_LINE: &[&str] = &["r", "mr"];
 /// Character styles whose text is not part of the verse.
@@ -309,7 +332,17 @@ struct Parser<'a> {
     styles: Vec<String>,
     /// Text after `\c` before the first `\v`.
     pre_verse: String,
+    /// Front or back matter (`FRT`, `GLO`…) rather than a book.
+    part: Option<(String, bool)>,
+    /// The book's names, for the first word of its introduction.
+    names: Vec<(String, String)>,
     stats: &'a mut Stats,
+}
+
+/// What a file holds: a book, or front or back matter.
+enum Parsed {
+    Book(ParsedBook),
+    Matter(sheaf_core::bible::Matter),
 }
 
 impl<'a> Parser<'a> {
@@ -361,6 +394,15 @@ impl<'a> Parser<'a> {
         if self.styles.iter().any(|s| s == "wj") {
             v.push(("wj", "1"));
         }
+        // other character styles, named by their marker: \nd (LORD in small
+        // capitals), \bd, \it, \qs (Selah), \k, \bk, \tl…
+        for st in &self.styles {
+            if let Some(name) = CHAR.iter().find(|c| **c == st.as_str() && !matches!(**c, "add" | "wj" | "w"))
+                && !v.contains(&("style", *name))
+            {
+                v.push(("style", *name));
+            }
+        }
         v
     }
 
@@ -375,6 +417,13 @@ impl<'a> Parser<'a> {
         } else {
             std::borrow::Cow::Borrowed(s)
         };
+        if self.in_intro() {
+            let values: Vec<(&str, &str)> = self.style_values();
+            let mut values = values;
+            values.extend(extra.iter().map(|(a, b)| (a.as_str(), b.as_str())));
+            self.tb.text(&s, &values);
+            return;
+        }
         if self.verse.is_none() && self.chapter.is_some() {
             // text between \c and the first \v (a psalm section title written
             // as a paragraph): a heading for the first verse
@@ -391,6 +440,32 @@ impl<'a> Parser<'a> {
         let mut values: Vec<(&str, &str)> = self.style_values();
         values.extend(extra.iter().map(|(a, b)| (a.as_str(), b.as_str())));
         self.tb.text(&s, &values);
+    }
+
+    /// Before chapter 1 of a book (its title and introduction), or in front
+    /// or back matter.
+    fn in_intro(&self) -> bool {
+        self.chapter.is_none() && (self.book.is_some() || self.part.is_some())
+    }
+
+    /// The introduction's words, with the book's names on the first.
+    fn finish_intro(&mut self) -> Vec<sheaf_core::tokens::BuiltToken> {
+        let mut toks = self.tb.finish_unit();
+        // a blank line or footnote waiting at its end stays with it
+        let pending = self.tb.take_pending();
+        let orphans = self.tb.take_orphans();
+        if let Some(last) = toks.last_mut() {
+            last.values.extend(orphans.into_iter().filter(|(l, _)| l != "paragraph.before"));
+        }
+        let names = std::mem::take(&mut self.names);
+        match toks.first_mut() {
+            Some(t) => t.values.extend(names),
+            None if !names.is_empty() || !pending.is_empty() => {
+                *self.stats.skipped_lines.entry("book names without a title or introduction".into()).or_default() += names.len();
+            }
+            None => {}
+        }
+        toks
     }
 
     fn flush_pre_verse(&mut self) {
@@ -428,7 +503,7 @@ impl<'a> Parser<'a> {
         Ok(())
     }
 
-    fn run(mut self) -> Result<Option<ParsedBook>> {
+    fn run(mut self) -> Result<Option<Parsed>> {
         let text = self.text;
         while self.i < text.len() {
             let rest = &text[self.i..];
@@ -477,15 +552,26 @@ impl<'a> Parser<'a> {
                 "id" => {
                     let code = self.word().to_string();
                     let _ = self.rest_of_line();
-                    match sheaf_refs::book_by_usfm(&code) {
-                        Some(b) => self.book = Some(b),
-                        None => {
-                            self.stats.skipped_files.push(format!("{}: \\id {code} is not a Bible book", self.file));
+                    match (sheaf_refs::book_by_usfm(&code), PARTS.iter().find(|(p, _)| *p == code)) {
+                        (Some(b), _) => self.book = Some(b),
+                        (None, Some((p, front))) => self.part = Some((p.to_string(), *front)),
+                        (None, None) => {
+                            self.stats.skipped_files.push(format!("{}: \\id {code} is not a Bible book or a known part (front matter, glossary…)", self.file));
                             return Ok(None);
                         }
                     }
                 }
                 "c" => {
+                    if self.part.is_some() {
+                        return Err(self.err("a chapter in front or back matter"));
+                    }
+                    if self.chapter.is_none() {
+                        let toks = self.finish_intro();
+                        if !toks.is_empty() {
+                            self.chapters.entry(0).or_default().insert(0, ParsedVerse { tokens: toks, range_to: None });
+                            self.stats.intros += 1;
+                        }
+                    }
                     self.end_verse()?;
                     self.flush_pre_verse();
                     let n = self.word();
@@ -551,7 +637,7 @@ impl<'a> Parser<'a> {
                     let t = note_text(body);
                     let foot = !name.contains('x');
                     if t.is_empty() {
-                    } else if self.verse.is_some() {
+                    } else if self.in_intro() || self.verse.is_some() {
                         self.tb.on_current(if foot { "footnote" } else { "crossref" }, &t);
                         if foot { self.stats.footnotes += 1 } else { self.stats.crossrefs += 1 }
                     } else if self.chapter.is_some() {
@@ -576,7 +662,29 @@ impl<'a> Parser<'a> {
                 }
                 n if SKIP_LINE.contains(&n) => {
                     let _ = self.rest_of_line();
-                    self.stats.skipped_lines += 1;
+                    *self.stats.skipped_lines.entry(n.to_string()).or_default() += 1;
+                }
+                n if NAME_LINE.iter().any(|(m, _)| *m == n) => {
+                    let layer = NAME_LINE.iter().find(|(m, _)| *m == n).map(|(_, l)| *l).unwrap_or_default();
+                    let v = plain(self.rest_of_line());
+                    if !v.is_empty() && !self.names.iter().any(|(l, x)| l == layer && *x == v) {
+                        self.names.push((layer.to_string(), v));
+                    }
+                }
+                n if INTRO_LINE.contains(&n) => {
+                    if self.in_intro() {
+                        // its text follows on the line, read as any other
+                        self.tb.before_next("paragraph.before", n);
+                        if n == "periph" {
+                            // `\periph Title Page|id="title"`: the title, without its attributes
+                            let line = self.rest_of_line();
+                            let title = line.split('|').next().unwrap_or("").trim().to_string();
+                            self.text_piece(&title, &[]);
+                        }
+                    } else {
+                        let _ = self.rest_of_line();
+                        *self.stats.skipped_lines.entry(format!("{n} (after chapter 1)")).or_default() += 1;
+                    }
                 }
                 n if HEADING_LINE.contains(&n) || CROSSREF_LINE.contains(&n) => {
                     let line = self.rest_of_line();
@@ -615,9 +723,20 @@ impl<'a> Parser<'a> {
                 }
             }
         }
+        if let Some((part, front)) = self.part.clone() {
+            let tokens = self.finish_intro();
+            if tokens.is_empty() {
+                self.stats.skipped_files.push(format!("{}: {part} has no text", self.file));
+                return Ok(None);
+            }
+            return Ok(Some(Parsed::Matter(sheaf_core::bible::Matter { part, text: VerseText { tokens, range_to: None }, front })));
+        }
+        if self.chapter.is_none() {
+            return Err(self.err("a book with no chapters"));
+        }
         self.end_verse()?;
         let book = self.book.ok_or_else(|| self.err("no \\id line"))?;
-        Ok(Some(ParsedBook { book, chapters: self.chapters }))
+        Ok(Some(Parsed::Book(ParsedBook { book, chapters: self.chapters })))
     }
 }
 
@@ -642,11 +761,16 @@ pub fn layer(id: &str) -> Option<LayerDef<'static>> {
         "lemma.usfm" => ("lemma.usfm", LayerKind::TokenCol, true, None, "The lemma attribute of \\w, as given"),
         "morph.usfm" => ("morph.usfm", LayerKind::TokenCol, false, None, "The x-morph attribute of \\w, as given"),
         "supplied" => ("supplied", LayerKind::TokenAttr, false, None, "'1' for words the translators supplied (usually printed in italics)"),
+        "style" => ("style", LayerKind::TokenAttr, false, Some("usfm-char"), "A character style of this word, named by its USFM marker (nd: the divine name in small capitals; bd, it, em, sc; qs: Selah; k: a keyword; bk: a book's title; tl: transliterated…)"),
         "wj" => ("wj", LayerKind::TokenAttr, false, None, "'1' for the words of Jesus (red letters)"),
         "paragraph.before" => ("paragraph.before", LayerKind::TokenAttr, false, Some("usfm-paragraph"), "A paragraph starts before this word; the value is the USFM marker (p, q1, m, …) or ¶"),
         "heading.before" => ("heading.before", LayerKind::TokenData, false, None, "Section heading or psalm title before this word"),
         "crossref.before" => ("crossref.before", LayerKind::TokenData, false, None, "Parallel-passage references printed under the heading before this word"),
         "footnote" => ("footnote", LayerKind::TokenData, false, None, "Translator's footnote attached after this word"),
+        "book.name.header" => ("book.name.header", LayerKind::TokenAttr, true, None, "The book's running header (USFM \\h), on the first word of its introduction"),
+        "book.name.long" => ("book.name.long", LayerKind::TokenAttr, true, None, "The book's long name (USFM \\toc1), on the first word of its introduction"),
+        "book.name.short" => ("book.name.short", LayerKind::TokenAttr, true, None, "The book's short name (USFM \\toc2), on the first word of its introduction"),
+        "book.name.abbr" => ("book.name.abbr", LayerKind::TokenAttr, true, None, "The book's abbreviation (USFM \\toc3), on the first word of its introduction"),
         "heading.footnote" => ("heading.footnote", LayerKind::TokenData, false, None, "Translator's footnote on the last heading before this word (a psalm title's note)"),
         "crossref" => ("crossref", LayerKind::TokenData, false, None, "Cross-references attached after this word"),
         _ => return None,
@@ -661,6 +785,7 @@ pub fn import(files: &[PathBuf], meta: &Meta, out: &Path) -> Result<Stats> {
     }
     let mut stats = Stats::default();
     let mut books: Vec<ParsedBook> = Vec::new();
+    let mut matter: Vec<sheaf_core::bible::Matter> = Vec::new();
     for f in files {
         let text = std::fs::read_to_string(f).map_err(|e| Error::Invalid(format!("{}: {e}", f.display())))?;
         let text = text.trim_start_matches('\u{feff}');
@@ -676,13 +801,24 @@ pub fn import(files: &[PathBuf], meta: &Meta, out: &Path) -> Result<Stats> {
             tb: TokenBuilder::new(),
             styles: Vec::new(),
             pre_verse: String::new(),
+            part: None,
+            names: Vec::new(),
             stats: &mut stats,
         };
-        if let Some(b) = p.run()? {
-            if books.iter().any(|x| x.book.osis == b.book.osis) {
-                return Err(Error::Invalid(format!("{name}: {} appears in two files", b.book.name)));
+        match p.run()? {
+            Some(Parsed::Book(b)) => {
+                if books.iter().any(|x| x.book.osis == b.book.osis) {
+                    return Err(Error::Invalid(format!("{name}: {} appears in two files", b.book.name)));
+                }
+                books.push(b);
             }
-            books.push(b);
+            Some(Parsed::Matter(m)) => {
+                if matter.iter().any(|x: &sheaf_core::bible::Matter| x.part == m.part) {
+                    return Err(Error::Invalid(format!("{name}: {} appears in two files", m.part)));
+                }
+                matter.push(m);
+            }
+            None => {}
         }
     }
     if books.is_empty() {
@@ -690,7 +826,7 @@ pub fn import(files: &[PathBuf], meta: &Meta, out: &Path) -> Result<Stats> {
     }
 
     if meta.drop_strongs.is_some() {
-        for t in books.iter_mut().flat_map(|b| b.chapters.values_mut()).flat_map(|c| c.values_mut()).flat_map(|v| v.tokens.iter_mut()) {
+        for t in books.iter_mut().flat_map(|b| b.chapters.values_mut()).flat_map(|c| c.values_mut()).flat_map(|v| v.tokens.iter_mut()).chain(matter.iter_mut().flat_map(|m| m.text.tokens.iter_mut())) {
             t.values.retain(|(l, _)| l != "strongs" && l != "strongs.extended");
         }
     }
@@ -723,7 +859,9 @@ pub fn import(files: &[PathBuf], meta: &Meta, out: &Path) -> Result<Stats> {
         m.push(("license.attribution".into(), a.clone()));
     }
     let opt = BibleOptions { meta: m, scheme_slug: &meta.scheme_slug, title: &meta.title, layer: &layer, ref_map: &meta.ref_map };
-    let wr = write_bible(&texts, &opt, out)?;
+    // front matter first in its files' order (FRT before INT), back matter likewise
+    stats.parts = matter.iter().map(|m| m.part.clone()).collect();
+    let wr = write_bible_with(&texts, &matter, &opt, out)?;
     stats.books = wr.books;
     stats.chapters = wr.chapters;
     stats.verses = wr.verses;

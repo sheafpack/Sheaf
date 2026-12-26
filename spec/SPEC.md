@@ -72,6 +72,10 @@ Each reference scheme the file uses MUST be declared in `sheaf_ref_scheme`. Bibl
 - `ref` is the canonical OSIS form: `Book.Chapter.Verse`, using OSIS book IDs.
 - Within a scheme, verses MUST NOT overlap.
 - Every token, in any stream, MUST belong to exactly one verse of the resource's own versification. A verse's range MAY begin or end on a non-`main` token. A verse MAY contain no `main` tokens at all, for example a verse the main edition omits but other editions include. A verse MAY also have no tokens at all (`first_pos` and `last_pos` both NULL), for example a verse number a translation keeps but leaves empty, such as Matthew 17:21 in many modern translations. Readers MUST then show it as present but empty in the main text, not as missing.
+- **Introductions and other matter.** A Bible's text outside its chapters is in units of its own scheme with chapter 0 and verse 0:
+  - A book's introduction (its titles, introduction and outline) is `<Book>.0.0`, before the first verse of its chapter 1.
+  - Matter outside the books (a preface, a glossary, a concordance) is `<PART>.0.0`, whose `book` is PART: an ID of upper-case ASCII letters and digits, starting with a letter, that is not an OSIS book. These are USFM's: `FRT` (front matter), `INT` (introductions), `BAK` (back matter), `GLO` (glossary), `CNC` (concordance), `TDX` and `NDX` (indexes), `OTH` (other). Front matter comes before the first book, back matter after the last.
+  - Their order is that of `first_pos`. They are not verses: they are never mapped (§4.3), verse lookup and reading by chapter skip them, and readers name them for what they are (Genesis's introduction, the glossary), never as chapter 0. Readers that don't know them may ignore them.
 
 ### 4.3 Versification mapping
 `sheaf_ref_map` rows state that a verse in one scheme corresponds to a verse in another. `kind` is `full` only when the two verses correspond **exactly**: the whole of each is the whole of the other. Otherwise it MUST be `partial`. For example, NRSV 3 John 15 lies wholly inside KJV 3 John 14, but KJV 14 also contains NRSV 14, so the row is `partial`. A row ref MAY carry a part suffix (`!a`, `!b`) to say which part of a verse is meant. In that case `kind` MUST be `partial`.
@@ -144,6 +148,10 @@ Every token belongs to a stream declared in `sheaf_stream`. Stream `main` is the
 | `crossref.before` (token-data) | Parallel-passage references printed with that heading |
 | `heading.footnote` (token-data) | A footnote on the token's last `heading.before` (a psalm title's note), shown with that heading |
 | `footnote` (token-data) | Footnote attached after this token |
+| `style` (token-attr) | In a Bible (`value_scheme` `usfm-char`): a character style, as a USFM marker: `nd` (the divine name, in small capitals), `bd` (bold), `it` (italic), `sc` (small capitals), `qs` (Selah), `k` (a keyword), `bk` (a book's name), `tl` (transliterated words) and so on. A token may have several. In text profiles, see §12 |
+| `book.name.header`, `book.name.long`, `book.name.short`, `book.name.abbr` (token-attr) | The names a book gives itself (USFM `\h`, `\toc1`, `\toc2`, `\toc3`): for running heads, contents (long and short) and its abbreviation. On the first token of its introduction (§4.2) |
+
+In a book's introduction, `paragraph.before` values are USFM's paragraph markers: `mt1`–`mt4` (titles), `imt1` (an introduction's title), `is1` (a section heading), `ip`, `ipi`, `im` (paragraphs), `ili1` (list items), `io1`–`io4` (outline entries), `ib` (a blank line), `periph` (a part of front or back matter, its title following) and so on.
 
 ### 6.1 Alignment layers
 
@@ -380,7 +388,23 @@ A commentary uses the same tables as a lexicon (§11): entries are units in a sc
 - **Passages.** The `span-attr` layer `passage` (`search` = 1) covers the whole entry. Its value is `<scheme>:<OSIS>`, where the OSIS part is a verse, a range of verses, a chapter or a book (`bible.kjv:Gen.1.3-Gen.1.5`, `bible.kjv:Gen.1`, `bible.kjv:Gen`). An entry may have several passages, or none.
 - **Lookup.** An entry is about a verse only if one of its passages contains that verse, after mapping the verse to the passage's scheme (§4.3). Readers MUST NOT fall back to the nearest earlier entry. They SHOULD show entries on verses before those on the chapter and the book.
 - **Text is stored in runs.** `text.tokens` = `run` in `sheaf_meta` says that a token holds one or more words with the same formatting and links, including their punctuation. (Its absence, or `word`, means one word per token.) Prose needs no per-word annotation, and this makes it several times smaller. The search form of such a token is the search forms (§5.3) of its words, joined by spaces; words are separated by white space, dashes (`–`, `—`, `--`) and slashes.
-- **Layers:** `style` (`b`, `i`, `sc` for small capitals), `ref`, `lang` and `footnote` as in §6 and §11; `break.before` (`par` for a paragraph, `line` for a line); and `block` (`span-attr`): `heading`, `passage` (the Bible text quoted before it is explained, which readers may hide) or `verse` (poetry). In `ref`, the OSIS part may also be a whole chapter.
+- **Layers:** `style` (`b`, `i`, `sc` for small capitals), `ref`, `lang` and `footnote` as in §6 and §11; `break.before` (`par` for a paragraph, `line` for a line; in tables, §12.1); and `block` (`span-attr`): `heading`, `passage` (the Bible text quoted before it is explained, which readers may hide) or `verse` (poetry). In `ref`, the OSIS part may also be a whole chapter. Tables (§12.1) and printed page numbers (§12.2) may be in any entry.
+
+### 12.1 Tables
+
+A table is a run of tokens covered by the `span-attr` layer `table`, whose value tells neighbouring tables apart (`1`, `2`, … within an entry). Its rows and cells are marked with `break.before`:
+- `row` starts a row with its first cell; `cell` starts the next cell of the row.
+- A cell with no text has no tokens: each `cell` value starts one more cell, so a token's values `cell`, `cell` (seq 0 and 1) mean one empty cell before it, and `row`, `cell` mean the row starts with an empty cell.
+- Inside a cell, `par` and `line` are breaks within the cell.
+- `cell.span` (token-attr), on a cell's first token, gives the columns and rows it spans when more than one: `2` (two columns), `1x3` (three rows), `2x2`. Cells covered by a cell from a row above are skipped, as in HTML.
+- The `span-attr` layer `cell.head` (value `1`) covers the text of header cells.
+- A caption is text before the table, outside it. A table inside a cell is laid out as lines of that cell.
+
+Readers that don't know tables show each cell as a paragraph, so nothing is lost.
+
+### 12.2 Printed pages
+
+`page.before` (token-attr) says that a page of a printed edition begins before the token. Its value is the page's number or label as printed (`12`, `xiv`, `A3`). A token may begin several pages (blank pages before it), in `seq` order. Readers may show the numbers in the margin, and SHOULD NOT show them in the running text.
 
 ## 13. The `dictionary` profile
 
@@ -400,7 +424,7 @@ A general book (a treatise, sermons, devotions, a history, poetry), read in orde
 - **Layers:** as in §12 (`style`, `ref`, `lang`, `footnote`, `break.before`), with `block` values `heading`, `verse` (poetry, one line per `line` break) and `quote` (a block quotation). A `ref` value is a Bible reference (`bible.kjv:Rom.8.28`) or a section of the same book (`book.<name>:<key>`).
 - **Optional metadata:** `book.author` (as printed; several separated by `; `), `book.translator`, `book.editor`, `book.published` (the year or date of the edition the text comes from), and `book.description` (plain text).
 - **Days of the year (devotionals).** A book read by the calendar marks the sections for each day with the `span-attr` layer `day` (`search` = 1) covering the whole section. Its value is the month and day as `--MM-DD` (the XML Schema `gMonthDay` form: `--01-01`, `--12-25`; `--02-29` for a leap day). Several sections may share a day (a morning and an evening reading), and the optional `span-attr` layer `day.part` names each one's part of the day as the book does (`morning`, `evening`). Readers offer the sections for today's date in the reader's own calendar; in years without 29 February they show that day's sections with 28 February's, never instead of them.
-- Pictures (illustrations, maps, a cover) are placed as in §15. Page numbers of printed editions and indexes are not yet specified; writers leave them out and say so in `license.notes` or `provenance.source` when it matters.
+- Pictures (illustrations, maps, a cover) are placed as in §15; tables and printed page numbers as in §12.1 and §12.2. Indexes keyed by page are not yet specified: writers leave them out and say so in `license.notes` or `provenance.source` when it matters.
 
 ## 15. Pictures
 
@@ -425,6 +449,7 @@ Any resource may hold pictures: illustrations, maps, charts, facsimiles and cove
 - Morpheme-level tokens.
 - Full apparatus.
 - Rich text (USJ).
-- Page and other non-Bible reference schemes.
+- Citing pages, and other non-Bible reference schemes (page labels themselves are §12.2).
+- Tables in Bibles (USFM `\tr`).
 - Encryption.
 - User data.

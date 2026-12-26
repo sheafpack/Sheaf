@@ -28,6 +28,9 @@ pub struct VerseText {
     pub range_to: Option<u32>,
 }
 
+/// A book's text. Chapter 0, verse 0 is its title and introduction (SPEC.md
+/// §4.2), written before chapter 1 as the unit `<Book>.0.0`; it is never
+/// mapped and takes no part in deciding the versification.
 #[derive(Debug, Clone)]
 pub struct BookText {
     pub book: &'static Book,
@@ -36,7 +39,12 @@ pub struct BookText {
 
 impl BookText {
     fn has_text(&self) -> bool {
-        self.chapters.values().flat_map(|c| c.values()).any(|v| !v.tokens.is_empty())
+        self.chapters.iter().filter(|(c, _)| **c > 0).flat_map(|(_, c)| c.values()).any(|v| !v.tokens.is_empty())
+    }
+
+    /// The numbered chapters, without the introduction.
+    fn numbered(&self) -> impl Iterator<Item = (&u32, &BTreeMap<u32, VerseText>)> {
+        self.chapters.iter().filter(|(c, _)| **c > 0)
     }
 }
 
@@ -55,6 +63,23 @@ pub struct Written {
     pub versification: String,
     pub unmapped_chapters: Vec<String>,
     pub mapped_verses: usize,
+    /// Books with a title or introduction (`<Book>.0.0`).
+    pub intros: usize,
+    /// Books dropped for having no verse text whose introduction went with them.
+    pub intros_without_text: usize,
+    /// Front and back matter written (`FRT.0.0`, `GLO.0.0`…).
+    pub parts: usize,
+}
+
+/// A Bible's front or back matter (SPEC.md §4.2): a preface, an
+/// introduction to the whole Bible, a glossary. `part` names it (the USFM
+/// id: `FRT`, `INT`, `GLO`, `BAK`, `CNC`, `TDX`, `OTH`).
+#[derive(Debug, Clone)]
+pub struct Matter {
+    pub part: String,
+    pub text: VerseText,
+    /// Before the first book (`true`) or after the last.
+    pub front: bool,
 }
 
 /// What [`write_bible`] needs besides the text.
@@ -111,19 +136,35 @@ fn last_verse(vs: &BTreeMap<u32, VerseText>) -> u32 {
 }
 
 pub fn write_bible(books_in: &[BookText], opt: &BibleOptions<'_>, out: &Path) -> Result<Written> {
+    write_bible_with(books_in, &[], opt, out)
+}
+
+/// [`write_bible`] with front and back matter.
+pub fn write_bible_with(books_in: &[BookText], matter: &[Matter], opt: &BibleOptions<'_>, out: &Path) -> Result<Written> {
     let kjv = &v11n::KJV;
     let mut w_stats = Written::default();
     let mut books: Vec<&BookText> = books_in.iter().filter(|b| b.has_text()).collect();
     w_stats.books_without_text = books_in.len() - books.len();
+    w_stats.intros_without_text = books_in.iter().filter(|b| !b.has_text() && b.chapters.get(&0).is_some_and(|c| c.values().any(|v| !v.tokens.is_empty()))).count();
+    for b in &books {
+        if let Some(c) = b.chapters.get(&0)
+            && c.keys().any(|v| *v != 0)
+        {
+            return Err(crate::Error::Invalid(format!("{} has verses in chapter 0: only verse 0, the introduction, may be there", b.book.osis)));
+        }
+    }
     books.sort_by_key(|b| sheaf_refs::book_index(b.book.osis));
     let chapter_matches = |b: &BookText, c: u32, vs: &BTreeMap<u32, VerseText>| kjv.verses(b.book, c).is_some_and(|n| n == last_verse(vs));
     let in_kjv = |b: &BookText| kjv.chapters(b.book).is_some();
-    let is_kjv = books.iter().filter(|b| in_kjv(b)).all(|b| b.chapters.iter().all(|(c, vs)| chapter_matches(b, *c, vs)));
+    let is_kjv = books.iter().filter(|b| in_kjv(b)).all(|b| b.numbered().all(|(c, vs)| chapter_matches(b, *c, vs)));
     let scheme = if is_kjv { kjv.scheme.to_string() } else { format!("bible.{}", opt.scheme_slug) };
     w_stats.versification = scheme.clone();
 
     // explicit rows must name verses that exist on both sides
     for (own, to) in opt.ref_map {
+        if own.chapter == 0 || to.chapter == 0 {
+            return Err(crate::Error::Invalid(format!("the mapping names an introduction ({} → {}); introductions are not mapped", own.osis(), to.osis())));
+        }
         let here = books.iter().find(|b| b.book.osis == own.book.osis).and_then(|b| b.chapters.get(&own.chapter)).is_some_and(|vs| vs.contains_key(&own.verse));
         if !here {
             return Err(crate::Error::Invalid(format!("the mapping names {}, which this text does not have", own.osis())));
@@ -136,9 +177,15 @@ pub fn write_bible(books_in: &[BookText], opt: &BibleOptions<'_>, out: &Path) ->
         return Err(crate::Error::Invalid("a mapping was given, but the numbering already matches the KJV".into()));
     }
 
+    let mut parts = std::collections::BTreeSet::new();
+    for m in matter {
+        if !crate::is_part_id(&m.part) || !parts.insert(m.part.as_str()) {
+            return Err(crate::Error::Invalid(format!("front or back matter named {:?}: a name of its own is needed (FRT, INT, GLO…), not a Bible book", m.part)));
+        }
+    }
     let mut used: Vec<LayerDef<'static>> = Vec::new();
     for b in &books {
-        for t in b.chapters.values().flat_map(|c| c.values()).flat_map(|v| v.tokens.iter()) {
+        for t in b.chapters.values().flat_map(|c| c.values()).flat_map(|v| v.tokens.iter()).chain(matter.iter().flat_map(|m| m.text.tokens.iter())) {
             for (l, _) in &t.values {
                 if !used.iter().any(|d| d.id == l) {
                     let d = (opt.layer)(l).ok_or_else(|| crate::Error::UnknownLayer(l.clone()))?;
@@ -171,11 +218,40 @@ pub fn write_bible(books_in: &[BookText], opt: &BibleOptions<'_>, out: &Path) ->
         w.add_layer(d)?;
     }
     let col_layer = |l: &str| used.iter().any(|d| d.id == l && d.kind == LayerKind::TokenCol);
+    let write_matter = |w: &mut Writer, front: bool, st: &mut Written| -> Result<()> {
+        for m in matter.iter().filter(|m| m.front == front) {
+            let mut range = None;
+            for t in &m.text.tokens {
+                let pos = write_token(w, t, &col_layer, st)?;
+                range = Some((range.map_or(pos, |(f, _)| f), pos));
+            }
+            if let Some((f, l)) = range {
+                w.add_part(&scheme, &m.part, f, l)?;
+                st.parts += 1;
+            }
+        }
+        Ok(())
+    };
+    write_matter(&mut w, true, &mut w_stats)?;
     for b in &books {
         w_stats.books += 1;
         let explicit = opt.ref_map.iter().any(|(own, _)| own.book.osis == b.book.osis);
-        let mapped = !is_kjv && !explicit && in_kjv(b) && b.chapters.iter().all(|(c, vs)| chapter_matches(b, *c, vs));
+        let mapped = !is_kjv && !explicit && in_kjv(b) && b.numbered().all(|(c, vs)| chapter_matches(b, *c, vs));
         for (c, vs) in &b.chapters {
+            if *c == 0 {
+                // the title and introduction: before chapter 1, never mapped
+                let Some(intro) = vs.get(&0).filter(|v| !v.tokens.is_empty()) else { continue };
+                let mut range = None;
+                for t in &intro.tokens {
+                    let pos = write_token(&mut w, t, &col_layer, &mut w_stats)?;
+                    range = Some((range.map_or(pos, |(f, _)| f), pos));
+                }
+                if let Some((f, l)) = range {
+                    w.add_verse(&scheme, &VerseRef { book: b.book, chapter: 0, verse: 0 }, f, l)?;
+                    w_stats.intros += 1;
+                }
+                continue;
+            }
             w_stats.chapters += 1;
             let by_rows = opt.ref_map.iter().any(|(own, _)| own.book.osis == b.book.osis && own.chapter == *c);
             if !is_kjv && !mapped && !by_rows {
@@ -186,22 +262,9 @@ pub fn write_bible(books_in: &[BookText], opt: &BibleOptions<'_>, out: &Path) ->
                 let mut first = None;
                 let mut last_pos = 0;
                 for t in &pv.tokens {
-                    let pos = w.push_token("main", &t.text, &t.after)?;
+                    let pos = write_token(&mut w, t, &col_layer, &mut w_stats)?;
                     first.get_or_insert(pos);
                     last_pos = pos;
-                    w_stats.tokens += 1;
-                    // column values first, while the writer still buffers the token
-                    let mut values: Vec<&(String, String)> = t.values.iter().collect();
-                    values.sort_by_key(|(l, _)| !col_layer(l));
-                    let mut seq: BTreeMap<&str, i64> = BTreeMap::new();
-                    for (l, val) in values {
-                        let s = seq.entry(l.as_str()).or_default();
-                        w.add_token_value(l, pos, *s, val)?;
-                        *s += 1;
-                        if l == "strongs" {
-                            w_stats.strongs += 1;
-                        }
-                    }
                 }
                 match first {
                     Some(f) => w.add_verse(&scheme, &r, f, last_pos)?,
@@ -228,6 +291,7 @@ pub fn write_bible(books_in: &[BookText], opt: &BibleOptions<'_>, out: &Path) ->
             }
         }
     }
+    write_matter(&mut w, false, &mut w_stats)?;
     for (own, to) in opt.ref_map {
         w.add_ref_map(&scheme, &own.osis(), kjv.scheme, &to.osis(), "full")?;
         w_stats.mapped_verses += 1;
@@ -238,6 +302,25 @@ pub fn write_bible(books_in: &[BookText], opt: &BibleOptions<'_>, out: &Path) ->
         return Err(crate::Error::Invalid(format!("the result does not validate: {}", problems.join("; "))));
     }
     Ok(w_stats)
+}
+
+/// Write one token and its values.
+fn write_token(w: &mut Writer, t: &BuiltToken, col_layer: &dyn Fn(&str) -> bool, st: &mut Written) -> Result<i64> {
+    let pos = w.push_token("main", &t.text, &t.after)?;
+    st.tokens += 1;
+    // column values first, while the writer still buffers the token
+    let mut values: Vec<&(String, String)> = t.values.iter().collect();
+    values.sort_by_key(|(l, _)| !col_layer(l));
+    let mut seq: BTreeMap<&str, i64> = BTreeMap::new();
+    for (l, val) in values {
+        let s = seq.entry(l.as_str()).or_default();
+        w.add_token_value(l, pos, *s, val)?;
+        *s += 1;
+        if l == "strongs" {
+            st.strongs += 1;
+        }
+    }
+    Ok(pos)
 }
 
 /// A verse that fits a neighbouring verse of the reference better than its own.
@@ -279,7 +362,7 @@ pub fn verse_shift(reference: &crate::Resource, bible: &crate::Resource) -> crat
     type Bag = HashMap<String, i64>;
     let (ks, bs) = (reference.versification()?, bible.versification()?);
     let bags = |r: &crate::Resource, scheme: &str| -> crate::Result<HashMap<String, Bag>> {
-        let mut st = r.sql().prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND first_pos IS NOT NULL")?;
+        let mut st = r.sql().prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND chapter > 0 AND first_pos IS NOT NULL")?;
         let rows: Vec<(String, i64, i64)> = st.query_map([scheme], |x| Ok((x.get(0)?, x.get(1)?, x.get(2)?)))?.collect::<std::result::Result<_, _>>()?;
         let mut out = HashMap::new();
         for (v, f, l) in rows {
@@ -410,7 +493,7 @@ pub fn strongs_check(reference: &crate::Resource, bible: &crate::Resource) -> cr
     let (ks, bs) = (reference.versification()?, bible.versification()?);
     let verses = |r: &crate::Resource, scheme: &str| -> crate::Result<Vec<(String, Words)>> {
         let numbers = r.layer_values("strongs")?;
-        let mut st = r.sql().prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND first_pos IS NOT NULL ORDER BY first_pos")?;
+        let mut st = r.sql().prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND chapter > 0 AND first_pos IS NOT NULL ORDER BY first_pos")?;
         let rows: Vec<(String, i64, i64)> = st.query_map([scheme], |x| Ok((x.get(0)?, x.get(1)?, x.get(2)?)))?.collect::<std::result::Result<_, _>>()?;
         let mut out = Vec::with_capacity(rows.len());
         for (v, f, l) in rows {

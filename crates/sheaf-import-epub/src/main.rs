@@ -179,6 +179,9 @@ fn report(b: &sheaf_import_epub::Book) {
     if s.list_numbers + s.formulas > 0 {
         println!("numbered list items: {}  formulas given in text: {}", s.list_numbers, s.formulas);
     }
+    if s.tables + s.pages > 0 {
+        println!("tables: {}  printed page numbers: {}", s.tables, s.pages);
+    }
     for (what, n) in &s.left_out {
         println!("LEFT OUT: {what} ×{n}");
     }

@@ -150,7 +150,7 @@ fn read_sheaf_as_read(r: &Resource) -> Result<BTreeMap<String, Vec<Word>>> {
     let word = |pos: i64| Word { norm: norms[&pos].1.clone(), strongs: strongs.get(&pos).cloned().unwrap_or_default() };
     let own = r.versification()?;
     let mut out = BTreeMap::new();
-    let mut st = db.prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1")?;
+    let mut st = db.prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND chapter > 0")?;
     let rows = st.query_map([&own], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?)))?;
     for row in rows {
         let (vref, first, last) = row?;
@@ -411,7 +411,7 @@ fn same_text(a: PathBuf, b: PathBuf, min_pct: f64) -> Result<bool> {
         bail!("the two files use different versifications ({scheme} and {})", rb.versification()?);
     }
     let verses = |r: &Resource| -> Result<BTreeMap<String, (i64, i64)>> {
-        let mut st = r.sql().prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND first_pos IS NOT NULL")?;
+        let mut st = r.sql().prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND chapter > 0 AND first_pos IS NOT NULL")?;
         Ok(st.query_map([&scheme], |x| Ok((x.get::<_, String>(0)?, (x.get(1)?, x.get(2)?))))?.collect::<std::result::Result<_, _>>()?)
     };
     let (va, vb) = (verses(&ra)?, verses(&rb)?);
@@ -679,7 +679,7 @@ fn commentary_quotes(bible: PathBuf, commentary: PathBuf, style: String, max: us
     };
     let mut verse: HashMap<String, HashSet<String>> = HashMap::new();
     {
-        let mut st = b.sql().prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND first_pos IS NOT NULL")?;
+        let mut st = b.sql().prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND chapter > 0 AND first_pos IS NOT NULL")?;
         let rows: Vec<(String, i64, i64)> = st.query_map([&own], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<std::result::Result<_, _>>()?;
         for (v, f, l) in rows {
             verse.insert(v, words(&b, f, l)?.into_iter().collect());

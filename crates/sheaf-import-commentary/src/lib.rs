@@ -46,6 +46,26 @@ pub struct Run {
     /// The id of the picture this run is the caption (or alt text) of
     /// (SPEC.md §15): readers draw the picture before it.
     pub figure: Option<String>,
+    /// The table this run is in (SPEC.md §12.1), numbered through the
+    /// builder so that neighbouring tables stay apart.
+    pub table: Option<u32>,
+    /// Set on the first run of a table cell.
+    pub cell: Option<Cell>,
+    /// In a header cell.
+    pub cell_head: bool,
+    /// Printed pages that begin before this run (SPEC.md §12.2), by label.
+    pub pages: Vec<String>,
+}
+
+/// Where a table cell starts.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Cell {
+    /// It starts a row.
+    pub row: bool,
+    /// Empty cells before it in its row.
+    pub empty_before: u32,
+    /// Columns and rows it spans, when more than one: `2`, `1x3`, `2x2`.
+    pub span: Option<String>,
 }
 
 /// A picture to store (SPEC.md §15). Its type and size are read from its
@@ -113,6 +133,15 @@ pub struct RunBuilder {
     fresh: bool,
     figure: Option<String>,
     figure_from: usize,
+    /// The table being built, and how many have been begun.
+    table: Option<u32>,
+    tables: u32,
+    /// A cell begun with no text yet, and whether the current cell is a header.
+    cell: Option<Cell>,
+    head: bool,
+    /// [`RunBuilder::row`] was called and no cell has begun since.
+    row_open: bool,
+    pages: Vec<String>,
 }
 
 impl RunBuilder {
@@ -129,7 +158,8 @@ impl RunBuilder {
         for part in s.split_inclusive(char::is_whitespace) {
             let word = part.trim_end();
             if !word.is_empty() {
-                let same = !self.fresh && self.runs.last().is_some_and(|r| r.styles == styles && r.refs == refs && r.block == block && r.footnotes.is_empty() && r.figure == self.figure);
+                let same = !self.fresh
+                    && self.runs.last().is_some_and(|r| r.styles == styles && r.refs == refs && r.block == block && r.footnotes.is_empty() && r.figure == self.figure && r.table == self.table && r.cell_head == self.head);
                 if same {
                     let r = self.runs.last_mut().expect("checked");
                     if self.space {
@@ -142,7 +172,22 @@ impl RunBuilder {
                     {
                         r.space = true;
                     }
-                    self.runs.push(Run { text: word.into(), styles: styles.to_vec(), refs: refs.to_vec(), block, break_before: self.brk.take(), figure: self.figure.clone(), ..Run::default() });
+                    let cell = self.cell.take();
+                    // a cell's start is its own break
+                    let brk = if cell.is_some() { self.brk = None; None } else { self.brk.take() };
+                    self.runs.push(Run {
+                        text: word.into(),
+                        styles: styles.to_vec(),
+                        refs: refs.to_vec(),
+                        block,
+                        break_before: brk,
+                        figure: self.figure.clone(),
+                        table: self.table,
+                        cell,
+                        cell_head: self.head && self.table.is_some(),
+                        pages: std::mem::take(&mut self.pages),
+                        ..Run::default()
+                    });
                     self.fresh = false;
                 }
                 self.space = false;
@@ -185,9 +230,75 @@ impl RunBuilder {
         self.brk("par");
     }
 
+    /// Begin a table (SPEC.md §12.1), in a paragraph of its own.
+    pub fn begin_table(&mut self) {
+        self.end_table();
+        self.brk("par");
+        self.tables += 1;
+        self.table = Some(self.tables);
+    }
+
+    /// Begin a row; its first cell follows with [`RunBuilder::cell`].
+    pub fn row(&mut self) {
+        if self.table.is_some() {
+            self.cell = Some(Cell { row: true, empty_before: 0, span: None });
+            self.head = false;
+            self.row_open = true;
+        }
+    }
+
+    /// Begin a cell: a header cell or not, and the columns and rows it
+    /// spans (`2`, `1x3`) when more than one.
+    pub fn cell(&mut self, head: bool, span: Option<String>) {
+        if self.table.is_none() {
+            return;
+        }
+        self.cell = Some(match self.cell.take() {
+            // the row's first cell
+            Some(c) if c.row && self.row_open => Cell { span, ..c },
+            // the cell before had no text
+            Some(c) => Cell { empty_before: c.empty_before + 1, span, ..c },
+            None => Cell { row: false, empty_before: 0, span },
+        });
+        self.row_open = false;
+        self.head = head;
+        self.fresh = true;
+        self.space = false;
+    }
+
+    /// End the table begun by [`RunBuilder::begin_table`].
+    pub fn end_table(&mut self) {
+        if self.table.take().is_some() {
+            self.cell = None;
+            self.head = false;
+            self.brk("par");
+        }
+    }
+
+    /// A printed page begins here (SPEC.md §12.2): `label` as printed
+    /// (`12`, `xiv`). It goes on the next run.
+    pub fn page(&mut self, label: &str) {
+        let label = label.trim();
+        if !label.is_empty() {
+            self.pages.push(label.to_string());
+            self.fresh = true;
+        }
+    }
+
+    /// In a table begun by [`RunBuilder::begin_table`].
+    pub fn in_table(&self) -> bool {
+        self.table.is_some()
+    }
+
+    /// The runs so far. Pages begun after the last of them stay, for the
+    /// text that follows (the next section's).
     pub fn take(&mut self) -> Vec<Run> {
         self.end_figure("");
-        std::mem::take(self).runs
+        self.end_table();
+        let pages = std::mem::take(&mut self.pages);
+        let runs = std::mem::take(self).runs;
+        self.pages = pages;
+        runs
     }
 }
 
@@ -233,6 +344,9 @@ pub struct Written {
     pub uncovered: Vec<String>,
     /// Links to dictionary entries that don't exist: kept as plain text.
     pub dead_links: usize,
+    /// Tables, and printed page numbers placed.
+    pub tables: usize,
+    pub pages: usize,
 }
 
 /// One unit to write: its key, the layer value covering it, and its text.
@@ -253,11 +367,44 @@ fn unique(keys: &mut BTreeMap<String, usize>, base: String) -> String {
     if *n == 1 { base } else { format!("{base}~{n}") }
 }
 
+/// Declare the table and page layers the runs use (SPEC.md §12.1, §12.2).
+fn table_page_layers<'a>(w: &mut Writer, runs: impl Iterator<Item = &'a Run>) -> Result<()> {
+    let (mut tables, mut spans, mut heads, mut pages) = (false, false, false, false);
+    for r in runs {
+        tables |= r.table.is_some();
+        spans |= r.cell.as_ref().is_some_and(|c| c.span.is_some());
+        heads |= r.cell_head;
+        pages |= !r.pages.is_empty();
+    }
+    let attr = |id: &'static str, description: &'static str| LayerDef { id, kind: LayerKind::TokenAttr, search: false, value_scheme: None, description, license: None, attribution: None };
+    if tables {
+        w.add_layer(&span("table", false, "A table: covers its cells' text; the value tells neighbouring tables apart (1, 2, … in the unit)"))?;
+    }
+    if heads {
+        w.add_layer(&span("cell.head", false, "1: a header cell's text"))?;
+    }
+    if spans {
+        w.add_layer(&attr("cell.span", "Columns and rows a cell spans, on its first token: 2, 1x3, 2x2"))?;
+    }
+    if pages {
+        w.add_layer(&attr("page.before", "A printed page begins before this token: its number or label as printed"))?;
+    }
+    Ok(())
+}
+
 fn layers(w: &mut Writer) -> Result<()> {
     w.add_layer(&span("block", false, "heading; passage (the Bible text being explained); verse (poetry)"))?;
     w.add_layer(&span("style", false, "b, i or sc (small capitals)"))?;
     w.add_layer(&span("ref", false, "The reference this text cites, as <scheme>:<OSIS> or <scheme>:<entry key>"))?;
-    w.add_layer(&LayerDef { id: "break.before", kind: LayerKind::TokenAttr, search: false, value_scheme: None, description: "par or line: what starts before this token", license: None, attribution: None })?;
+    w.add_layer(&LayerDef {
+        id: "break.before",
+        kind: LayerKind::TokenAttr,
+        search: false,
+        value_scheme: None,
+        description: "par or line: what starts before this token; in a table, row (a row's first cell) or cell (the next cell; repeated for empty cells before it)",
+        license: None,
+        attribution: None,
+    })?;
     w.add_layer(&LayerDef { id: "footnote", kind: LayerKind::TokenData, search: false, value_scheme: None, description: "Footnote attached after this token", license: None, attribution: None })?;
     Ok(())
 }
@@ -290,6 +437,8 @@ fn write_units(w: &mut Writer, scheme: &str, units: &[Unit<'_>], link: &dyn Fn(&
     let mut st = Written::default();
     for (i, u) in units.iter().enumerate() {
         let (mut first, mut last) = (None, 0);
+        // tables numbered within their unit: 1, 2, …
+        let mut tables: BTreeMap<u32, usize> = BTreeMap::new();
         let mut spans: Vec<(&str, i64, i64, String)> = Vec::new();
         // neighbouring runs with the same value share one span
         let mut add = |layer: &'static str, pos: i64, v: String| match spans.iter_mut().rev().find(|s| s.0 == layer && s.2 == pos - 1 && s.3 == v) {
@@ -302,8 +451,31 @@ fn write_units(w: &mut Writer, scheme: &str, units: &[Unit<'_>], link: &dyn Fn(&
             last = pos;
             st.runs += 1;
             st.words += r.text.split_whitespace().count();
-            if let Some(b) = r.break_before {
-                w.add_token_value("break.before", pos, 0, b)?;
+            let mut seq = 0;
+            if let Some(c) = &r.cell {
+                // `row` starts a row's first cell; each `cell` a further one (empty ones included)
+                let cells = if c.row { c.empty_before } else { c.empty_before + 1 };
+                for b in std::iter::once("row").filter(|_| c.row).chain(std::iter::repeat_n("cell", cells as usize)) {
+                    w.add_token_value("break.before", pos, seq, b)?;
+                    seq += 1;
+                }
+                if let Some(s) = &c.span {
+                    w.add_token_value("cell.span", pos, 0, s)?;
+                }
+            } else if let Some(b) = r.break_before {
+                w.add_token_value("break.before", pos, seq, b)?;
+            }
+            for (i, p) in r.pages.iter().enumerate() {
+                w.add_token_value("page.before", pos, i as i64, p)?;
+                st.pages += 1;
+            }
+            if let Some(t) = r.table {
+                let n = tables.len() + 1;
+                let k = *tables.entry(t).or_insert(n);
+                add("table", pos, k.to_string());
+                if r.cell_head {
+                    add("cell.head", pos, "1".into());
+                }
             }
             for (i, n) in r.footnotes.iter().enumerate() {
                 w.add_token_value("footnote", pos, i as i64, n)?;
@@ -329,6 +501,7 @@ fn write_units(w: &mut Writer, scheme: &str, units: &[Unit<'_>], link: &dyn Fn(&
         for (layer, v) in &u.cover {
             w.add_span_attr(layer, first, last, v)?;
         }
+        st.tables += tables.len();
         for (layer, a, b, v) in spans {
             st.refs += usize::from(layer == "ref");
             w.add_span_attr(layer, a, b, &v)?;
@@ -372,6 +545,7 @@ pub fn write_dictionary_with(entries: &[DictEntry], also: &[Vec<String>], pics: 
     w.add_stream("main", "", "Dictionary text")?;
     w.add_layer(&span("headword", true, "The word or name this entry explains (covers the whole entry)"))?;
     layers(&mut w)?;
+    table_page_layers(&mut w, entries.iter().flat_map(|e| &e.runs))?;
     pictures(&mut w, pics, entries.iter().flat_map(|e| &e.runs))?;
     let mut keys = BTreeMap::new();
     let units: Vec<Unit<'_>> = entries
@@ -449,6 +623,7 @@ pub fn write_book_with(sections: &[Section], pics: &[Picture], meta: &[(String, 
         w.add_layer(&span("day.part", false, "The section's part of its day, as the book names it (covers the whole section)"))?;
     }
     layers(&mut w)?;
+    table_page_layers(&mut w, sections.iter().flat_map(|s| &s.runs))?;
     pictures(&mut w, pics, sections.iter().flat_map(|s| &s.runs))?;
     let filled: Vec<Vec<Run>> = sections
         .iter()
@@ -508,6 +683,7 @@ pub fn write_with(entries: &[Entry], pics: &[Picture], meta: &[(String, String)]
     w.add_stream("main", "", "Commentary text")?;
     w.add_layer(&span("passage", true, "The passage this entry comments on, as <scheme>:<OSIS> (covers the whole entry)"))?;
     layers(&mut w)?;
+    table_page_layers(&mut w, entries.iter().flat_map(|e| &e.runs))?;
     pictures(&mut w, pics, entries.iter().flat_map(|e| &e.runs))?;
     let mut keys = BTreeMap::new();
     let units: Vec<Unit<'_>> = entries

@@ -120,3 +120,31 @@ fn dictionary_entries_and_links() {
     assert_eq!(col("SELECT value FROM sheaf_span_attr s JOIN sheaf_layer l USING (lid) WHERE l.id = 'ref' ORDER BY s.id"), ["dictionary.test:MOSES", "bible.kjv:Exod.4.14"]);
     assert_eq!(col("SELECT value FROM sheaf_span_attr s JOIN sheaf_layer l USING (lid) WHERE l.id = 'headword' ORDER BY s.id"), ["Aaron", "Moses", "Moses"]);
 }
+
+#[test]
+fn page_breaks_and_tables() {
+    let d = std::env::temp_dir().join(format!("sheaf-thml-pages-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    let f = d.join("v.xml");
+    std::fs::write(
+        &f,
+        r#"<?xml version="1.0"?><ThML><ThML.head><DC.Rights>Public domain.</DC.Rights></ThML.head><ThML.body>
+<div1 title="Title Page"><pb n="i"/><h1>Not imported</h1></div1>
+<div1 title="Jude"><div2 title="Introduction"><pb n="1" id="Jude.i-Page_1"/><p>About Jude.</p>
+<table border="0"><tr><td colspan="1" rowspan="1">Name</td><td colspan="2">Meaning</td></tr><tr><td>Jude</td><td/><td>praise<pb n="2"/> him</td></tr></table>
+<p>After.</p></div2></div1></ThML.body></ThML>"#,
+    )
+    .unwrap();
+    let (e, st) = thml::read(&[&f], &[]).unwrap();
+    assert_eq!((st.tables, st.pages), (1, 2), "the title page's page is left with it");
+    let runs = &e[0].runs;
+    let run = |t: &str| runs.iter().find(|r| r.text.starts_with(t)).unwrap_or_else(|| panic!("{t}"));
+    assert_eq!(run("About").pages, ["1"]);
+    assert_eq!(run("him").pages, ["2"]);
+    assert!(run("Name").cell.as_ref().unwrap().row);
+    assert_eq!(run("Meaning").cell.as_ref().unwrap().span.as_deref(), Some("2"));
+    assert_eq!(run("praise").cell.as_ref().unwrap().empty_before, 1);
+    assert_eq!(run("After").table, None);
+    assert!(run("Jude").table.is_some());
+}
