@@ -59,6 +59,9 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 - `text.normalization` (`NFC`, `NFD` or `source`)
 - `refmap.<from>.<to>.default` (see §4.3)
 - `resource.cover`: the id of a picture (§15) that shows the resource, such as a book's cover
+- `resource.credits`: the works and people the source names (editors, contributors, its own sources), as text, one per line
+- `provenance.history`: the source's dated revisions, as text, one per line, newest first
+- `layer.<layer id>.value.<value>`: what a coded value of that layer means, e.g. `layer.oshb.note.value.c` = "We read one or more accents in L differently than BHS". Readers MAY show it beside the value.
 
 Packaging metadata (a Scripture Burrito manifest, signatures, checksums) lives outside the database, in the package. That will be specified separately.
 
@@ -169,7 +172,7 @@ Lemma IDs other than Strong's, cross-walks between morphology code systems, synt
 
 ## 7. Readings
 
-`sheaf_reading` pairs a base span in the main stream with an alternative span in another stream. Either side may be empty; for example, a qere with no ketiv has no base. This is a minimal precursor of the full textual-apparatus profile planned in PLAN.md §4.4.
+`sheaf_reading` pairs a base span in the main stream with an alternative span in another stream. Either side may be empty; for example, a qere with no ketiv has no base. Kinds so far: `qere` (what is read for a written ketiv, stream `qere`) and `accent` (the same words with other accents, such as the Decalogue's two accentuations; stream `accent`, prefix `c`). Readers that don't know a kind ignore it; its stream's tokens are never part of the running text. This is a minimal precursor of the full textual-apparatus profile planned in PLAN.md §4.4.
 
 ## 8. Optional indexes
 
