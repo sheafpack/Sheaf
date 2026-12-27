@@ -174,7 +174,10 @@ fn report(b: &sheaf_import_epub::Book) {
         println!("pictures left out (drawn in SVG markup, on the web, or in notes without a description): {}", s.images);
     }
     if !s.empty_sections.is_empty() {
-        println!("sections left out (only a heading): {}", s.empty_sections.join("; "));
+        println!("contents entries left out (no text of their own): {}", s.empty_sections.join("; "));
+    }
+    if !s.headings_kept.is_empty() {
+        println!("headings with nothing under them, kept as text in the next section: {}", s.headings_kept.join("; "));
     }
     if s.list_numbers + s.formulas > 0 {
         println!("numbered list items: {}  formulas given in text: {}", s.list_numbers, s.formulas);

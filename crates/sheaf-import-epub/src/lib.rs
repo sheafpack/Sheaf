@@ -85,9 +85,15 @@ pub struct Stats {
     /// What was left out and isn't counted above, by kind: sound, video,
     /// embedded objects and formulas without a text form.
     pub left_out: std::collections::BTreeMap<String, usize>,
-    /// Sections with nothing but a heading and no subsections: left out
-    /// (title pages, an endnotes page whose notes now sit in the text).
+    /// Contents entries left out: sections with no text of their own and no
+    /// subsections (outside `--start-at`/`--end-at`, a title page that was only
+    /// a picture), and endnotes or footnotes pages whose notes now sit in the text.
     pub empty_sections: Vec<String>,
+    /// Sections with only a heading and no subsections (a title page's lines,
+    /// a credit, a publisher's list): no longer sections of their own, their
+    /// headings kept as text at the start of the next section (the last ones
+    /// at the end of the book).
+    pub headings_kept: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -315,16 +321,63 @@ fn finish(laid: html::Laid, title: &str, stats: &mut Stats) -> Vec<Section> {
             merged[i] = true;
         }
     }
-    let keep: Vec<bool> =
-        (0..n).map(|i| !merged[i] && (!empty(&sections[i]) || sections.get(i + 1).is_some_and(|x| x.depth > sections[i].depth))).collect();
+    // a section with only a heading is kept when a subsection under it has text
+    let mut text_under = vec![false; n];
+    for i in (0..n).rev() {
+        let mut j = i + 1;
+        while j < n && sections[j].depth > sections[i].depth {
+            if !empty(&sections[j]) {
+                text_under[i] = true;
+                break;
+            }
+            j += 1;
+        }
+    }
+    let keep: Vec<bool> = (0..n).map(|i| !merged[i] && (!empty(&sections[i]) || text_under[i])).collect();
+    // an endnotes page whose notes now sit in the text, or Gutenberg's licence
+    // heading (its text is left out as boilerplate)
+    let furniture = |s: &Section| {
+        let t = s.title.trim_end_matches([':', '.']).to_lowercase();
+        matches!(t.as_str(), "endnotes" | "footnotes" | "notes") || t.starts_with("the full project gutenberg")
+    };
     let mut new_index = vec![None; n];
     let mut k = 0;
+    // a section with only a heading: its heading lines go to the next section
+    // kept, so no text is lost
+    let mut carried: Vec<sheaf_import_commentary::Run> = Vec::new();
+    let mut carried_from: Vec<usize> = Vec::new();
     for i in 0..n {
         if keep[i] {
+            if !carried.is_empty() {
+                sections[i].runs.splice(0..0, std::mem::take(&mut carried));
+            }
+            for j in carried_from.drain(..) {
+                new_index[j] = Some(k);
+            }
             new_index[i] = Some(k);
             k += 1;
-        } else if !merged[i] && (i > 0 || !sections[i].runs.is_empty()) {
+        } else if merged[i] {
+        } else if !sections[i].runs.is_empty() && !furniture(&sections[i]) {
+            stats.headings_kept.push(sections[i].title.clone());
+            carried.extend(std::mem::take(&mut sections[i].runs));
+            carried_from.push(i);
+        } else if i > 0 || !sections[i].runs.is_empty() {
             stats.empty_sections.push(sections[i].title.clone());
+        }
+    }
+    // the last ones join the end of the book
+    if !carried.is_empty() {
+        match (0..n).rev().find(|&i| keep[i]) {
+            Some(last) => {
+                if let Some(first) = carried.first_mut() {
+                    first.break_before.get_or_insert("par");
+                }
+                sections[last].runs.extend(carried);
+                for j in carried_from {
+                    new_index[j] = new_index[last];
+                }
+            }
+            None => return Vec::new(),
         }
     }
     // links to a merged label lead to the section it joined

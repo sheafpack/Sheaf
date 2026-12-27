@@ -572,7 +572,10 @@ fn run(cli: Cli) -> Result<ExitCode> {
             out!("sections {}  runs {}  words {}  links {}  footnotes {}", w.entries, w.runs, w.words, w.refs, w.footnotes);
             out!("Bible references {}  notes {} (left out {})  images left out {}  links left plain {}", st.scripture, st.notes, st.notes_lost, st.images, w.dead_links);
             if !st.empty_sections.is_empty() {
-                out!("sections left out (only a heading): {}", st.empty_sections.join("; "));
+                out!("contents entries left out (no text of their own): {}", st.empty_sections.join("; "));
+            }
+            if !st.headings_kept.is_empty() {
+                out!("headings with nothing under them, kept as text in the next section: {}", st.headings_kept.join("; "));
             }
             for (what, n) in &st.left_out {
                 out!("LEFT OUT: {what} ×{n}");

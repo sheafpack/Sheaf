@@ -405,3 +405,34 @@ fn tables_and_page_numbers() {
     assert_eq!(span("cell.head", "Years").as_deref(), Some("1"));
     assert_eq!(span("cell.head", "Asa"), None);
 }
+
+#[test]
+fn a_heading_with_nothing_under_it_is_kept_as_text() {
+    // a credit under the title page, with an entry of its own in the contents,
+    // and a link to it from the second sermon
+    let (p, d) = make("credit", |f| {
+        for (name, body) in f.iter_mut() {
+            match *name {
+                "OEBPS/nav.xhtml" => *body = body.replace(
+                    r#"<li><span>Part I</span>"#,
+                    r#"<li><a href="text/title.xhtml#credit">The Title-page Credit</a></li><li><span>Part I</span>"#,
+                ),
+                "OEBPS/text/title.xhtml" => *body = body.replace("</section>", r#"<h4 id="credit">The title page is from a design by C. Artist.</h4></section>"#),
+                "OEBPS/text/two.xhtml" => *body = body.replace("is the substance.", r#"is the substance (<a href="title.xhtml#credit">the credit</a>)."#),
+                _ => {}
+            }
+        }
+    });
+    let b = sheaf_import_epub::read(&p, &Options::default()).unwrap();
+    let titles: Vec<&str> = b.sections.iter().map(|s| s.title.as_str()).collect();
+    assert_eq!(titles, ["Part I", "The First Sermon", "Its Application", "The Second Sermon"]);
+    assert_eq!(b.stats.empty_sections, ["Titlepage", "Endnotes"]);
+    assert_eq!(b.stats.headings_kept, ["The Title-page Credit"]);
+    // its line opens the next section, as a heading
+    let first = &b.sections[0].runs[0];
+    assert_eq!((first.text.as_str(), first.block), ("The title page is from a design by C. Artist.", Some("heading")));
+    // and a link to it leads there
+    let link = b.sections[3].runs.iter().find(|r| r.text == "the credit").unwrap();
+    assert_eq!(link.refs, ["section:0"]);
+    let _ = std::fs::remove_dir_all(d);
+}
