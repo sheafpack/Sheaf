@@ -19,7 +19,14 @@
 //!
 //! The importer also
 //! - keeps Strong's numbers, supplied words ([brackets]), paragraph
-//!   classes, headings, cross-references and footnotes.
+//!   classes, headings, cross-references and footnotes;
+//! - keeps every other column (D44): each word's transliteration and parsing
+//!   (`bsb.translit`, `bsb.parsing`; the long forms as the codes' meanings in
+//!   meta `layer.bsb.parsing.value.<code>`), the BSB's edition marks
+//!   (`bsb.editions`) and the MSB's word numbers on the word's first English
+//!   word; the Hebrew/Greek where no target word was found (`bsb.original`);
+//!   and words with no English word of their own (`bsb.other_words`). The
+//!   header must match exactly, so a new column fails the import.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -65,6 +72,17 @@ pub struct Stats {
     pub hebrew: AlignStats,
     pub greek: AlignStats,
     pub aligned_tokens: usize,
+    /// words with their transliteration and parsing on their first English word
+    pub words_kept: usize,
+    /// words with no English word of their own (untranslated "-", translated with
+    /// another ". . .", "vvv"), kept on a neighbouring English word (`bsb.other_words`)
+    pub other_words: usize,
+    /// rows whose long parsing isn't their code's meaning (`bsb.parsing.long`)
+    pub parsing_exceptions: usize,
+    /// parsing codes, with their meanings in meta (`layer.bsb.parsing.value.<code>`)
+    pub parsing_codes: usize,
+    /// words no target token was found for, whose Hebrew or Greek is kept (`bsb.original`)
+    pub originals_kept: usize,
 }
 
 pub struct Source<'a> {
@@ -87,6 +105,14 @@ mod col {
     pub const VERSE: usize = 3;
     pub const LANG: usize = 4;
     pub const ORIG: usize = 5;
+    /// the word with its editions marked (BSB); the Greek (MSB, whose column 5 is a word number)
+    pub const MARKED: usize = 6;
+    pub const TRANSLIT: usize = 7;
+    pub const PARSING: usize = 8;
+    pub const PARSING_LONG: usize = 9;
+    pub const SPACE: usize = 16;
+    /// added by the importer: the MSB's word number, from its column 5
+    pub const WORD_NUMBER: usize = 23;
     pub const STR_HEB: usize = 10;
     pub const STR_GRK: usize = 11;
     pub const VERSE_ID: usize = 12;
@@ -118,6 +144,10 @@ impl Row {
     }
     fn has_orig(&self) -> bool {
         !self.get(col::ORIG).trim().is_empty()
+    }
+    /// A row about a Hebrew or Greek word (two rows in the BSB carry only a parsing)
+    fn is_word(&self) -> bool {
+        (col::ORIG..=col::STR_GRK).any(|i| !self.get(i).trim().is_empty())
     }
 }
 
@@ -373,15 +403,25 @@ fn read_rows(path: &Path, version_col: &str) -> Result<Vec<Row>> {
     let mut lines = text.lines();
     let header = lines.next().unwrap_or("");
     let hcols: Vec<&str> = header.split('\t').map(str::trim).collect();
-    for (i, want) in [(col::HEB_SORT, "Heb Sort"), (col::GRK_SORT, "Greek Sort"), (col::VERSE_ID, "VerseId"), (col::ENGLISH, version_col), (col::FOOTNOTE, "footnotes")] {
-        if hcols.get(i).copied() != Some(want) {
-            return Err(Error::Data { line: 1, msg: format!("unexpected header: column {i} is {:?}, expected {want:?}", hcols.get(i)) });
+    // every column, so that a new one fails the import rather than being left out (D44)
+    let msb = version_col == "MSB version";
+    let (sort, word, marked) = if msb { ("MSB Sort", "MT Greek", "MT Greek") } else { ("BSB Sort", "WLC / Nestle Base TR RP WH NE NA SBL", "WLC / Nestle Base {TR} ⧼RP⧽ (WH) 〈NE〉 [NA] ‹SBL› [[ECM]]") };
+    let want = [
+        "Heb Sort", "Greek Sort", sort, "Verse", "Language", word, marked, "Translit", "Parsing", "Parsing", "Str Heb", "Str Grk", "VerseId", "Hdg", "Crossref", "Par", "Space", "begQ", version_col, "pnc", "endQ", "footnotes", "End text",
+    ];
+    if hcols != want {
+        return Err(Error::Data { line: 1, msg: format!("unexpected header {hcols:?}, expected {want:?}") });
+    }
+    let rows: Vec<Row> = lines.enumerate().map(|(i, l)| Row { line: i + 2, cols: l.trim_end_matches('\r').split('\t').map(str::to_string).collect() }).collect();
+    for r in &rows {
+        if r.cols.len() > want.len() && r.cols[want.len()..].iter().any(|c| !c.trim().is_empty()) {
+            return Err(Error::Data { line: r.line, msg: "text after the last column".into() });
+        }
+        if !r.get(col::SPACE).trim().is_empty() {
+            return Err(Error::Data { line: r.line, msg: format!("the Space column holds {:?}, not known yet", r.get(col::SPACE)) });
         }
     }
-    Ok(lines
-        .enumerate()
-        .map(|(i, l)| Row { line: i + 2, cols: l.trim_end_matches('\r').split('\t').map(str::to_string).collect() })
-        .collect())
+    Ok(rows)
 }
 
 /// The MSB's tables number the doxology Romans 14:24-26; the publisher's
@@ -435,11 +475,12 @@ pub fn import(src: &Source<'_>, out: &Path) -> Result<Stats> {
             return Err(Error::Data { line: 2, msg: "the MSB tables do not start at Matthew 1:1".into() });
         }
         for r in &mut nt {
-            // column 5 is a word number here; the Greek stands in column 6
-            let greek = r.get(col::ORIG + 1).to_string();
-            if let Some(c) = r.cols.get_mut(col::ORIG) {
-                *c = greek;
-            }
+            // column 5 is a word number here (kept in WORD_NUMBER); the Greek stands in column 6
+            let greek = r.get(col::MARKED).to_string();
+            let number = r.get(col::ORIG).trim().to_string();
+            r.cols.resize(col::WORD_NUMBER, String::new());
+            r.cols.push(number);
+            r.cols[col::ORIG] = greek;
         }
         move_doxology(&mut nt)?;
         rows.extend(nt);
@@ -488,6 +529,14 @@ pub fn import(src: &Source<'_>, out: &Path) -> Result<Stats> {
         }
     }
 
+    // each parsing code's meaning is the long form its rows have most; other long forms stay with their row
+    let mut long_forms: std::collections::BTreeMap<&str, std::collections::BTreeMap<&str, usize>> = Default::default();
+    for r in rows.iter().filter(|r| r.is_word()) {
+        *long_forms.entry(r.get(col::PARSING).trim()).or_default().entry(r.get(col::PARSING_LONG).trim()).or_default() += 1;
+    }
+    let meaning: std::collections::BTreeMap<&str, &str> =
+        long_forms.iter().map(|(c, t)| (*c, t.iter().max_by_key(|(text, n)| (**n, std::cmp::Reverse(**text))).map(|(text, _)| *text).unwrap_or(""))).collect();
+
     // ---- write ----------------------------------------------------------------
     let msb = src.msb_nt.is_some();
     let mut w = Writer::create(out)?;
@@ -522,6 +571,12 @@ pub fn import(src: &Source<'_>, out: &Path) -> Result<Stats> {
         w.set_meta(&format!("layer.{layer}.target"), id)?;
         w.set_meta(&format!("layer.{layer}.target_version"), ver)?;
     }
+    for (code, m) in &meaning {
+        if !code.is_empty() && !m.is_empty() {
+            w.set_meta(&format!("layer.bsb.parsing.value.{code}"), m)?;
+            stats.parsing_codes += 1;
+        }
+    }
     w.add_scheme(SCHEME, "bible", "King James Version versification (used by the BSB)")?;
     w.add_stream("main", "", if msb { "MSB English text" } else { "BSB English text" })?;
     let tid_target = |l: &str| targets.iter().find(|t| t.0 == l).map(|t| format!("tid@{}", t.1));
@@ -535,7 +590,18 @@ pub fn import(src: &Source<'_>, out: &Path) -> Result<Stats> {
         LayerDef { id: "crossref.before", kind: LayerKind::TokenData, search: false, value_scheme: None, description: "Parallel-passage references under the heading before this token", license: None, attribution: None },
         LayerDef { id: "footnote", kind: LayerKind::TokenData, search: false, value_scheme: None, description: "Translator's footnote attached after this token", license: None, attribution: None },
         LayerDef { id: "lang", kind: LayerKind::SpanAttr, search: false, value_scheme: Some("iso639-3"), description: "Language runs", license: None, attribution: None },
+        LayerDef { id: "bsb.translit", kind: LayerKind::TokenCol, search: false, value_scheme: None, description: "The tables' transliteration of the Hebrew/Greek word, on the first English word that translates it", license: None, attribution: None },
+        LayerDef { id: "bsb.parsing", kind: LayerKind::TokenCol, search: false, value_scheme: Some("bsb-parsing"), description: "The tables' parsing code of the Hebrew/Greek word, on the first English word that translates it; meanings in meta layer.bsb.parsing.value.<code>", license: None, attribution: None },
+        LayerDef { id: "bsb.parsing.long", kind: LayerKind::TokenData, search: false, value_scheme: None, description: "The tables' long parsing where it isn't the code's usual meaning", license: None, attribution: None },
+        LayerDef { id: "bsb.original", kind: LayerKind::TokenData, search: false, value_scheme: None, description: "The Hebrew/Greek word as in the tables, where no word of the aligned resource was found for it", license: None, attribution: None },
+        LayerDef { id: "bsb.other_words", kind: LayerKind::TokenData, search: false, value_scheme: None, description: "A Hebrew/Greek word with no English word of its own, on the English word before it in the verse (or the verse's first): tab-separated, the tables' mark (- untranslated, . . . translated with another word, vvv translated in a neighbouring word), the word (editions marked), transliteration, parsing, Strong's, the aligned token (\"!3\": in the same verse), the MSB word number, and the long parsing when it isn't the code's meaning", license: None, attribution: None },
     ];
+    if !msb {
+        layers.push(LayerDef { id: "bsb.editions", kind: LayerKind::TokenAttr, search: false, value_scheme: None, description: "The Greek word with the editions that have it marked, as in the tables: {TR} ⧼RP⧽ (WH) 〈NE〉 [NA] ‹SBL› [[ECM]]; only where some edition lacks it", license: None, attribution: None });
+    }
+    if msb {
+        layers.push(LayerDef { id: "bsb.word_number", kind: LayerKind::TokenCol, search: false, value_scheme: None, description: "The MSB tables' word number (their column 5), on the first English word of the word", license: None, attribution: None });
+    }
     if let Some(vs) = wlc_vs.as_deref() {
         layers.push(LayerDef { id: "align.wlc", kind: LayerKind::TokenCol, search: true, value_scheme: Some(vs), description: "Token ID of the Hebrew/Aramaic word (in the target WLC resource) this English word translates", license: None, attribution: None });
     }
@@ -555,6 +621,9 @@ pub fn import(src: &Source<'_>, out: &Path) -> Result<Stats> {
     let mut footnote_seq: HashMap<i64, i64> = HashMap::new();
     // an opening quote on a row without English words belongs to the next word
     let mut pending_quote = String::new();
+    // words with no English word before any English word of their verse, for its first
+    let mut pending_other: Vec<String> = Vec::new();
+    let mut other_seq: HashMap<i64, i64> = HashMap::new();
 
     let finish_verse = |w: &mut Writer, v: &VerseRef, first: Option<i64>, last: Option<i64>, stats: &mut Stats| -> Result<()> {
         match (first, last) {
@@ -577,6 +646,9 @@ pub fn import(src: &Source<'_>, out: &Path) -> Result<Stats> {
         if !vid.is_empty() {
             let vref = parse_verse(vid).map_err(|e| Error::Data { line: row.line, msg: format!("verse {vid:?}: {e}") })?;
             if let Some((_, prev)) = cur_verse.take() {
+                if !pending_other.is_empty() {
+                    return Err(Error::Data { line: row.line, msg: format!("{} has Hebrew/Greek words but no English word to keep them on", prev.osis()) });
+                }
                 finish_verse(&mut w, &prev, vfirst, vlast, &mut stats)?;
             }
             cur_verse = Some((vnum.to_string(), vref));
@@ -669,6 +741,9 @@ pub fn import(src: &Source<'_>, out: &Path) -> Result<Stats> {
             let before = strip_html(&chunk_raw[..a]);
             Some(before.split_whitespace().filter(|w| w.chars().any(char::is_alphanumeric)).count())
         });
+        // the row's first English word that translates it (the first word, if all are supplied)
+        let mut row_first: Option<i64> = None;
+        let mut first_supplied = false;
         for (k, (clean, supplied)) in cleaned.into_iter().enumerate() {
             // trailing punctuation inside the chunk ("Abel,") goes to `after`
             let end = clean.char_indices().rev().find(|(_, c)| c.is_alphanumeric()).map(|(i, c)| i + c.len_utf8()).unwrap_or(clean.len());
@@ -687,6 +762,14 @@ pub fn import(src: &Source<'_>, out: &Path) -> Result<Stats> {
             vfirst.get_or_insert(pos);
             vlast = Some(pos);
             last_tok = Some((pos, after));
+            if !supplied || row_first.is_none() {
+                row_first = row_first.filter(|_| !first_supplied).or(Some(pos));
+                first_supplied = supplied;
+            }
+            for v in pending_other.drain(..) {
+                let seq = *other_seq.entry(pos).and_modify(|n| *n += 1).or_insert(0);
+                w.add_token_value("bsb.other_words", pos, seq, &v)?;
+            }
             if par_at == Some(k)
                 && let Some(class) = &inline_par
             {
@@ -719,6 +802,56 @@ pub fn import(src: &Source<'_>, out: &Path) -> Result<Stats> {
             if supplied {
                 w.add_token_value("bsb.supplied", pos, 0, "1")?;
                 stats.supplied_tokens += 1;
+            }
+        }
+        // the word's own data: on its first English word, or, with none, on the English word before it
+        if row.is_word() {
+            let code = row.get(col::PARSING).trim();
+            let long = row.get(col::PARSING_LONG).trim();
+            let exception = meaning.get(code).copied().unwrap_or("") != long;
+            if let Some(pos) = row_first {
+                for (layer, value) in [("bsb.translit", row.get(col::TRANSLIT).trim()), ("bsb.parsing", code), ("bsb.word_number", row.get(col::WORD_NUMBER).trim())] {
+                    if !value.is_empty() {
+                        w.add_token_value(layer, pos, 0, value)?;
+                    }
+                }
+                if exception {
+                    w.add_token_value("bsb.parsing.long", pos, 0, long)?;
+                    stats.parsing_exceptions += 1;
+                }
+                let (word, marked) = (row.get(col::ORIG).trim(), row.get(col::MARKED).trim());
+                if word != marked {
+                    w.add_token_value("bsb.editions", pos, 0, marked)?;
+                }
+                if target.is_none() && !word.is_empty() {
+                    w.add_token_value("bsb.original", pos, 0, word)?;
+                    stats.originals_kept += 1;
+                }
+                stats.words_kept += 1;
+            } else {
+                let fields = [
+                    strip_html(row.get(col::ENGLISH)).trim().to_string(),
+                    row.get(col::MARKED).trim().to_string(),
+                    row.get(col::TRANSLIT).trim().to_string(),
+                    code.to_string(),
+                    strongs.clone().unwrap_or_default(),
+                    // relative within the verse ("!3"), as the alignments are (SPEC §6.1)
+                    target.map(|t| t.strip_prefix(vref.osis().as_str()).filter(|r| r.starts_with('!')).unwrap_or(t).to_string()).unwrap_or_default(),
+                    row.get(col::WORD_NUMBER).trim().to_string(),
+                    if exception { long.to_string() } else { String::new() },
+                ];
+                if exception {
+                    stats.parsing_exceptions += 1;
+                }
+                let value = fields.join("\t");
+                stats.other_words += 1;
+                match vlast {
+                    Some(pos) => {
+                        let seq = *other_seq.entry(pos).and_modify(|n| *n += 1).or_insert(0);
+                        w.add_token_value("bsb.other_words", pos, seq, &value)?;
+                    }
+                    None => pending_other.push(value),
+                }
             }
         }
         // footnotes, the punctuation of rows without English words, and
@@ -774,6 +907,10 @@ pub fn import(src: &Source<'_>, out: &Path) -> Result<Stats> {
                 let after = format!("{punct} ");
                 let pos = w.push_token("main", body, &after)?;
                 w.add_token_value("bsb.supplied", pos, 0, "1")?;
+                for v in pending_other.drain(..) {
+                    let seq = *other_seq.entry(pos).and_modify(|n| *n += 1).or_insert(0);
+                    w.add_token_value("bsb.other_words", pos, seq, &v)?;
+                }
                 stats.tokens += 1;
                 stats.supplied_tokens += 1;
                 stats.end_text_words += 1;
@@ -784,6 +921,9 @@ pub fn import(src: &Source<'_>, out: &Path) -> Result<Stats> {
         }
     }
     if let Some((_, v)) = cur_verse.take() {
+        if !pending_other.is_empty() {
+            return Err(Error::Data { line: 0, msg: format!("{} has Hebrew/Greek words but no English word to keep them on", v.osis()) });
+        }
         finish_verse(&mut w, &v, vfirst, vlast, &mut stats)?;
     }
 
@@ -821,6 +961,48 @@ mod tests {
         let got = align_verse(&words(&[("x", "G1"), ("k", "G2"), ("k", "G2")]), &words(&[("k", "G2"), ("k", "G2"), ("k", "G2"), ("x", "G1")]));
         assert!(got.iter().all(|(s, d, _)| (*s == 0) == (*d == 3)), "{got:?}");
         assert!(shared(&src, &dst) > 0.5);
+    }
+
+    /// Each word's transliteration and parsing go on its first English word; a word with
+    /// none goes on the English word before it, or the verse's first.
+    #[test]
+    fn keeps_each_words_own_data() {
+        let dir = std::env::temp_dir().join(format!("sheaf-bsb-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let tables = dir.join("bsb_tables.tsv");
+        let header = "Heb Sort\tGreek Sort\tBSB Sort\tVerse\tLanguage\tWLC / Nestle Base TR RP WH NE NA SBL\tWLC / Nestle Base {TR} ⧼RP⧽ (WH) \u{2329}NE\u{232a} [NA] ‹SBL› [[ECM]]\tTranslit\tParsing\tParsing\tStr Heb\tStr Grk\tVerseId\tHdg\tCrossref\tPar\tSpace\tbegQ\t BSB version \tpnc\tendQ\tfootnotes\tEnd text";
+        let row = |c: &[&str]| -> String {
+            let mut v: Vec<&str> = vec![""; 23];
+            for (i, x) in c.iter().enumerate() {
+                v[i] = x;
+            }
+            v.join("\t")
+        };
+        let rows = [
+            row(&["2", "0", "1", "1", "Hebrew", "אֵ֥ת", "אֵ֥ת", "’êṯ", "DirObjM", "Direct object marker", "853", "", "Genesis 1:1", "", "", "", "", "", " - "]),
+            row(&["1", "0", "2", "1", "Hebrew", "בְּרֵאשִׁ֖ית", "בְּרֵאשִׁ֖ית", "bə·rê·šîṯ", "Prep-b | N-fs", "Preposition-b | Noun - feminine singular", "7225", "", "", "", "", "", "", "", " [In] the beginning "]),
+            row(&["3", "0", "3", "1", "Hebrew", "אֱלֹהִ֑ים", "אֱלֹהִ֑ים", "’ĕ·lō·hîm", "N-mp", "Noun - masculine plural", "430", "", "", "", "", "", "", "", " God "]),
+            row(&["4", "0", "4", "1", "Hebrew", "בָּרָ֣א", "בָּרָ֣א", "bā·rā", "N-mp", "a slip", "1254", "", "", "", "", "", "", "", " vvv "]),
+        ];
+        std::fs::write(&tables, format!("{header}\n{}\n", rows.join("\n"))).unwrap();
+        let out = dir.join("t.sheaf");
+        let _ = std::fs::remove_file(&out);
+        let st = import(&Source { tables: &tables, revision: "t", msb_nt: None, wlc: None, gnt: None }, &out).unwrap();
+        assert_eq!((st.words_kept, st.other_words, st.parsing_exceptions), (2, 2, 1));
+        let r = Resource::open(&out).unwrap();
+        let tok = |tid: &str| r.pos_of_tid(tid).unwrap();
+        let vals = |layer: &str, tid: &str| r.token_values(layer, tok(tid)).unwrap();
+        // "[In]" is supplied: the word's data is on "the", its first word that translates it
+        assert!(vals("bsb.translit", "Gen.1.1!1").is_empty());
+        assert_eq!(vals("bsb.translit", "Gen.1.1!2"), ["bə·rê·šîṯ"]);
+        assert_eq!(vals("bsb.parsing", "Gen.1.1!2"), ["Prep-b | N-fs"]);
+        assert_eq!(r.meta("layer.bsb.parsing.value.N-mp").unwrap().as_deref(), Some("Noun - masculine plural"));
+        // with no aligned resource, the Hebrew itself is kept
+        assert_eq!(vals("bsb.original", "Gen.1.1!4"), ["אֱלֹהִ֑ים"]);
+        // the untranslated word before any English goes on the verse's first word; "vvv" on the word before it
+        assert_eq!(vals("bsb.other_words", "Gen.1.1!1"), ["-\tאֵ֥ת\t’êṯ\tDirObjM\tH853\t\t\t"]);
+        assert_eq!(vals("bsb.other_words", "Gen.1.1!4"), ["vvv\tבָּרָ֣א\tbā·rā\tN-mp\tH1254\t\t\ta slip"]);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]
