@@ -8,6 +8,7 @@
 
 pub mod creeds_json;
 pub mod heidelberg1879;
+pub mod schaff;
 
 use std::path::Path;
 

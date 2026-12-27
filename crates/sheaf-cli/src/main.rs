@@ -377,6 +377,29 @@ enum ImportSource {
         #[arg(long, default_value = "HC")]
         abbrev: String,
     },
+    /// A confession, catechism or creed from Schaff's Creeds of Christendom (CCEL's ThML of vol. II or III), in English
+    Schaff {
+        /// The volume's file (creeds2.xml or creeds3.xml)
+        volume: PathBuf,
+        /// Which document: belgic, thirty-nine-articles, …
+        #[arg(long)]
+        document: String,
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+        #[arg(long)]
+        id: String,
+        /// The short name its parts are cited with, e.g. BC
+        #[arg(long)]
+        abbrev: String,
+        #[arg(long)]
+        title: Option<String>,
+        /// The volume file's SHA-256 (12 hex)
+        #[arg(long)]
+        revision: String,
+        /// Print the sections and the report only
+        #[arg(long)]
+        contents: bool,
+    },
     /// A book from an EPUB file (SPEC §14); `sheaf-epub` is the same converter on its own
     Epub {
         epub: PathBuf,
@@ -600,6 +623,23 @@ fn run(cli: Cli) -> Result<ExitCode> {
             let doc = sheaf_import_confessions::heidelberg1879::read(&pages, &naming)?;
             let slug = naming.abbrev.to_lowercase();
             confession(&doc, &slug, &output)?;
+        }
+        Cmd::Import { source: ImportSource::Schaff { volume, document, output, id, abbrev, title, revision, contents } } => {
+            let vol = sheaf_import_confessions::schaff::Volume::read(&volume)?;
+            let naming = sheaf_import_confessions::Naming { id, title, abbrev, revision };
+            let doc = sheaf_import_confessions::schaff::read(&vol, &document, &naming)?;
+            if contents {
+                for s in &doc.sections {
+                    let words: usize = s.runs.iter().map(|r| r.text.split_whitespace().count()).sum();
+                    println!("{:>6}  {}{}", words, "  ".repeat(s.depth), s.title);
+                }
+                for (what, n) in &doc.report {
+                    println!("  {what}: {n}");
+                }
+            } else {
+                let output = output.context("--output is needed unless --contents")?;
+                confession(&doc, &document, &output)?;
+            }
         }
         Cmd::Import {
             source: ImportSource::Epub { epub, output, license, permitted_uses, license_notes, attribution, id, title, abbrev, source, revision, published, skip, no_scripture },

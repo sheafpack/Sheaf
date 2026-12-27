@@ -352,6 +352,24 @@ fn reference_at(s: &str, i: usize) -> Option<(Vec<Found>, usize)> {
         };
         c.spaces();
         let start = c.i;
+        // `Matt. xi. 23; xvi. 18`: after a Roman chapter, the next one
+        // with its verse
+        if semi
+            && roman
+            && let Some(r) = c.roman()
+        {
+            match item(&mut c, r, true, false) {
+                Some((ch, osis)) => {
+                    chapter = ch;
+                    out.push(Found { start, end: c.i, osis });
+                    continue;
+                }
+                None => {
+                    c.i = save;
+                    break;
+                }
+            }
+        }
         let Some(n) = c.number() else {
             c.i = save;
             break;
@@ -447,6 +465,14 @@ mod tests {
         assert_eq!(refs("Ps. cxix. 105"), ["Ps.119.105"]);
         assert_eq!(refs("Isa. liii."), ["Isa.53"]);
         assert_eq!(refs("Heb. XI. 6"), ["Heb.11.6"]);
+        // chapters after semicolons, in Roman numerals
+        assert_eq!(refs("Matt. xi. 23; xvi. 18; Luke x. 15"), ["Matt.11.23", "Matt.16.18", "Luke.10.15"]);
+        assert_eq!(refs("Rev. i. 18; vi. 8; xx. 13, 14"), ["Rev.1.18", "Rev.6.8", "Rev.20.13", "Rev.20.14"]);
+        assert_eq!(refs("1 Pet. iii. 18, 19; iv.6; comp. Eph. iv. 8"), ["1Pet.3.18", "1Pet.3.19", "1Pet.4.6", "Eph.4.8"]);
+        assert_eq!(spans("Matt. xi. 23; xvi. 18"), ["Matt. xi. 23", "xvi. 18"]);
+        // a Roman numeral that isn't a chapter with its verse ends the list
+        assert_eq!(refs("Rom. viii. 28; i. e. the elect"), ["Rom.8.28"]);
+        assert_eq!(refs("Rom. viii. 28; vi and more"), ["Rom.8.28"]);
     }
 
     #[test]

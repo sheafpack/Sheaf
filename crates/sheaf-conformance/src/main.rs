@@ -853,6 +853,101 @@ fn proof_quotes(bible: PathBuf, book: PathBuf, max: usize) -> Result<bool> {
     Ok(ok)
 }
 
+/// A transcription compared with the OCR text of a scan of the same
+/// printing: words of the book's main text (outside `lang` spans, the
+/// other languages a book quotes) that the scan's text never has. OCR
+/// garbles words, so a word missing from the scan is only a question;
+/// each is listed with its neighbours and what the scan has between the
+/// same neighbours, for a reader to settle. A transcription slip shows up
+/// as a word the scan prints otherwise (`tbeir`, scan `their`).
+fn scan_words(book: PathBuf, max: usize, scans: Vec<PathBuf>) -> Result<bool> {
+    use sheaf_core::text::latin_norm;
+    let words = |t: &str| -> Vec<String> { t.split(|c: char| !c.is_alphabetic() && c != '\'' && c != '\u{2019}').map(latin_norm).filter(|w| !w.is_empty()).collect() };
+    // the scans' words, with words broken at a line's end joined; an empty
+    // word between files
+    let mut seq: Vec<String> = Vec::new();
+    for f in &scans {
+        let t = String::from_utf8_lossy(&std::fs::read(f).with_context(|| format!("{}", f.display()))?).into_owned();
+        let mut joined = String::with_capacity(t.len());
+        let mut lines = t.lines().peekable();
+        while let Some(l) = lines.next() {
+            match l.trim_end().strip_suffix('-') {
+                Some(head) if lines.peek().is_some() => joined.push_str(head.trim_end()),
+                _ => {
+                    joined.push_str(l);
+                    joined.push('\n');
+                }
+            }
+        }
+        seq.extend(words(&joined));
+        seq.push(String::new());
+    }
+    let mut at: HashMap<&str, Vec<usize>> = HashMap::new();
+    for (i, w) in seq.iter().enumerate() {
+        at.entry(w.as_str()).or_default().push(i);
+    }
+    // the book's text
+    let r = Resource::open(&book)?;
+    let mut skip: HashSet<i64> = HashSet::new();
+    if let Some(l) = r.layer("lang")? {
+        let spans: Vec<(i64, i64)> = r.sql().prepare("SELECT first_pos, last_pos FROM sheaf_span_attr WHERE lid = ?1")?.query_map([l.lid], |x| Ok((x.get(0)?, x.get(1)?)))?.collect::<std::result::Result<_, _>>()?;
+        for (f, l) in spans {
+            skip.extend(f..=l);
+        }
+    }
+    let breaks: HashSet<i64> = match r.layer("break.before")? {
+        Some(l) => r.sql().prepare("SELECT pos FROM sheaf_token_attr WHERE lid = ?1")?.query_map([l.lid], |x| x.get(0))?.collect::<std::result::Result<_, _>>()?,
+        None => HashSet::new(),
+    };
+    let mut text = String::new();
+    {
+        let mut st = r.sql().prepare("SELECT pos, text, after FROM sheaf_token WHERE stream IS NULL OR stream = 'main' ORDER BY pos")?;
+        let mut rows = st.query([])?;
+        while let Some(row) = rows.next()? {
+            let (pos, t, after): (i64, String, String) = (row.get(0)?, row.get(1)?, row.get(2)?);
+            if breaks.contains(&pos) {
+                text.push('\n');
+            }
+            if skip.contains(&pos) {
+                text.push('\n');
+                continue;
+            }
+            text.push_str(&t);
+            text.push_str(&after);
+        }
+    }
+    let mine = words(&text);
+    let mut missing = 0;
+    for (i, w) in mine.iter().enumerate() {
+        if at.contains_key(w.as_str()) {
+            continue;
+        }
+        missing += 1;
+        let before = &mine[i.saturating_sub(3)..i];
+        let after = &mine[i + 1..(i + 4).min(mine.len())];
+        // the scan's words between the same neighbours
+        let mut scan = None;
+        if let Some(last) = before.last() {
+            'found: for &b in at.get(last.as_str()).into_iter().flatten() {
+                if b + 1 < before.len() || seq[b + 1 - before.len()..=b] != *before {
+                    continue;
+                }
+                for k in b + 1..(b + 6).min(seq.len()) {
+                    if seq.len() >= k + after.len() && seq[k..k + after.len()] == *after {
+                        scan = Some(seq[b + 1..k].join(" "));
+                        break 'found;
+                    }
+                }
+            }
+        }
+        println!("  {w}: {} [{w}] {}; scan: {}", before.join(" "), after.join(" "), scan.map(|s| format!("{s:?}")).unwrap_or_else(|| "not found".into()));
+    }
+    println!("{} words, {missing} not in the scan's text", mine.len());
+    let ok = missing <= max;
+    println!("result: {} ({missing} words not in the scan; at most {max})", if ok { "PASS" } else { "FAIL" });
+    Ok(ok)
+}
+
 fn main() -> Result<std::process::ExitCode> {
     let mut args = std::env::args().skip(1);
     match args.next().as_deref() {
@@ -940,6 +1035,17 @@ fn main() -> Result<std::process::ExitCode> {
             let ok = commentary_quotes(bible, commentary, style, max)?;
             Ok(if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
         }
-        _ => bail!("usage: sheaf-conformance <tahot|bsb-text|align-strongs|lexicon-coverage|lexicon-refs|commentary-quotes|same-text|verse-shift|strongs-check> ..."),
+        Some("scan-words") => {
+            let usage = "usage: sheaf-conformance scan-words <book.sheaf> <max> <scan OCR text>...";
+            let book = PathBuf::from(args.next().context(usage)?);
+            let max: usize = args.next().context(usage)?.parse().context(usage)?;
+            let scans: Vec<PathBuf> = args.map(PathBuf::from).collect();
+            if scans.is_empty() {
+                bail!("{usage}");
+            }
+            let ok = scan_words(book, max, scans)?;
+            Ok(if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
+        }
+        _ => bail!("usage: sheaf-conformance <tahot|bsb-text|align-strongs|lexicon-coverage|lexicon-refs|commentary-quotes|proof-quotes|scan-words|same-text|verse-shift|strongs-check> ..."),
     }
 }

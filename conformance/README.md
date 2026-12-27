@@ -205,6 +205,46 @@ R=2ae21a4c5387ecc91f474c9d3d67c826d2a6b9d5; C=data/sources/creeds-json/repo/cree
 
 - `proof-quotes` (HC): 299 proofs quote four or more words; on average 98.1% of them are in the verses cited; none below 50%. PASS.
 
+## Schaff's *Creeds of Christendom* (2026-12-27)
+
+- Philip Schaff, *The Creeds of Christendom* (Harper & Brothers, 1877; fourth edition revised by David S. Schaff, 1905 and 1919): public domain. CCEL's ThML, whose `DC.Rights` says "Public Domain", downloaded into `data/sources/ccel-schaff-creeds/`: `creeds2.xml` (SHA-256 `412c952ff096…`) from `https://ccel.org/ccel/s/schaff/creeds2.xml`, `creeds3.xml` (`756adf1ddd46…`) likewise. The 1931 edition's additions (vol. III Part Fourth, vol. II Appendix VII) are left out until they are public domain everywhere we publish.
+- Each document is its own English resource; the other languages Schaff prints with it, his tables and notes on it are left to the volumes (to come as books of their own). The reader (`schaff` module) refuses any element, attribute, class, style property or language it doesn't know, and any CCEL link that isn't a KJV passage unless it is mended from its printed text (`LINKS`).
+- The scans: the Internet Archive's `creedsofchriste03scha` (1877) and `TheCreedsOfChristendomV3` (1919) for vol. III, `creedschristendo02scha` for vol. II, their OCR text (`…_djvu.txt`) in `data/sources/ia-schaff/`. Transcription slips are mended only where the scans print otherwise (`TEXT` in `schaff.rs`, each a whole phrase; one that doesn't match fails the import).
+
+```
+S=data/sources/ccel-schaff-creeds; O=data/out/confessions; V3="data/sources/ia-schaff/creedsofchriste03scha.txt data/sources/ia-schaff/TheCreedsOfChristendomV3.txt"
+./target/release/sheaf import schaff $S/creeds3.xml --document belgic -o $O/belgic.sheaf --id org.ccel.schaff.creeds.belgic --abbrev BC --revision 756adf1ddd46
+./target/release/sheaf import schaff $S/creeds3.xml --document thirty-nine-articles -o $O/thirty-nine-articles.sheaf --id org.ccel.schaff.creeds.thirty-nine-articles --abbrev 39A --revision 756adf1ddd46
+./target/release/sheaf import schaff $S/creeds3.xml --document articles-of-religion-1801 -o $O/articles-of-religion-1801.sheaf --id org.ccel.schaff.creeds.articles-of-religion-1801 --abbrev AR1801 --revision 756adf1ddd46
+./target/release/sheaf import schaff $S/creeds3.xml --document canons-of-dort -o $O/canons-of-dort.sheaf --id org.ccel.schaff.creeds.canons-of-dort --abbrev CD --revision 756adf1ddd46
+./target/release/sheaf import schaff $S/creeds2.xml --document ecumenical-creeds -o $O/ecumenical-creeds.sheaf --id org.ccel.schaff.creeds.ecumenical --abbrev EC --revision 412c952ff096
+./target/release/sheaf-conformance scan-words $O/belgic.sheaf 2 $V3
+./target/release/sheaf-conformance scan-words $O/thirty-nine-articles.sheaf 18 $V3
+./target/release/sheaf-conformance scan-words $O/articles-of-religion-1801.sheaf 4 $V3
+./target/release/sheaf-conformance scan-words $O/canons-of-dort.sheaf 0 $V3
+./target/release/sheaf-conformance scan-words $O/ecumenical-creeds.sheaf 4 data/sources/ia-schaff/creedschristendo02scha.txt
+```
+
+- `scan-words` is the independent check of the transcription: each word of the English text that the scans' OCR never has, with what the scans have between the same neighbours. Every one listed was read; the limits are those cases, and a new one fails. It found the misspelt words among the 20 slips mended (`OP`/`PROM` for `OF`/`FROM`, `tbeir`, `editlons`, `iustiflcation`, `Saltation`, `sonls` for `souls`, `évanigelique` …); a wrong word (`the truer Church`) was found by reading beside the scan, the numbers `IV.`/`XXXII.` for `IX.`/`XXXIII.` and `Aet. XII.` were caught by the importer's numbering checks, and a stray full stop (`genius and. necessary`) by reading.
+  - Belgic (2): `Guy` (scan `Gcy`), `Belge` (scan `Beige`).
+  - 1571 Articles (18): the Latin title `ECCLESIÆ ANGLICANÆ` and the names `Waterland`, `Perry` in Schaff's introduction, and 14 old spellings the OCR garbles (`Iob`, `turne`, `consyderation`, `speakyng` (scan `speaJci/ng`, `speahyng`), `worthie` (`Oftheworthiereceauing`), `parteynyng` (split by the OCR's columns) …).
+  - 1801 Articles (4): the same Latin title and names.
+  - Ecumenical Creeds (4): Chalcedon's italic `inconfusedly … inseparably` (scan `inconfusedhj, unchanfjeahly, indivisihly, insejoarahJij`) and `infinites` (`intinites`).
+- CCEL's soft hyphens (U+00AD, 21 in vol. III) are taken out of words; a note whose printed references the reader of prose would read otherwise is written as references if it is only references, or kept as printed and reported (the Belgic's `Apocal. xxii. 20`, read as Rev. 22:20, is the one).
+
+### Result (2026-12-27)
+
+| | Parts | Notes | Printed pages | Pack | Installed |
+|---|---|---|---|---|---|
+| Belgic Confession (BC) | 37 articles | 3 | 54 | 24 KB | 0.29 MB |
+| Thirty-Nine Articles, 1571 (39A) | 39 articles | 4 | 31 | 16 KB | 0.26 MB |
+| Articles of Religion, 1801 (AR1801) | 39 articles (XXI by its title only, as printed) | 1 | 29 | 15 KB | 0.26 MB |
+| Canons of Dort (CD) | 4 heads, 59 articles (`1.7`, `3/4.1`) and the Conclusion | 5 | 17 | 18 KB | 0.26 MB |
+| Ecumenical Creeds (EC) | Apostles', Nicene, Chalcedon, Athanasian (`Ath 1`–`Ath 44`) | 9 | 10 | 11 KB | 0.23 MB |
+
+- `scan-words`: PASS for all five (2, 18, 4, 0 and 4 words, each read). `proof-quotes` has nothing to check in them (no proof texts printed in full).
+- The Canons in this English have no Rejection of Errors; Schaff gives those only in the Latin, which goes with the volume.
+
 ## USFM Bibles (eBible.org, downloaded 2026-12-02)
 
 `verse-shift` compares each verse with the KJV verse it maps to and with that verse's neighbours.

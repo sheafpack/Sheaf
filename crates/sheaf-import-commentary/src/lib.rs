@@ -56,7 +56,8 @@ pub struct Run {
     /// Printed pages that begin before this run (SPEC.md §12.2), by label.
     pub pages: Vec<String>,
     /// Other `span-attr` values covering this run: `article` (SPEC.md
-    /// §14.1) or a source's own layer, declared by the writer's caller.
+    /// §14.1), `lang` (§6), or a source's own layer, declared by the
+    /// writer's caller.
     /// Neighbouring runs with the same value share one span.
     pub spans: Vec<(&'static str, String)>,
 }
@@ -642,7 +643,7 @@ pub fn write_book_layers(sections: &[Section], pics: &[Picture], extra: &[LayerD
         let mut values: Vec<&str> = s.article.iter().map(String::as_str).collect();
         for r in &s.runs {
             for (l, v) in &r.spans {
-                if *l != "article" && !extra.iter().any(|d| d.id == *l) {
+                if !matches!(*l, "article" | "lang") && !extra.iter().any(|d| d.id == *l) {
                     return Err(Error::Invalid(format!("section {:?} uses the layer {l}, which isn't declared", s.title)));
                 }
                 // a value begins again only where the run before lacked it
@@ -685,6 +686,9 @@ pub fn write_book_layers(sections: &[Section], pics: &[Picture], extra: &[LayerD
     }
     if !articles.is_empty() {
         w.add_layer(&span("article", true, "The number this part is cited by, without the document's name: 1, 1.6, 21, LD 7"))?;
+    }
+    if sections.iter().flat_map(|s| &s.runs).any(|r| r.spans.iter().any(|(l, _)| *l == "lang")) {
+        w.add_layer(&span("lang", false, "ISO 639-3 code of the language of a run of text where it isn't the book's: lat, grc, deu"))?;
     }
     for d in extra {
         w.add_layer(d)?;
