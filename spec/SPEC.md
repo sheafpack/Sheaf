@@ -320,7 +320,7 @@ Measured with the reference tools (2026-11-30):
 | Resource | Pack | Installed, no optional indexes |
 |---|---|---|
 | WLC with OSHB morphology | 3.1 MB | 22.5 MB |
-| Greek NT (TAGNT, 8 editions) | 1.7 MB | 14.1 MB |
+| Greek NT (TAGNT, 8 editions, every column; 2026-12-26) | 2.6 MB | 20.3 MB |
 | BSB with Hebrew/Greek alignments | 2.3 MB | 25.1 MB |
 
 Possible future extensions, not planned unless needed: **layer packs** (text first, about 1 MB, study layers later) and **patch packs** (updates as binary deltas; a 20-word correction to the WLC is about 2.4 KB).

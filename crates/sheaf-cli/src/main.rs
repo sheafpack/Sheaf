@@ -326,6 +326,9 @@ enum ImportSource {
         /// Edition whose words form the main text (NA28 NA27 Tyn SBL WH Treg TR Byz)
         #[arg(long, default_value = "NA28")]
         edition: String,
+        /// Keep the Spanish glosses (their licence through OpenGNT isn't stated: not for publishing)
+        #[arg(long)]
+        spanish: bool,
     },
     /// Berean Standard Bible from bsb_tables.tsv, aligned to Sheaf Hebrew/Greek
     /// resources; with --msb-nt, the Majority Standard Bible
@@ -542,9 +545,9 @@ fn run(cli: Cli) -> Result<ExitCode> {
             out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
             out!("{stats:#?}");
         }
-        Cmd::Import { source: ImportSource::Tagnt { files, output, revision, edition } } => {
+        Cmd::Import { source: ImportSource::Tagnt { files, output, revision, edition, spanish } } => {
             let t = std::time::Instant::now();
-            let src = sheaf_import_stepbible::TagntSource { files: &files, revision: &revision, main_edition: &edition };
+            let src = sheaf_import_stepbible::TagntSource { files: &files, revision: &revision, main_edition: &edition, spanish };
             let stats = sheaf_import_stepbible::import_tagnt(&src, &output).context("TAGNT import failed")?;
             let size = std::fs::metadata(&output)?.len();
             out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
