@@ -176,6 +176,35 @@ T=data/sources/tyndale-open
 
 - `commentary-quotes`: 1,683 single-verse notes quote six or more words; on average 55.0% of those words are in their own BSB verse (the NLT's wording isn't the BSB's). One fits a neighbour better, Job 21:28. It is on the right verse: the NLT's "houses have vanished because of their sins" shares only "their" with the BSB's 21:29, and nothing with the BSB's wording of 21:28 ("tents in which the wicked dwell"). Hence `max` 1. PASS.
 
+## Confessions and catechisms (2026-12-27)
+
+- Creeds.json (github.com/NonlinearFruit/Creeds.json), commit `2ae21a4c5387ecc91f474c9d3d67c826d2a6b9d5`, cloned into `data/sources/creeds-json/repo`. Only the Westminster Confession, Larger and Shorter Catechisms are taken (the Assembly's 1647 text); its Heidelberg (1976) and Belgic (1985) are modern translations, though labelled "Public Domain", and are refused.
+- The Heidelberg Catechism, 1879 translation (Reformed Church in America; Tiffin, Ohio: E. R. Good & Bro.): Wikisource's transcription (`Page:` namespace, all 80 pages proofread), fetched from the API in batches with `rvprop=ids|content` into `data/sources/wikisource-heidelberg/pages2/`; newest page revision 16416954. The Internet Archive scan `heidelbergcatech00refo` and its OCR were used to check numbers and references.
+
+```
+R=2ae21a4c5387ecc91f474c9d3d67c826d2a6b9d5; C=data/sources/creeds-json/repo/creeds; O=data/out/confessions
+./target/release/sheaf import creeds $C/westminster_confession_of_faith.json -o $O/wcf.sheaf --id com.github.nonlinearfruit.creeds.wcf --abbrev WCF --revision $R
+./target/release/sheaf import creeds $C/westminster_larger_catechism.json -o $O/lc.sheaf --id com.github.nonlinearfruit.creeds.lc --abbrev LC --revision $R
+./target/release/sheaf import creeds $C/westminster_shorter_catechism.json -o $O/sc.sheaf --id com.github.nonlinearfruit.creeds.sc --abbrev SC --revision $R
+./target/release/sheaf import heidelberg1879 data/sources/wikisource-heidelberg/pages2/*.json -o $O/hc.sheaf --id org.wikisource.heidelberg-catechism-1879
+./target/release/sheaf-conformance proof-quotes data/out/library/kjv.sheaf $O/hc.sheaf 0
+```
+
+- Creeds.json: every mark in an answer must have its proof and every proof its mark (one mark repeated in the Larger Catechism, Q32, is allowed by name); the text with marks must be the plain text; every reference must be a KJV verse. The Shorter Catechism has no proofs there.
+- The Heidelberg prints its proof texts in full. Its references are read with the edition's own grammar (`Matt. 10;29, 30`, `chap.`, books with one chapter); one it can't read fails the import. Five transcription slips are mended from the scan (two Lord's Day headings, a question number, `Ps. 50;53` for `50;23`, `Job 3;13` for `John 3;13`); 17 references misprinted in the book itself (Matt. 29:41, Acts 22:38, Ezra 18:13 …, each looked up in the scan) are kept as text without a link.
+- `proof-quotes` is the independent check that each printed proof text is the verse it names: for each proof paragraph that quotes four or more words (more than three letters), the share of them in the verses cited, in the KJV. One below 50% fails, and is listed with the verse of its chapter that fits best (that is how `Job 3;13` was found).
+
+### Result (2026-12-27)
+
+| | Parts | Proofs | References | Pack | Installed |
+|---|---|---|---|---|---|
+| Westminster Confession (WCF) | 33 chapters, 172 paragraphs | 582 | 1,850 | 36 KB | 0.30 MB |
+| Larger Catechism (LC) | 196 questions | 1,304 | 2,637 | 47 KB | 0.42 MB |
+| Shorter Catechism (SC) | 107 questions | 0 | 0 | 11 KB | 0.23 MB |
+| Heidelberg 1879 (HC) | 129 questions, 52 Lord's Days, 3 parts | 367 paragraphs | 1,995 links, 17 misprints unlinked | 54 KB | 0.61 MB |
+
+- `proof-quotes` (HC): 299 proofs quote four or more words; on average 98.1% of them are in the verses cited; none below 50%. PASS.
+
 ## USFM Bibles (eBible.org, downloaded 2026-12-02)
 
 `verse-shift` compares each verse with the KJV verse it maps to and with that verse's neighbours.

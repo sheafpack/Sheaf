@@ -743,6 +743,116 @@ fn commentary_quotes(bible: PathBuf, commentary: PathBuf, style: String, max: us
     Ok(ok)
 }
 
+/// Scripture proofs that quote the verse they cite (SPEC.md §14.1: `block`
+/// `proof`, a `ref` and then the verse's words): do the words fit the
+/// verse? For each proof whose first reference is a verse or a range in one
+/// chapter, and whose quotation (the text up to the next reference) has four
+/// or more words of more than three letters, the share of them found in the
+/// cited verses of the Bible. Below 50% is a misprinted or mistyped
+/// reference, listed with the verse nearby the words fit best.
+fn proof_quotes(bible: PathBuf, book: PathBuf, max: usize) -> Result<bool> {
+    use sheaf_core::text::search_norm;
+    let (b, c) = (Resource::open(&bible)?, Resource::open(&book)?);
+    let own = b.versification()?;
+    let words = |r: &Resource, f: i64, l: i64| -> Result<Vec<String>> {
+        Ok(r.tokens(f, l)?.iter().flat_map(|t| t.text.split(|ch: char| !ch.is_alphanumeric() && ch != '\u{2019}' && ch != '\'').map(search_norm).collect::<Vec<_>>()).filter(|w| w.chars().count() > 3 && !w.chars().all(|c| c.is_ascii_digit())).collect())
+    };
+    let mut verse: HashMap<String, HashSet<String>> = HashMap::new();
+    {
+        let mut st = b.sql().prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND chapter > 0 AND first_pos IS NOT NULL")?;
+        let rows: Vec<(String, i64, i64)> = st.query_map([&own], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<std::result::Result<_, _>>()?;
+        for (v, f, l) in rows {
+            verse.insert(v, words(&b, f, l)?.into_iter().collect());
+        }
+    }
+    let lid = |id: &str| -> Result<i64> { Ok(c.layer(id)?.with_context(|| format!("the book has no {id} layer"))?.lid) };
+    let (block, refl) = (lid("block")?, lid("ref")?);
+    let spans: Vec<(i64, i64)> = c.sql().prepare("SELECT first_pos, last_pos FROM sheaf_span_attr WHERE lid = ?1 AND value = 'proof' ORDER BY first_pos")?.query_map([block], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<std::result::Result<_, _>>()?;
+    // neighbouring proofs share a span: each paragraph is one proof
+    let pars: HashSet<i64> = c
+        .sql()
+        .prepare("SELECT pos FROM sheaf_token_attr WHERE lid = ?1 AND value = 'par'")?
+        .query_map([lid("break.before")?], |r| r.get(0))?
+        .collect::<std::result::Result<_, _>>()?;
+    let mut proofs: Vec<(i64, i64)> = Vec::new();
+    for (f, l) in spans {
+        let mut start = f;
+        for p in f + 1..=l {
+            if pars.contains(&p) {
+                proofs.push((start, p - 1));
+                start = p;
+            }
+        }
+        proofs.push((start, l));
+    }
+    let (mut checked, mut no_quote, mut other, mut sum) = (0usize, 0usize, 0usize, 0.0f64);
+    let mut bad: Vec<String> = Vec::new();
+    for (f, l) in proofs {
+        let refs: Vec<(i64, i64, String)> = c
+            .sql()
+            .prepare_cached("SELECT first_pos, last_pos, value FROM sheaf_span_attr WHERE lid = ?1 AND first_pos BETWEEN ?2 AND ?3 ORDER BY first_pos")?
+            .query_map((refl, f, l), |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+            .collect::<std::result::Result<_, _>>()?;
+        // the first reference, with the items of its list (`John 10;28, 29`): spans that touch
+        let mut group = 0;
+        while group + 1 < refs.len() && refs[group + 1].0 <= refs[group].1 + 1 {
+            group += 1;
+        }
+        let Some((_, z, _)) = refs.get(group) else { continue };
+        let next = refs.get(group + 1).map(|r| r.0 - 1).unwrap_or(l);
+        let mut cited: HashSet<String> = HashSet::new();
+        let mut osis = String::new();
+        let mut whole = false;
+        for (_, _, value) in &refs[..=group] {
+            let (scheme, o) = value.split_once(':').context("a ref without its scheme")?;
+            if scheme != own {
+                bail!("the book cites {scheme}, the Bible is numbered as {own}");
+            }
+            if osis.is_empty() {
+                osis = o.to_string();
+            }
+            // the verses: one, or a range in one chapter
+            let (first, last) = o.split_once('-').unwrap_or((o, o));
+            let (Some((ch, v1)), Some((ch2, v2))) = (first.rsplit_once('.'), last.rsplit_once('.')) else { whole = true; continue };
+            let (Ok(v1), Ok(v2)) = (v1.parse::<i64>(), v2.parse::<i64>()) else { whole = true; continue };
+            if ch != ch2 || ch.matches('.').count() != 1 {
+                whole = true;
+                continue;
+            }
+            for v in v1..=v2 {
+                cited.extend(verse.get(&format!("{ch}.{v}")).into_iter().flatten().cloned());
+            }
+        }
+        if whole {
+            other += 1;
+            continue;
+        }
+        let ch = osis.rsplit_once('.').map(|x| x.0.to_string()).unwrap_or_default();
+        let osis = osis.as_str();
+        let quoted: HashSet<String> = if *z < next { words(&c, z + 1, next)?.into_iter().collect() } else { HashSet::new() };
+        if quoted.len() < 4 {
+            no_quote += 1;
+            continue;
+        }
+        let share = |v: &HashSet<String>| quoted.iter().filter(|w| v.contains(*w)).count() as f64 / quoted.len() as f64;
+        let mine = share(&cited);
+        checked += 1;
+        sum += mine;
+        if mine < 0.5 {
+            let best = (1..=200).filter_map(|n| verse.get(&format!("{ch}.{n}")).map(|w| (n, share(w)))).max_by(|a, b| a.1.total_cmp(&b.1));
+            let best = best.map(|(n, s)| format!("; best in the chapter: {ch}.{n}, {:.0}%", 100.0 * s)).unwrap_or_default();
+            bad.push(format!("{osis}: {:.0}% of its {} quoted words are in it{best}", 100.0 * mine, quoted.len()));
+        }
+    }
+    println!("{checked} proofs quote four or more words: on average {:.1}% of them are in the verses cited; {no_quote} quote fewer; {other} cite whole chapters or across chapters", 100.0 * sum / checked.max(1) as f64);
+    for x in &bad {
+        println!("  {x}");
+    }
+    let ok = bad.len() <= max;
+    println!("result: {} ({} below 50%; at most {max})", if ok { "PASS" } else { "FAIL" }, bad.len());
+    Ok(ok)
+}
+
 fn main() -> Result<std::process::ExitCode> {
     let mut args = std::env::args().skip(1);
     match args.next().as_deref() {
@@ -779,6 +889,14 @@ fn main() -> Result<std::process::ExitCode> {
             let lexicon = PathBuf::from(args.next().context(usage)?);
             let min: f64 = args.next().context(usage)?.parse().context(usage)?;
             let ok = lexicon_coverage(bible, layer, lexicon, min)?;
+            Ok(if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
+        }
+        Some("proof-quotes") => {
+            let usage = "usage: sheaf-conformance proof-quotes <kjv.sheaf> <book.sheaf> <max>";
+            let bible = PathBuf::from(args.next().context(usage)?);
+            let book = PathBuf::from(args.next().context(usage)?);
+            let max: usize = args.next().context(usage)?.parse().context(usage)?;
+            let ok = proof_quotes(bible, book, max)?;
             Ok(if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
         }
         Some("same-text") => {

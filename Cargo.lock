@@ -1797,6 +1797,7 @@ dependencies = [
  "sheaf-fetch",
  "sheaf-import-bsb",
  "sheaf-import-commentary",
+ "sheaf-import-confessions",
  "sheaf-import-epub",
  "sheaf-import-oshb",
  "sheaf-import-stepbible",
@@ -1865,6 +1866,18 @@ dependencies = [
  "quick-xml",
  "resvg",
  "sheaf-core",
+ "sheaf-refs",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "sheaf-import-confessions"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sheaf-core",
+ "sheaf-import-commentary",
  "sheaf-refs",
  "thiserror 2.0.21",
 ]

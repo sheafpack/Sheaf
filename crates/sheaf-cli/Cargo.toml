@@ -17,6 +17,7 @@ sheaf-import-ubs = { path = "../sheaf-import-ubs" }
 sheaf-import-usfm = { path = "../sheaf-import-usfm" }
 sheaf-import-commentary = { path = "../sheaf-import-commentary" }
 sheaf-import-epub = { path = "../sheaf-import-epub" }
+sheaf-import-confessions = { path = "../sheaf-import-confessions" }
 sheaf-pack = { path = "../sheaf-pack" }
 sheaf-refs = { path = "../sheaf-refs" }
 

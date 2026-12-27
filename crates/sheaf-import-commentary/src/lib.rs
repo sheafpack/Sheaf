@@ -55,6 +55,10 @@ pub struct Run {
     pub cell_head: bool,
     /// Printed pages that begin before this run (SPEC.md §12.2), by label.
     pub pages: Vec<String>,
+    /// Other `span-attr` values covering this run: `article` (SPEC.md
+    /// §14.1) or a source's own layer, declared by the writer's caller.
+    /// Neighbouring runs with the same value share one span.
+    pub spans: Vec<(&'static str, String)>,
 }
 
 /// Where a table cell starts.
@@ -110,6 +114,8 @@ pub struct Section {
     pub day: Option<String>,
     /// Its part of that day, as the book says (`morning`, `evening`).
     pub day_part: Option<String>,
+    /// The number the section is cited by (SPEC.md §14.1): `1`, `21`, `LD 7`.
+    pub article: Option<String>,
 }
 
 /// Is it a day of the year as `--MM-DD` (`--02-29` included)?
@@ -142,9 +148,26 @@ pub struct RunBuilder {
     /// [`RunBuilder::row`] was called and no cell has begun since.
     row_open: bool,
     pages: Vec<String>,
+    /// `span-attr` values given to the text from here on (`article`, …).
+    spans: Vec<(&'static str, String)>,
 }
 
 impl RunBuilder {
+    /// Give the text that follows a `span-attr` value (an `article`, a
+    /// source's own mark), until [`RunBuilder::end_span`]. Text with other
+    /// values is never joined into one run.
+    pub fn begin_span(&mut self, layer: &'static str, value: &str) {
+        self.spans.push((layer, value.to_string()));
+    }
+
+    /// End the last value of `layer` begun by [`RunBuilder::begin_span`].
+    /// The text before keeps it; ending one that wasn't begun is a mistake
+    /// in the importer, so it panics.
+    pub fn end_span(&mut self, layer: &'static str) {
+        let at = self.spans.iter().rposition(|s| s.0 == layer).unwrap_or_else(|| panic!("no {layer} span is open"));
+        self.spans.remove(at);
+    }
+
     /// Start a new paragraph or line before the next text.
     pub fn brk(&mut self, kind: &'static str) {
         self.space = false;
@@ -159,7 +182,7 @@ impl RunBuilder {
             let word = part.trim_end();
             if !word.is_empty() {
                 let same = !self.fresh
-                    && self.runs.last().is_some_and(|r| r.styles == styles && r.refs == refs && r.block == block && r.footnotes.is_empty() && r.figure == self.figure && r.table == self.table && r.cell_head == self.head);
+                    && self.runs.last().is_some_and(|r| r.styles == styles && r.refs == refs && r.block == block && r.footnotes.is_empty() && r.figure == self.figure && r.table == self.table && r.cell_head == self.head && r.spans == self.spans);
                 if same {
                     let r = self.runs.last_mut().expect("checked");
                     if self.space {
@@ -186,6 +209,7 @@ impl RunBuilder {
                         cell,
                         cell_head: self.head && self.table.is_some(),
                         pages: std::mem::take(&mut self.pages),
+                        spans: self.spans.clone(),
                         ..Run::default()
                     });
                     self.fresh = false;
@@ -393,7 +417,7 @@ fn table_page_layers<'a>(w: &mut Writer, runs: impl Iterator<Item = &'a Run>) ->
 }
 
 fn layers(w: &mut Writer) -> Result<()> {
-    w.add_layer(&span("block", false, "heading; passage (the Bible text being explained); verse (poetry)"))?;
+    w.add_layer(&span("block", false, "heading; passage (the Bible text being explained); verse (poetry); quote; in a book also question, answer and proof (Scripture proofs printed in the text)"))?;
     w.add_layer(&span("style", false, "b, i or sc (small capitals)"))?;
     w.add_layer(&span("ref", false, "The reference this text cites, as <scheme>:<OSIS> or <scheme>:<entry key>"))?;
     w.add_layer(&LayerDef {
@@ -489,6 +513,9 @@ fn write_units(w: &mut Writer, scheme: &str, units: &[Unit<'_>], link: &dyn Fn(&
             }
             if let Some(f) = &r.figure {
                 add("figure", pos, f.clone());
+            }
+            for (layer, v) in &r.spans {
+                add(layer, pos, v.clone());
             }
             for x in &r.refs {
                 match link(x) {
@@ -600,7 +627,41 @@ pub fn write_book(sections: &[Section], meta: &[(String, String)], slug: &str, o
 /// [`write_book`] with pictures (SPEC.md §15). A cover is named in `meta`
 /// as `resource.cover`.
 pub fn write_book_with(sections: &[Section], pics: &[Picture], meta: &[(String, String)], slug: &str, out: &Path) -> Result<Written> {
+    write_book_layers(sections, pics, &[], meta, slug, out)
+}
+
+/// [`write_book_with`], with the source's own `span-attr` layers that runs
+/// name in [`Run::spans`] (`article` needs no declaring). A run naming a
+/// layer that isn't declared, or an `article` value given twice, is an error.
+pub fn write_book_layers(sections: &[Section], pics: &[Picture], extra: &[LayerDef<'static>], meta: &[(String, String)], slug: &str, out: &Path) -> Result<Written> {
     let scheme = format!("book.{slug}");
+    let mut articles = std::collections::BTreeSet::new();
+    for s in sections {
+        let mut seen: Vec<(&str, &str)> = Vec::new();
+        let mut last: Option<&[(&'static str, String)]> = None;
+        let mut values: Vec<&str> = s.article.iter().map(String::as_str).collect();
+        for r in &s.runs {
+            for (l, v) in &r.spans {
+                if *l != "article" && !extra.iter().any(|d| d.id == *l) {
+                    return Err(Error::Invalid(format!("section {:?} uses the layer {l}, which isn't declared", s.title)));
+                }
+                // a value begins again only where the run before lacked it
+                if *l == "article" && !last.is_some_and(|p| p.iter().any(|(pl, pv)| pl == l && pv == v)) {
+                    if seen.contains(&(*l, v.as_str())) {
+                        return Err(Error::Invalid(format!("the article {v:?} is in two places in section {:?}", s.title)));
+                    }
+                    seen.push((l, v));
+                    values.push(v);
+                }
+            }
+            last = Some(&r.spans);
+        }
+        for v in values {
+            if v.trim().is_empty() || !articles.insert(v.to_string()) {
+                return Err(Error::Invalid(format!("the article {v:?} is empty or given twice")));
+            }
+        }
+    }
     let keys = section_keys(&sections.iter().map(|s| s.depth).collect::<Vec<_>>())?;
     let mut w = Writer::create(out)?;
     for (k, v) in meta {
@@ -621,6 +682,12 @@ pub fn write_book_with(sections: &[Section], pics: &[Picture], meta: &[(String, 
     }
     if sections.iter().any(|s| s.day_part.is_some()) {
         w.add_layer(&span("day.part", false, "The section's part of its day, as the book names it (covers the whole section)"))?;
+    }
+    if !articles.is_empty() {
+        w.add_layer(&span("article", true, "The number this part is cited by, without the document's name: 1, 1.6, 21, LD 7"))?;
+    }
+    for d in extra {
+        w.add_layer(d)?;
     }
     layers(&mut w)?;
     table_page_layers(&mut w, sections.iter().flat_map(|s| &s.runs))?;
@@ -643,6 +710,7 @@ pub fn write_book_with(sections: &[Section], pics: &[Picture], meta: &[(String, 
             let mut cover = vec![("title", s.title.clone())];
             cover.extend(s.day.clone().map(|d| ("day", d)));
             cover.extend(s.day_part.clone().map(|p| ("day.part", p)));
+            cover.extend(s.article.clone().map(|a| ("article", a)));
             Unit { key: k.clone(), cover, runs }
         })
         .collect();
@@ -816,6 +884,48 @@ mod tests {
         drop(r);
         let bad = [day("Nowhere", "--02-30", None)];
         assert!(write_book(&bad, &meta, "bad", &dir.join("bad.sheaf")).is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn articles_and_a_sources_own_marks() {
+        let dir = std::env::temp_dir().join(format!("sheaf-article-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let meta: Vec<(String, String)> = [("resource.id", "t.cat"), ("resource.version", "1"), ("resource.title", "T"), ("resource.language", "en"), ("license.spdx", "CC0-1.0"), ("license.permitted_uses", "display"), ("provenance.source", "t"), ("provenance.converter", "t")]
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect();
+        let mark = LayerDef { id: "src.mark", kind: LayerKind::SpanAttr, search: false, value_scheme: None, description: "a mark", license: None, attribution: None };
+        let mut b = RunBuilder::default();
+        b.begin_span("article", "1");
+        b.begin_span("src.mark", "1");
+        b.text("What is", &[], &[], Some("question"));
+        b.text(" first?", &["i"], &[], Some("question"));
+        b.end_span("src.mark");
+        b.brk("par");
+        b.text("This.", &[], &[], Some("answer"));
+        b.end_span("article");
+        b.brk("par");
+        b.begin_span("article", "2");
+        b.text("What next?", &[], &[], Some("question"));
+        b.end_span("article");
+        let runs = b.take();
+        assert_eq!((runs[0].text.as_str(), runs[0].space), ("What is", true), "the space before a new style stays");
+        let sections = [Section { title: "Lord's Day 1".into(), runs, article: Some("LD 1".into()), ..Default::default() }];
+        let out = dir.join("cat.sheaf");
+        write_book_layers(&sections, &[], std::slice::from_ref(&mark), &meta, "cat", &out).unwrap();
+        let r = sheaf_core::Resource::open(&out).unwrap();
+        let mut st = r.sql().prepare("SELECT l.id, s.first_pos, s.last_pos, s.value FROM sheaf_span_attr s JOIN sheaf_layer l USING (lid) WHERE l.id IN ('article', 'src.mark') ORDER BY s.first_pos, s.last_pos DESC").unwrap();
+        let got: Vec<(String, i64, i64, String)> = st.query_map([], |x| Ok((x.get(0)?, x.get(1)?, x.get(2)?, x.get(3)?))).unwrap().map(|x| x.unwrap()).collect();
+        let want = [("article", 1, 4, "LD 1"), ("article", 1, 3, "1"), ("src.mark", 1, 2, "1"), ("article", 4, 4, "2")];
+        assert_eq!(got, want.map(|(a, f, l, v)| (a.to_string(), f as i64, l as i64, v.to_string())));
+        drop(st);
+        drop(r);
+        // an article given twice, and a layer not declared
+        let again = [sections[0].clone(), Section { title: "Two".into(), article: Some("2".into()), ..sections[0].clone() }];
+        assert!(write_book_layers(&again, &[], std::slice::from_ref(&mark), &meta, "cat", &dir.join("twice.sheaf")).is_err());
+        assert!(write_book_layers(&sections, &[], &[], &meta, "cat", &dir.join("undeclared.sheaf")).is_err());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

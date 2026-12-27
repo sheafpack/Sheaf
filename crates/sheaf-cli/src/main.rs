@@ -349,6 +349,34 @@ enum ImportSource {
         #[arg(long, default_value = "unknown")]
         revision: String,
     },
+    /// A confession or catechism from Creeds.json (SPEC §14.1); only documents checked to be public domain
+    Creeds {
+        file: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+        /// Resource id, e.g. org.sheafpack.wcf
+        #[arg(long)]
+        id: String,
+        /// The short name its parts are cited with, e.g. WCF
+        #[arg(long)]
+        abbrev: String,
+        #[arg(long)]
+        title: Option<String>,
+        /// Creeds.json commit
+        #[arg(long)]
+        revision: String,
+    },
+    /// The 1879 Heidelberg Catechism (Reformed Church in America) from Wikisource: the API's page replies (rvprop=ids|content)
+    Heidelberg1879 {
+        #[arg(required = true)]
+        pages: Vec<PathBuf>,
+        #[arg(short, long)]
+        output: PathBuf,
+        #[arg(long)]
+        id: String,
+        #[arg(long, default_value = "HC")]
+        abbrev: String,
+    },
     /// A book from an EPUB file (SPEC §14); `sheaf-epub` is the same converter on its own
     Epub {
         epub: PathBuf,
@@ -560,6 +588,18 @@ fn run(cli: Cli) -> Result<ExitCode> {
             let size = std::fs::metadata(&output)?.len();
             out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
             out!("{stats:#?}");
+        }
+        Cmd::Import { source: ImportSource::Creeds { file, output, id, abbrev, title, revision } } => {
+            let naming = sheaf_import_confessions::Naming { id, title, abbrev, revision };
+            let doc = sheaf_import_confessions::creeds_json::read(&file, &naming)?;
+            let slug = naming.abbrev.to_lowercase();
+            confession(&doc, &slug, &output)?;
+        }
+        Cmd::Import { source: ImportSource::Heidelberg1879 { pages, output, id, abbrev } } => {
+            let naming = sheaf_import_confessions::Naming { id, title: None, abbrev, revision: String::new() };
+            let doc = sheaf_import_confessions::heidelberg1879::read(&pages, &naming)?;
+            let slug = naming.abbrev.to_lowercase();
+            confession(&doc, &slug, &output)?;
         }
         Cmd::Import {
             source: ImportSource::Epub { epub, output, license, permitted_uses, license_notes, attribution, id, title, abbrev, source, revision, published, skip, no_scripture },
@@ -1178,4 +1218,21 @@ fn run(cli: Cli) -> Result<ExitCode> {
 
 fn or_dash(s: &str) -> &str {
     if s.is_empty() { "—" } else { s }
+}
+
+/// Write a confession or catechism and say what it holds.
+fn confession(doc: &sheaf_import_confessions::Doc, slug: &str, output: &std::path::Path) -> Result<()> {
+    let t = std::time::Instant::now();
+    let w = doc.write(slug, output)?;
+    let size = std::fs::metadata(output)?.len();
+    out!("wrote {} ({:.2} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
+    out!("sections {}  runs {}  words {}  links {}  footnotes {}  pages {}", w.entries, w.runs, w.words, w.refs, w.footnotes, w.pages);
+    for (what, n) in &doc.report {
+        out!("  {what}: {n}");
+    }
+    if w.dead_links > 0 {
+        std::fs::remove_file(output)?;
+        anyhow::bail!("{} references could not be linked; nothing written", w.dead_links);
+    }
+    Ok(())
 }
