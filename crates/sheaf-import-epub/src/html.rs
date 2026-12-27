@@ -457,6 +457,9 @@ struct Frame {
     /// A `<table>`: `Some(true)` laid out as a table, `Some(false)` one in
     /// another's cell, read as paragraphs of that cell.
     table: Option<bool>,
+    /// A transcriber's correction (`<ins title="…">`): the note, kept as a
+    /// footnote on the corrected words.
+    correction: Option<String>,
 }
 
 /// A list item's number as the list's `type` writes it.
@@ -818,6 +821,11 @@ impl Layout<'_> {
             "br" => self.b.brk("line"),
             "i" | "em" | "cite" | "var" | "dfn" => f.style = Some("i"),
             "b" | "strong" => f.style = Some("b"),
+            "u" => f.style = Some("u"),
+            "sup" => f.style = Some("sup"),
+            "sub" => f.style = Some("sub"),
+            "s" | "strike" | "del" => f.style = Some("strike"),
+            "ins" => f.correction = attr(e, "title").filter(|t| !t.trim().is_empty()),
             "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => f.block = Some("heading"),
             _ => {}
         }
@@ -852,6 +860,12 @@ impl Layout<'_> {
         }
         if let Some(p) = &f.page {
             self.place_page(p);
+        }
+        if let Some(n) = &f.correction
+            && !self.quiet()
+        {
+            self.b.footnote(n.trim());
+            self.stats.corrections += 1;
         }
         if f.table == Some(true) {
             self.b.end_table();

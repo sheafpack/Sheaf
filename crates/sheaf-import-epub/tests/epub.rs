@@ -345,6 +345,23 @@ fn list_numbers_and_what_is_left_out_are_counted() {
 }
 
 #[test]
+fn styles_and_transcribers_corrections() {
+    let (p, _) = make("styles", |f| {
+        f[3].1 = page(
+            r#"<section id="one"><h2>A Letter</h2>
+<p>It is not yo<sup>r</sup> mind; H<sub>2</sub>O; <u>under</u>, <s>struck</s>; the <ins title="Transcriber's Note: original reads 'Vallie's'">valleys</ins> below.</p><p id="second-half">Therefore.</p></section>"#,
+        );
+    });
+    let b = sheaf_import_epub::read(&p, &Options::default()).unwrap();
+    let runs: Vec<_> = b.sections.iter().flat_map(|s| s.runs.iter()).collect();
+    let styled = |t: &str| runs.iter().find(|r| r.text.trim() == t).map(|r| r.styles.clone()).unwrap_or_else(|| panic!("no run {t:?}"));
+    assert_eq!((styled("r"), styled("2"), styled("under"), styled("struck")), (vec!["sup"], vec!["sub"], vec!["u"], vec!["strike"]));
+    let corrected = runs.iter().find(|r| r.text.contains("valleys")).unwrap();
+    assert_eq!(corrected.footnotes, ["Transcriber's Note: original reads 'Vallie's'"], "the original reading is kept");
+    assert_eq!(b.stats.corrections, 1);
+}
+
+#[test]
 fn tables_and_page_numbers() {
     let (p, d) = make("tables", |f| {
         f[3].1 = page(

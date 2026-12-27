@@ -101,6 +101,8 @@ pub struct Stats {
     /// and back matter kept (`FRT.0.0`…).
     pub intros: usize,
     pub parts: Vec<String>,
+    /// Chapter summaries kept (`\cd`, as `chapter.intro`).
+    pub chapter_intros: usize,
     /// Character styles whose text was left out (`\fig`, `\rq`, `\va`,
     /// `\vp`, `\ca`, `\cat`, `\ref`), by marker.
     pub skipped_spans: BTreeMap<String, usize>,
@@ -129,7 +131,7 @@ const PARAGRAPH: &[&str] = &[
 ];
 /// Lines that hold no text to read: identification, encoding, remarks,
 /// status, and chapter labels. Left out and counted by marker.
-const SKIP_LINE: &[&str] = &["ide", "rem", "usfm", "sts", "cl", "cp", "cd", "sd", "sd1", "sd2", "sd3", "sd4", "lit", "toca1", "toca2", "toca3"];
+const SKIP_LINE: &[&str] = &["ide", "rem", "usfm", "sts", "cl", "cp", "sd", "sd1", "sd2", "sd3", "sd4", "lit", "toca1", "toca2", "toca3"];
 /// A book's names (SPEC.md §6): running header, long and short names,
 /// abbreviation, kept on the first word of its introduction.
 const NAME_LINE: &[(&str, &str)] = &[
@@ -457,11 +459,11 @@ impl<'a> Parser<'a> {
         if let Some(last) = toks.last_mut() {
             last.values.extend(orphans.into_iter().filter(|(l, _)| l != "paragraph.before"));
         }
-        let names = std::mem::take(&mut self.names);
         match toks.first_mut() {
-            Some(t) => t.values.extend(names),
-            None if !names.is_empty() || !pending.is_empty() => {
-                *self.stats.skipped_lines.entry("book names without a title or introduction".into()).or_default() += names.len();
+            Some(t) => t.values.extend(std::mem::take(&mut self.names)),
+            // without an introduction, the names go on the first verse's first word (SPEC §6)
+            None if !pending.is_empty() => {
+                *self.stats.skipped_lines.entry("text before the first chapter that is no introduction".into()).or_default() += pending.len();
             }
             None => {}
         }
@@ -478,7 +480,10 @@ impl<'a> Parser<'a> {
     }
 
     fn end_verse(&mut self) -> Result<()> {
-        let tokens = self.tb.finish_unit();
+        let mut tokens = self.tb.finish_unit();
+        if let Some(first) = tokens.first_mut().filter(|_| self.verse.is_some()) {
+            first.values.extend(std::mem::take(&mut self.names));
+        }
         let orphans = if self.verse.is_some() && tokens.is_empty() { self.tb.take_orphans() } else { vec![] };
         if let Some((v, range_to)) = self.verse.take() {
             let ch = self.chapter.ok_or_else(|| self.err("verse before any chapter"))?;
@@ -660,6 +665,14 @@ impl<'a> Parser<'a> {
                         *self.stats.skipped_spans.entry(n.to_string()).or_default() += 1;
                     }
                 }
+                "cd" => {
+                    // a chapter's summary, printed before its first verse
+                    let t = plain(self.rest_of_line());
+                    if !t.is_empty() {
+                        self.tb.before_next("chapter.intro", &t);
+                        self.stats.chapter_intros += 1;
+                    }
+                }
                 n if SKIP_LINE.contains(&n) => {
                     let _ = self.rest_of_line();
                     *self.stats.skipped_lines.entry(n.to_string()).or_default() += 1;
@@ -761,17 +774,18 @@ pub fn layer(id: &str) -> Option<LayerDef<'static>> {
         "lemma.usfm" => ("lemma.usfm", LayerKind::TokenCol, true, None, "The lemma attribute of \\w, as given"),
         "morph.usfm" => ("morph.usfm", LayerKind::TokenCol, false, None, "The x-morph attribute of \\w, as given"),
         "supplied" => ("supplied", LayerKind::TokenAttr, false, None, "'1' for words the translators supplied (usually printed in italics)"),
-        "style" => ("style", LayerKind::TokenAttr, false, Some("usfm-char"), "A character style of this word, named by its USFM marker (nd: the divine name in small capitals; bd, it, em, sc; qs: Selah; k: a keyword; bk: a book's title; tl: transliterated…)"),
+        "style" => ("style", LayerKind::TokenAttr, false, Some("usfm-char"), "A character style of this word, named by its USFM marker (nd: the divine name in small capitals; bd, it, em, sc, sup; qs: Selah; k: a keyword; bk: a book's title; tl: transliterated…)"),
         "wj" => ("wj", LayerKind::TokenAttr, false, None, "'1' for the words of Jesus (red letters)"),
         "paragraph.before" => ("paragraph.before", LayerKind::TokenAttr, false, Some("usfm-paragraph"), "A paragraph starts before this word; the value is the USFM marker (p, q1, m, …) or ¶"),
         "heading.before" => ("heading.before", LayerKind::TokenData, false, None, "Section heading or psalm title before this word"),
         "crossref.before" => ("crossref.before", LayerKind::TokenData, false, None, "Parallel-passage references printed under the heading before this word"),
         "footnote" => ("footnote", LayerKind::TokenData, false, None, "Translator's footnote attached after this word"),
-        "book.name.header" => ("book.name.header", LayerKind::TokenAttr, true, None, "The book's running header (USFM \\h), on the first word of its introduction"),
-        "book.name.long" => ("book.name.long", LayerKind::TokenAttr, true, None, "The book's long name (USFM \\toc1), on the first word of its introduction"),
-        "book.name.short" => ("book.name.short", LayerKind::TokenAttr, true, None, "The book's short name (USFM \\toc2), on the first word of its introduction"),
-        "book.name.abbr" => ("book.name.abbr", LayerKind::TokenAttr, true, None, "The book's abbreviation (USFM \\toc3), on the first word of its introduction"),
+        "book.name.header" => ("book.name.header", LayerKind::TokenAttr, true, None, "The book's running header (USFM \\h), on the first word of its introduction (or of its first verse)"),
+        "book.name.long" => ("book.name.long", LayerKind::TokenAttr, true, None, "The book's long name (USFM \\toc1), on the first word of its introduction (or of its first verse)"),
+        "book.name.short" => ("book.name.short", LayerKind::TokenAttr, true, None, "The book's short name (USFM \\toc2), on the first word of its introduction (or of its first verse)"),
+        "book.name.abbr" => ("book.name.abbr", LayerKind::TokenAttr, true, None, "The book's abbreviation (USFM \\toc3), on the first word of its introduction (or of its first verse)"),
         "heading.footnote" => ("heading.footnote", LayerKind::TokenData, false, None, "Translator's footnote on the last heading before this word (a psalm title's note)"),
+        "chapter.intro" => ("chapter.intro", LayerKind::TokenData, false, None, "A chapter's summary (USFM \\cd), printed after its number and before this, its first verse's first word"),
         "crossref" => ("crossref", LayerKind::TokenData, false, None, "Cross-references attached after this word"),
         _ => return None,
     };

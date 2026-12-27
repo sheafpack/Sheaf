@@ -58,7 +58,7 @@ fn markup_notes_headings_and_kjv_numbering() {
         write(
             &d,
             "66-JUD.usfm",
-            "\\id JUD\n\\c 1\n\\p\n\\v 1 \\wj “Come,” \\+w said|strong=\"G3004\"\\+w* Jesus.\\wj*\n\\v 2-3 Two verses in one.\n\\v 4 \\zaln-s |x-strong=\"G1\"\\*Aligned\\zaln-e\\* word.\n\\v 5 \\f + \\fr 1:5 \\ft Some manuscripts add verse 5 here.\\f*\n\\v 6 Six.\n",
+            "\\id JUD\n\\h Jude\n\\toc1 The Letter of Jude\n\\c 1\n\\cd A letter against \\bd false\\bd* teachers.\n\\p\n\\v 1 \\wj “Come,” \\+w said|strong=\"G3004\"\\+w* Jesus.\\wj*\n\\v 2-3 Two verses in one.\n\\v 4 \\zaln-s |x-strong=\"G1\"\\*Aligned\\zaln-e\\* word.\n\\v 5 \\f + \\fr 1:5 \\ft Some manuscripts add verse 5 here.\\f*\n\\v 6 Six.\n",
         ),
     ];
     let mut jude = std::fs::read_to_string(&files[2]).unwrap();
@@ -92,6 +92,11 @@ fn markup_notes_headings_and_kjv_numbering() {
     assert_eq!(r.token_values("book.name.header", intro.first_pos).unwrap(), ["Obadiah"]);
     assert_eq!(r.token_values("paragraph.before", intro.first_pos + 1).unwrap(), ["ip"]);
     assert!(r.intro("Jude").unwrap().is_none());
+    // a book with names but no introduction: they are on its first word, as is a chapter's summary
+    let j1 = r.verse_exact("bible.kjv", "Jude.1.1").unwrap().first_pos;
+    assert_eq!(r.token_values("book.name.long", j1).unwrap(), ["The Letter of Jude"]);
+    assert_eq!(r.token_values("chapter.intro", j1).unwrap(), ["A letter against false teachers."]);
+    assert_eq!(st.chapter_intros, 1);
     let parts = r.parts().unwrap();
     assert_eq!(parts.len(), 1);
     assert_eq!((parts[0].0.as_str(), parts[0].1.text().as_str()), ("FRT", "Preface."));

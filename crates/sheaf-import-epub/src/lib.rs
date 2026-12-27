@@ -56,6 +56,9 @@ pub struct Stats {
     pub notes: usize,
     /// Notes whose link came before any text of its section: left out.
     pub notes_lost: usize,
+    /// Transcribers' corrections (`<ins title="…">`): their notes, kept as
+    /// footnotes on the corrected words.
+    pub corrections: usize,
     /// Pictures left out: drawings in SVG markup, pictures on the web, and
     /// pictures in notes without a description.
     pub images: usize,

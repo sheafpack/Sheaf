@@ -571,6 +571,9 @@ fn run(cli: Cli) -> Result<ExitCode> {
             out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
             out!("sections {}  runs {}  words {}  links {}  footnotes {}", w.entries, w.runs, w.words, w.refs, w.footnotes);
             out!("Bible references {}  notes {} (left out {})  images left out {}  links left plain {}", st.scripture, st.notes, st.notes_lost, st.images, w.dead_links);
+            if st.corrections > 0 {
+                out!("transcribers' corrections, their notes kept as footnotes: {}", st.corrections);
+            }
             if !st.empty_sections.is_empty() {
                 out!("contents entries left out (no text of their own): {}", st.empty_sections.join("; "));
             }
@@ -708,6 +711,9 @@ fn run(cli: Cli) -> Result<ExitCode> {
             }
             if stats.intros > 0 || !stats.parts.is_empty() {
                 out!("  titles and introductions: {} books  front and back matter: {}", stats.intros, if stats.parts.is_empty() { "none".to_string() } else { stats.parts.join(", ") });
+            }
+            if stats.chapter_intros > 0 {
+                out!("  chapter summaries: {}", stats.chapter_intros);
             }
             if !stats.skipped_lines.is_empty() {
                 out!("  lines left out (no text to read), by marker: {:?}", stats.skipped_lines);

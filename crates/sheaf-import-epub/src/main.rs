@@ -146,6 +146,9 @@ fn report(b: &sheaf_import_epub::Book) {
     let s = &b.stats;
     println!("Bible references linked: {}", s.scripture);
     println!("notes attached to the text: {}", s.notes);
+    if s.corrections > 0 {
+        println!("transcribers' corrections, their notes kept as footnotes: {}", s.corrections);
+    }
     if s.notes_lost > 0 {
         println!("notes left out (nothing before them to attach to): {}", s.notes_lost);
     }

@@ -373,7 +373,12 @@ fn styles_of(class: &str) -> Option<&'static [&'static str]> {
         "ital-bold-sc" => &["b", "i", "sc"],
         // transliterations in Latin letters are italic; Hebrew and Greek letters aren't
         "hebrew" | "greek" | "aramaic" | "latin" => &["i"],
-        "sn-excerpt-roman" | "sn-hebrew-chars" | "right-arrow" | "lc" | "sup" | "sub" | "ital-super" | "overbar" | "vn" => &[],
+        "sup" => &["sup"],
+        "sub" => &["sub"],
+        "ital-super" => &["i", "sup"],
+        // the line over the nomina sacra of manuscripts
+        "overbar" => &["overline"],
+        "sn-excerpt-roman" | "sn-hebrew-chars" | "right-arrow" | "lc" | "vn" => &[],
         _ => return None,
     })
 }
