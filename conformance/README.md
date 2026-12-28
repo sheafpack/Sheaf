@@ -207,9 +207,9 @@ R=2ae21a4c5387ecc91f474c9d3d67c826d2a6b9d5; C=data/sources/creeds-json/repo/cree
 
 ## Schaff's *Creeds of Christendom* (2026-12-27)
 
-- Philip Schaff, *The Creeds of Christendom* (Harper & Brothers, 1877; fourth edition revised by David S. Schaff, 1905 and 1919): public domain. CCEL's ThML, whose `DC.Rights` says "Public Domain", downloaded into `data/sources/ccel-schaff-creeds/`: `creeds2.xml` (SHA-256 `412c952ff096…`) from `https://ccel.org/ccel/s/schaff/creeds2.xml`, `creeds3.xml` (`756adf1ddd46…`) likewise. The 1931 edition's additions (vol. III Part Fourth, vol. II Appendix VII) are left out until they are public domain everywhere we publish.
+- Philip Schaff, *The Creeds of Christendom* (Harper & Brothers, 1877; fourth edition revised by David S. Schaff, 1905 and 1919): public domain. CCEL's ThML, whose `DC.Rights` says "Public Domain", downloaded into `data/sources/ccel-schaff-creeds/`: `creeds2.xml` (SHA-256 `412c952ff096…`) from `https://ccel.org/ccel/s/schaff/creeds2.xml`, `creeds3.xml` (`756adf1ddd46…`) likewise. The 1931 printing's additions (vol. III Part Fourth, vol. II Appendix VII) are left out until they are public domain everywhere we publish. Each file's licence notes say so, and which edition first printed the document (the Second Helvetic in English: the third).
 - Each document is its own English resource; the other languages Schaff prints with it, his tables and notes on it are left to the volumes (to come as books of their own). The reader (`schaff` module) refuses any element, attribute, class, style property or language it doesn't know, and any CCEL link that isn't a KJV passage unless it is mended from its printed text (`LINKS`).
-- The scans: the Internet Archive's `creedsofchriste03scha` (1877) and `TheCreedsOfChristendomV3` (1919) for vol. III, `creedschristendo02scha` for vol. II, their OCR text (`…_djvu.txt`) in `data/sources/ia-schaff/`. Transcription slips are mended only where the scans print otherwise (`TEXT` in `schaff.rs`, each a whole phrase; one that doesn't match fails the import).
+- The scans: the Internet Archive's `creedsofchriste03scha` (1877) and `TheCreedsOfChristendomV3` (the printing of 1931, whose contents list its additions; the one CCEL transcribed) for vol. III, `creedschristendo02scha` for vol. II, their OCR text (`…_djvu.txt`) in `data/sources/ia-schaff/`. Transcription slips are mended only where the scans print otherwise (`TEXT` in `schaff.rs`, each a whole phrase; one that doesn't match fails the import).
 
 ```
 S=data/sources/ccel-schaff-creeds; O=data/out/confessions; V3="data/sources/ia-schaff/creedsofchriste03scha.txt data/sources/ia-schaff/TheCreedsOfChristendomV3.txt"
@@ -223,6 +223,18 @@ S=data/sources/ccel-schaff-creeds; O=data/out/confessions; V3="data/sources/ia-s
 ./target/release/sheaf-conformance scan-words $O/articles-of-religion-1801.sheaf 4 $V3
 ./target/release/sheaf-conformance scan-words $O/canons-of-dort.sheaf 0 $V3
 ./target/release/sheaf-conformance scan-words $O/ecumenical-creeds.sheaf 4 data/sources/ia-schaff/creedschristendo02scha.txt
+./target/release/sheaf import schaff $S/creeds3.xml --document augsburg -o $O/augsburg.sheaf --id org.ccel.schaff.creeds.augsburg --abbrev AC --revision 756adf1ddd46
+./target/release/sheaf import schaff $S/creeds3.xml --document small-catechism -o $O/small-catechism.sheaf --id org.ccel.schaff.creeds.small-catechism --abbrev LSC --revision 756adf1ddd46
+./target/release/sheaf import schaff $S/creeds3.xml --document scots-confession -o $O/scots-confession.sheaf --id org.ccel.schaff.creeds.scots-confession --abbrev SCF --revision 756adf1ddd46
+./target/release/sheaf import schaff $S/creeds3.xml --document second-helvetic -o $O/second-helvetic.sheaf --id org.ccel.schaff.creeds.second-helvetic --abbrev 2HC --revision 756adf1ddd46
+./target/release/sheaf import schaff $S/creeds3.xml --document methodist-articles -o $O/methodist-articles.sheaf --id org.ccel.schaff.creeds.methodist-articles --abbrev MA --revision 756adf1ddd46
+./target/release/sheaf import schaff $S/creeds3.xml --document new-hampshire -o $O/new-hampshire.sheaf --id org.ccel.schaff.creeds.new-hampshire --abbrev NHC --revision 756adf1ddd46
+./target/release/sheaf-conformance scan-words $O/augsburg.sheaf 7 $V3
+./target/release/sheaf-conformance scan-words $O/small-catechism.sheaf 0 $V3
+./target/release/sheaf-conformance scan-words $O/scots-confession.sheaf 30 $V3
+./target/release/sheaf-conformance scan-words $O/second-helvetic.sheaf 26 $V3
+./target/release/sheaf-conformance scan-words $O/methodist-articles.sheaf 1 $V3
+./target/release/sheaf-conformance scan-words $O/new-hampshire.sheaf 1 $V3
 ```
 
 - `scan-words` is the independent check of the transcription: each word of the English text that the scans' OCR never has, with what the scans have between the same neighbours. Every one listed was read; the limits are those cases, and a new one fails. It found the misspelt words among the 20 slips mended (`OP`/`PROM` for `OF`/`FROM`, `tbeir`, `editlons`, `iustiflcation`, `Saltation`, `sonls` for `souls`, `évanigelique` …); a wrong word (`the truer Church`) was found by reading beside the scan, the numbers `IV.`/`XXXII.` for `IX.`/`XXXIII.` and `Aet. XII.` were caught by the importer's numbering checks, and a stray full stop (`genius and. necessary`) by reading.
@@ -230,6 +242,12 @@ S=data/sources/ccel-schaff-creeds; O=data/out/confessions; V3="data/sources/ia-s
   - 1571 Articles (18): the Latin title `ECCLESIÆ ANGLICANÆ` and the names `Waterland`, `Perry` in Schaff's introduction, and 14 old spellings the OCR garbles (`Iob`, `turne`, `consyderation`, `speakyng` (scan `speaJci/ng`, `speahyng`), `worthie` (`Oftheworthiereceauing`), `parteynyng` (split by the OCR's columns) …).
   - 1801 Articles (4): the same Latin title and names.
   - Ecumenical Creeds (4): Chalcedon's italic `inconfusedly … inseparably` (scan `inconfusedhj, unchanfjeahly, indivisihly, insejoarahJij`) and `infinites` (`intinites`).
+  - Augsburg (7): Latin and names in Schaff's introduction and notes (`Reformatorum`, `Krauth`, `Summists`, `Irenæus`, `Quæst`) and `Cæsar` twice, which the OCR garbles.
+  - Scots (30): its own spellings the OCR garbles (`professit`, `creatioun`, `punischment`, `lichtlie`, `aucht`, `lauchful`, `bauldnesse`, `Zeiris` …).
+  - Second Helvetic (26): in the 1931 scan only (the 1877 printing hasn't it), names and words the OCR garbles.
+  - Methodist (1): `Harris` (scan `iiabbis`). New Hampshire (1): `helplessness`, printed `help-` at a line's end.
+- Links the book itself misprints (the Scots' `Luke xvii. 4, 75`, `1 Col. i. 20`; New Hampshire's `Jude iii. 5`, `Heb. … viii. 25` and six more) are left out (`-` in `LINKS`), and their notes kept as printed (`Note::misprinted`); a misprint the scan shows otherwise is mended in the text (`Psa. 1. 15` → `Psa. l. 15`, `Eph. i. ll` → `Eph. i. 11`).
+- Savoy (1658) and the Baptist Confession of 1688 are left out: Schaff prints only their chapters that differ from Westminster's, so they would be partial confessions.
 - CCEL's soft hyphens (U+00AD, 21 in vol. III) are taken out of words; a note whose printed references the reader of prose would read otherwise is written as references if it is only references, or kept as printed and reported (the Belgic's `Apocal. xxii. 20`, read as Rev. 22:20, is the one).
 
 ### Result (2026-12-27)
@@ -241,8 +259,14 @@ S=data/sources/ccel-schaff-creeds; O=data/out/confessions; V3="data/sources/ia-s
 | Articles of Religion, 1801 (AR1801) | 39 articles (XXI by its title only, as printed) | 1 | 29 | 15 KB | 0.26 MB |
 | Canons of Dort (CD) | 4 heads, 59 articles (`1.7`, `3/4.1`) and the Conclusion | 5 | 17 | 18 KB | 0.26 MB |
 | Ecumenical Creeds (EC) | Apostles', Nicene, Chalcedon, Athanasian (`Ath 1`–`Ath 44`) | 9 | 10 | 11 KB | 0.23 MB |
+| Augsburg Confession (AC) | Part First, 22 articles (the 22nd, untitled, is its close, as the 1531 Latin numbers it); Part Second, 7 (`II.1`–`II.7`); the Conclusion | 4 | 71 | 32 KB | 0.32 MB |
+| Luther's Small Catechism (LSC) | 5 parts, 24 sections (`I.1`, `II.3`, `IV.2`), 43 questions | 8 | 19 | 10 KB | 0.23 MB |
+| Scots Confession (SCF) | 25 articles, in its own Scots | 177 (52 written as references) | 43 | 23 KB | 0.27 MB |
+| Second Helvetic Confession (2HC) | 30 chapters | 10 | 81 | 65 KB | 0.49 MB |
+| Methodist Articles of Religion (MA) | 25 articles | 1 | 7 | 8 KB | 0.20 MB |
+| New Hampshire Confession (NHC) | 18 articles | 97 | 7 | 9 KB | 0.22 MB |
 
-- `scan-words`: PASS for all five (2, 18, 4, 0 and 4 words, each read). `proof-quotes` has nothing to check in them (no proof texts printed in full).
+- `scan-words`: PASS for all eleven (2, 18, 4, 0, 4, 7, 0, 30, 26, 1 and 1 words, each read). `proof-quotes` has nothing to check in them (no proof texts printed in full; the Small Catechism quotes Scripture in its answers).
 - The Canons in this English have no Rejection of Errors; Schaff gives those only in the Latin, which goes with the volume.
 
 ## USFM Bibles (eBible.org, downloaded 2026-12-02)

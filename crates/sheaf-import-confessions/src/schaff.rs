@@ -129,16 +129,87 @@ pub fn parse(text: &str, name: &str) -> Result<El> {
 
 /// CCEL's links that point elsewhere than their printed text, each
 /// corrected only from what the text itself says: (the `scripRef`'s id,
-/// its `osisRef`, the passage the text names).
+/// its `osisRef`, the passage the text names). `-` leaves the link out
+/// where the book itself misprints the reference; its note is kept as
+/// printed.
 const LINKS: &[(&str, &str, &str)] = &[
     // Canons of Dort, Latin, Rejection of errors V.9: "ver. 15" after John 17:11
     ("iv.xvi-p309.4", "John.27.15", "John.17.15"),
+    // the Scots Confession: "vi. 23" (CCEL "v. 23", mended in TEXT)
+    ("iv.ix-p7.110", "Rom.5.23", "Rom.6.23"),
+    // and the book's own misprints, in both editions: "Luke xvii. 4, 75", "1 Col. i. 20"
+    ("iv.ix-p7.575", "Luke.17.75", "-"),
+    ("iv.ix-p7.706", "1Cor.50", "-"),
+    ("iv.ix-p7.706", "1Cor.1.20", "-"),
+    // the Second Helvetic in English: "Psa. l. 15" (CCEL "1."; the quotation is Ps. 50:15),
+    // "that saying of Isaiah ... (v. 20)", and the book's "Rom. viii. 33, 44"
+    ("v.ix-p36.1", "Ps.1.15", "Ps.50.15"),
+    ("v.ix-p116.2", "2Tim.5.20", "Isa.5.20"),
+    ("v.ix-p129.1", "Rom.8.44", "-"),
+    // the New Hampshire Confession: "Eph. i. 11" (CCEL "ll", mended in TEXT)
+    ("v.ii.ii-p19.18", "Eph.1", "Eph.1.11"),
+    ("v.ii.ii-p19.18", "Eph.100", "-"),
+    // and the book's own misprints, in both editions: "Jude iii. 5", "Heb. ... viii. 25",
+    // "John ii. 29", "Acts ... xi. 31", "Psa. cxiii. 15", "Exod. xlvi. 3",
+    // "1 Cor. xv. 12–59", "Rom. vi. 32"
+    ("v.ii.ii-p3.42", "Jude.3.5", "-"),
+    ("v.ii.ii-p17.23", "Heb.8.25", "-"),
+    ("v.ii.ii-p21.14", "John.2.29", "-"),
+    ("v.ii.ii-p27.6", "Acts.11.31", "-"),
+    ("v.ii.ii-p31.16", "Ps.13.15", "-"),
+    ("v.ii.ii-p31.22", "Exod.46.3", "-"),
+    ("v.ii.ii-p37.19", "1Cor.15.12-1Cor.15.59", "-"),
+    ("v.ii.ii-p37.40", "Rom.6.32", "-"),
 ];
 
 /// The transcription's slips, each checked against the printed page (the
 /// 1877 scan, archive.org `creedsofchriste03scha`): (the element's id, as
 /// transcribed, as printed).
 const TEXT: &[(&str, &str, &str)] = &[
+    // the Augsburg Confession
+    ("iii.ii-p6.360", "for tranquility and", "for tranquillity and"),
+    ("iii.ii-p6.1121", "judgments toughing any", "judgments touching any"),
+    // Luther's Small Catechism: 1877 misprints "shall", which the 1931
+    // printing (the one transcribed) mends
+    ("iii.iii-p3.179", "Thou shall not covet", "Thou shalt not covet"),
+    // the cell ends at a page break: "house," goes on "home, land"
+    ("iii.iii-p7.131", "shoes, house.", "shoes, house,"),
+    ("iii.iii-p9.74", "shed on. us", "shed on us"),
+    // the Scots Confession: the printing of 1931 prints "vi. 23"
+    ("iv.ix-p7.110", "21; v. 23", "21; vi. 23"),
+    // the Second Helvetic in English
+    ("v.ix-p36.1", "Psa. 1. 15", "Psa. l. 15"),
+    ("v.ix-p129", "the Eomans", "the Romans"),
+    ("v.ix-p44", "people; arid ye", "people; and ye"),
+    ("v.ix-p137", "diligence th\nereunto", "diligence thereunto"),
+    ("v.ix-p169", "his corning,", "his coming,"),
+    ("v.ix-p102", "that Bock was", "that Rock was"),
+    ("v.ix-p60", "all men;;", "all men;"),
+    // the only semicolon CCEL spaces as the scan's type does
+    ("v.ix-p63", "transgression ;", "transgression;"),
+    // the New Hampshire Confession
+    ("v.ii.ii-p19.18", "Eph. i. ll", "Eph. i. 11"),
+    ("v.ii.ii-p22", "PERSEl’ERANCE", "PERSEVERANCE"),
+    ("v.ii.ii-p32", "GOl’ERNMENT", "GOVERNMENT"),
+    ("v.ii.ii-p25", "from winch,", "from which,"),
+    // an S read as 8, by CCEL and by the scan's OCR alike
+    ("v.ix-p219", "CANONICAL HOUR8", "CANONICAL HOURS"),
+    // the Scots Confession's words as both editions print them
+    ("iv.ix-p7.260", "onely Sonue,", "onely Sonne,"),
+    ("iv.ix-p7.260", "unto us grac\ne,", "unto us grace,"),
+    ("iv.ix-p7.369", "eate and dnnk", "eate and drink"),
+    ("iv.ix-p7.608", "uther asaurance", "uther assurance"),
+    ("iv.ix-p7.651", "and pnt their", "and put their"),
+    ("iv.ix-p7.676", "quhiik alswa", "quhilk alswa"),
+    ("iv.ix-p7.720", "do affirtne", "do affirme"),
+    // "Corinthus" and its note's mark
+    ("iv.ix-p9.35", "Corinthusf", "Corinthus"),
+    ("iv.ix-p9.35", "the rninistrie", "the ministrie"),
+    ("iv.ix-p9.110", "the conncell", "the councell"),
+    ("iv.ix-p9.162", "affirme Saeramentes", "affirme Sacramentes"),
+    ("iv.ix-p9.162", "be Baptisine", "be Baptisme"),
+    ("iv.ix-p9.194", "the Sacratnentall", "the Sacramentall"),
+    ("iv.ix-p9.211", "we judgetwa", "we judge twa"),
     // the Belgic Confession's article titles
     ("iv.viii-p7.885", "PERSON OP CHRIST", "PERSON OF CHRIST"),
     ("iv.viii-p7.951", "OP THE SATISFACTION", "OF THE SATISFACTION"),
@@ -191,6 +262,9 @@ pub struct Look {
     pub larger: bool,
     /// Printed in red (the rubrics of a liturgy).
     pub red: bool,
+    /// Printed in capitals (`text-transform: uppercase`); the text keeps
+    /// its own case.
+    pub caps: bool,
     pub lang: Option<&'static str>,
 }
 
@@ -287,6 +361,13 @@ fn look_of(e: &El, base: Look, at: &str) -> Result<Look> {
                     _ => return bad(format!("{at}: text-decoration {v:?}")),
                 },
                 "letter-spacing" => l.spaced = v != "normal" && v != "0",
+                "text-transform" => match v.as_str() {
+                    "uppercase" => l.caps = true,
+                    "none" => l.caps = false,
+                    _ => return bad(format!("{at}: text-transform {v:?}")),
+                },
+                // a cell's span written as a style by mistake: read with the cell
+                "colspan" | "rowspan" if matches!(e.name.as_str(), "td" | "th") => {}
                 "color" => match v.as_str() {
                     "red" | "#ff0000" | "#f00" => l.red = true,
                     "black" | "#000000" | "#000" => l.red = false,
@@ -332,6 +413,8 @@ pub struct Note {
     pub refs: Vec<String>,
     /// Nothing but references and punctuation: a proof.
     pub only_refs: bool,
+    /// A reference in it is misprinted in the book, and its link left out.
+    pub misprinted: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -416,6 +499,8 @@ struct Flat<'a> {
     unused: Vec<String>,
     /// The ids of the elements inside the block being read.
     inner: Vec<String>,
+    /// Links left out because the book misprints them (`LINKS`, `-`).
+    misprints: usize,
 }
 
 impl Flat<'_> {
@@ -428,6 +513,7 @@ impl Flat<'_> {
         for (_, wrong, right) in TEXT.iter().filter(|t| t.0 == id || inner.iter().any(|i| i == t.0)) {
             let hit = pieces.iter_mut().find_map(|p| match p {
                 Piece::Text { s, .. } if s.contains(wrong) => Some(s),
+                Piece::Note(n) if n.text.contains(wrong) => Some(&mut n.text),
                 _ => None,
             });
             match hit {
@@ -447,6 +533,11 @@ impl Flat<'_> {
             let r = r.strip_prefix("Bible:").unwrap_or(r);
             let id = e.attr("id").unwrap_or_default();
             let r = match LINKS.iter().find(|(i, given, _)| *i == id && *given == r) {
+                Some((_, _, "-")) => {
+                    self.fixed.push(id.to_string());
+                    self.misprints += 1;
+                    continue;
+                }
                 Some((_, _, right)) => {
                     self.fixed.push(id.to_string());
                     *right
@@ -523,10 +614,11 @@ impl Flat<'_> {
         let mut text = String::new();
         let mut refs = Vec::new();
         let mut rest = String::new();
+        let before = self.misprints;
         self.note_text(e, &mut text, &mut refs, &mut rest)?;
         let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
         let only_refs = !refs.is_empty() && rest.chars().all(|c| c.is_whitespace() || ",.;:–-".contains(c));
-        Ok(Note { text, refs, only_refs })
+        Ok(Note { text, refs, only_refs, misprinted: self.misprints > before })
     }
 
     fn note_text(&mut self, e: &El, text: &mut String, refs: &mut Vec<String>, rest: &mut String) -> Result<()> {
@@ -540,6 +632,9 @@ impl Flat<'_> {
                 Node::El(c) => {
                     let at = self.at(c);
                     check_attrs(c, &at)?;
+                    if let Some(i) = c.attr("id") {
+                        self.inner.push(i.to_string());
+                    }
                     match c.name.as_str() {
                         "scripRef" => {
                             refs.extend(self.refs_of(c));
@@ -632,17 +727,31 @@ impl Flat<'_> {
                             // a page break at a cell's start belongs before the cell
                             self.inline(cell, l, &[], &mut pieces)?;
                             let id = cell.attr("id").unwrap_or_default().to_string();
-                            let n_of = |a: &str| -> Result<u32> {
-                                match cell.attr(a) {
-                                    None => Ok(1),
-                                    Some(v) => v.trim().parse::<u32>().ok().filter(|n| (1..=100).contains(n)).ok_or_else(|| Error::Invalid(format!("{cat}: {a}={v:?}"))),
-                                }
+                            // the span: an attribute, or (CCEL's slip) a style property
+                            let in_style = |a: &str| -> Option<String> {
+                                cell.attr("style")?.split(';').filter_map(|d| d.split_once(':')).find(|(k, _)| k.trim().eq_ignore_ascii_case(a)).map(|(_, v)| v.trim().to_string())
+                            };
+                            let mut styled = false;
+                            let mut n_of = |a: &str| -> Result<u32> {
+                                let v = match (cell.attr(a).map(str::to_string), in_style(a)) {
+                                    (None, None) => return Ok(1),
+                                    (Some(_), Some(_)) => return bad(format!("{cat}: {a} both as an attribute and in the style")),
+                                    (Some(v), None) => v,
+                                    (None, Some(v)) => {
+                                        styled = true;
+                                        v
+                                    }
+                                };
+                                v.trim().parse::<u32>().ok().filter(|n| (1..=100).contains(n)).ok_or_else(|| Error::Invalid(format!("{cat}: {a}={v:?}")))
                             };
                             let span = match (n_of("colspan")?, n_of("rowspan")?) {
                                 (1, 1) => None,
                                 (c, 1) => Some(c.to_string()),
                                 (c, r) => Some(format!("{c}x{r}")),
                             };
+                            if styled {
+                                *self.counts.entry("cells whose span is written as a style (read as the span)".into()).or_default() += 1;
+                            }
                             self.block(Kind::Cell { table: t, row: ri, col: ci, cols: n, head: cell.name == "th", span }, l, pieces, &id);
                         }
                     }
@@ -684,7 +793,7 @@ impl Volume {
     /// that it doesn't keep.
     pub fn blocks(&self, id: &str) -> Result<(Vec<Block>, Counts)> {
         let div = self.root.by_id(id).ok_or_else(|| Error::Invalid(format!("{}: no part with the id {id:?}", self.file)))?;
-        let mut f = Flat { file: &self.file, out: vec![], pages: vec![], tables: 0, divs: vec![id.to_string()], counts: Counts::new(), bad_refs: vec![], fixed: vec![], unused: vec![], inner: vec![] };
+        let mut f = Flat { file: &self.file, out: vec![], pages: vec![], tables: 0, divs: vec![id.to_string()], counts: Counts::new(), bad_refs: vec![], fixed: vec![], unused: vec![], inner: vec![], misprints: 0 };
         f.walk(div, Look::default())?;
         if let Some(u) = f.unused.first() {
             return bad(format!("{}: the correction {u} doesn't match the text", self.file));
@@ -711,10 +820,11 @@ pub fn column(blocks: Vec<Block>, col: usize, cols: usize, report: &mut Counts) 
     let mut carry: Vec<String> = Vec::new();
     for mut b in blocks {
         let empty = b.text().is_empty() && b.notes().next().is_none();
-        let keep = match &b.kind {
-            Kind::Cell { col: c, cols: n, span, .. } => !empty && ((*c == col && *n == cols) || (*n == 1 && span.is_some())),
-            _ => true,
-        };
+        let keep = !empty
+            && match &b.kind {
+                Kind::Cell { col: c, cols: n, span, .. } => (*c == col && *n == cols) || (*n == 1 && span.is_some()),
+                _ => true,
+            };
         if keep {
             if !carry.is_empty() {
                 let mut p = std::mem::take(&mut carry);
@@ -767,10 +877,16 @@ pub fn emit(b: &mut RunBuilder, blk: &Block, block: Option<&'static str>, report
                 if look.red && !s.trim().is_empty() {
                     *report.entry("words printed in red, kept as plain text".into()).or_default() += 1;
                 }
+                if look.caps && !s.trim().is_empty() {
+                    *report.entry("text printed in capitals, kept in its own case".into()).or_default() += 1;
+                }
             }
             Piece::Note(n) => {
                 let found: Vec<String> = sheaf_refs::prose::find(&n.text).into_iter().map(|f| f.osis).collect();
-                let text = if found == n.refs {
+                let text = if n.misprinted {
+                    *report.entry("notes kept as printed: a reference in them is misprinted in the book, its link left out".into()).or_default() += 1;
+                    n.text.clone()
+                } else if found == n.refs {
                     n.text.clone()
                 } else if n.only_refs {
                     *report.entry("proof notes written out as references (their printed form reads otherwise)".into()).or_default() += 1;
@@ -816,7 +932,7 @@ pub fn roman(s: &str) -> Option<u32> {
 
 /// Words that keep their capital in a title written in capitals.
 const PROPER: &[&str] = &[
-    "God", "God's", "Christ", "Christ's", "Jesus", "Holy", "Ghost", "Spirit", "Scripture", "Scriptures", "Trinity", "Son", "Father", "Word", "Church", "Lord", "Lord's", "Supper", "Adam", "Apostles", "Virgin", "Mary", "Mediator", "Testament", "Testaments", "Old", "New", "Sacraments", "Baptism", "Gospel", "Law", "Moses", "Creeds", "Councils", "Christian", "Christians", "Rome", "Bishop", "Pope", "Purgatory", "Mass",
+    "God", "God's", "Christ", "Christ's", "Jesus", "Holy", "Ghost", "Spirit", "Scripture", "Scriptures", "Trinity", "Son", "Father", "Word", "Church", "Lord", "Lord's", "Supper", "Adam", "Apostles", "Virgin", "Mary", "Mediator", "Testament", "Testaments", "Old", "New", "Sacraments", "Baptism", "Gospel", "Law", "Moses", "Creeds", "Creed", "Prayer", "Ten", "Goste", "United", "States", "America", "Commandments", "Sacrament", "Altar", "Councils", "Christian", "Christians", "Rome", "Bishop", "Pope", "Purgatory", "Mass",
 ];
 
 /// A title printed in capitals, in sentence case: `THERE IS ONE ONLY
@@ -850,45 +966,89 @@ pub struct Headed {
     /// The column with the English, and how many there are.
     pub col: usize,
     pub cols: usize,
-    /// The number of articles; a different count fails the import.
-    pub articles: u32,
-    /// The printed heading of an article: `Art. I.` or `I.`.
-    pub number: fn(&str) -> Option<u32>,
+    /// The parts the articles are in, each numbering its own from one: a
+    /// single part without a heading for most documents.
+    pub parts: &'static [Group],
+    /// The printed heading of an article (`Art. I.`, `I.`), and a title
+    /// printed on the same line (`Art. I.—Of God.`).
+    pub number: fn(&str) -> Option<Numbered>,
+    /// Numbers are printed centred (or in header cells); otherwise any
+    /// block that is a number alone is one.
+    pub centred: bool,
     /// A cell without its first-line indent that doesn't follow a page
     /// break is a line of the paragraph before (a list of books), not a
     /// mistake.
     pub lines: bool,
-    /// Articles printed with their title only (omitted in this edition).
-    pub omitted: &'static [u32],
+    /// Articles printed with their title only (omitted in this edition),
+    /// by their cited number.
+    pub omitted: &'static [&'static str],
     /// Every article's title follows its number, centred or not.
     pub titled: bool,
 }
 
-/// `Art. I.` → 1.
-pub fn art_number(t: &str) -> Option<u32> {
+/// An article's printed number, and a title printed on the same line.
+pub type Numbered = (u32, Option<String>);
+
+/// A part of a document's articles.
+pub struct Group {
+    /// The part's printed heading (`Part First.`), the text of a block
+    /// of its own.
+    pub heading: Option<&'static str>,
+    /// What comes before its articles' numbers when they are cited
+    /// (`II.` for `II.3`), empty for none.
+    pub label: &'static str,
+    /// Its number of articles; a different count fails the import.
+    pub articles: u32,
+}
+
+/// `Art. I.` → 1; `Art. I.—Of God.` → 1 and its title.
+pub fn art_number(t: &str) -> Option<Numbered> {
     let t = t.trim();
     let rest = t.strip_prefix("Art.").or_else(|| t.strip_prefix("Article"))?;
-    roman(rest)
+    match rest.split_once('—') {
+        Some((n, title)) if !title.trim().is_empty() => Some((roman(n)?, Some(title.trim().to_string()))),
+        Some(_) => None,
+        None => Some((roman(rest)?, None)),
+    }
+}
+
+/// `CHAPTER I.—OF THE HOLY SCRIPTURE.` → 1 and its title.
+pub fn chapter_number(t: &str) -> Option<Numbered> {
+    let t = t.trim();
+    let rest = t.strip_prefix("CHAPTER").or_else(|| t.strip_prefix("Chapter"))?;
+    let (n, title) = rest.split_once('—')?;
+    Some((roman(n)?, Some(title.trim().to_string()).filter(|t| !t.is_empty())?.into()))
+}
+
+/// `I. OF FAITH IN THE HOLY TRINITY.` → 1 and its title.
+pub fn numbered_title(t: &str) -> Option<Numbered> {
+    let (n, title) = t.trim().split_once(". ")?;
+    let title = title.trim();
+    (!title.is_empty()).then_some(())?;
+    Some((roman(n)?, Some(title.to_string())))
 }
 
 /// `I.` → 1.
-pub fn bare_number(t: &str) -> Option<u32> {
-    roman(t)
+pub fn bare_number(t: &str) -> Option<Numbered> {
+    Some((roman(t)?, None))
 }
 
-/// A document whose articles are each a centred number, a centred title,
-/// then paragraphs (the Belgic Confession, the Thirty-Nine Articles).
-/// What comes before the first article is Schaff's introduction and the
-/// document's own title lines; what follows the last, outside its text,
-/// is kept after it.
+/// A document whose articles are each a number, a title, then
+/// paragraphs (the Belgic Confession, the Thirty-Nine Articles, the
+/// Augsburg Confession in two parts). What comes before the first part
+/// or article is Schaff's introduction and the document's own title
+/// lines; what follows the last, outside its text, is kept after it.
 pub fn headed(blocks: Vec<Block>, how: &Headed, report: &mut Counts) -> Result<Vec<Section>> {
     let en = column(blocks, how.col, how.cols, report);
-    let is_number = |b: &Block| (b.look.center || matches!(b.kind, Kind::Cell { head: true, .. })) && (how.number)(&b.text()).is_some();
+    let number = |b: &Block| (how.number)(&b.text()).filter(|_| !how.centred || b.look.center || matches!(b.kind, Kind::Cell { head: true, .. }));
+    let is_number = |b: &Block| number(b).is_some();
+    let part_at = |b: &Block| how.parts.iter().position(|g| g.heading.is_some_and(|h| b.text() == h));
+    let last = how.parts.len() - 1;
     let mut sections = Vec::new();
     let mut b = RunBuilder::default();
     let mut i = 0;
     // the introduction
-    while i < en.len() && !is_number(&en[i]) {
+    while i < en.len() && !is_number(&en[i]) && part_at(&en[i]).is_none() {
         let blk = &en[i];
         b.brk("par");
         let as_heading = matches!(blk.kind, Kind::Heading(_)) || matches!(blk.kind, Kind::Cell { .. }) && blk.look.center;
@@ -896,81 +1056,116 @@ pub fn headed(blocks: Vec<Block>, how: &Headed, report: &mut Counts) -> Result<V
         i += 1;
     }
     sections.push(Section { title: "Introduction".into(), depth: 0, runs: b.take(), ..Default::default() });
-    let mut n = 0;
-    while i < en.len() && n < how.articles {
-        let head = &en[i];
-        let num = (how.number)(&head.text()).filter(|_| is_number(head)).ok_or_else(|| Error::Invalid(format!("{}: expected an article's number, found {:?}", head.id, head.text())))?;
-        if num != n + 1 {
-            return bad(format!("{}: article {num} follows article {n}", head.id));
-        }
-        n = num;
-        let a = n.to_string();
-        let mut b = RunBuilder::default();
-        b.begin_span("article", &a);
-        b.brk("par");
-        emit(&mut b, head, Some("heading"), report)?;
-        i += 1;
-        let title = match en.get(i) {
-            Some(t) if (t.look.center || how.titled) && !is_number(t) && !matches!(t.kind, Kind::Cell { cols: 1, .. }) => {
-                b.brk("line");
-                emit(&mut b, t, Some("heading"), report)?;
-                i += 1;
-                Some(t.text())
+    let depth = usize::from(how.parts.iter().any(|g| g.heading.is_some()));
+    for (gi, g) in how.parts.iter().enumerate() {
+        if let Some(h) = g.heading {
+            // the part's heading and the lines under it
+            match en.get(i) {
+                Some(p) if p.text() == h => {}
+                other => return bad(format!("expected the part {h:?}, found {:?}", other.map(|b| b.text()))),
             }
-            _ => None,
-        };
-        if how.titled && title.is_none() {
-            return bad(format!("{}: article {n} has no title", head.id));
-        }
-        let mut paras = 0;
-        while let Some(p) = en.get(i) {
-            let spans_row = matches!(p.kind, Kind::Cell { cols: 1, span: Some(_), .. });
-            if is_number(p) || matches!(p.kind, Kind::Heading(_)) || spans_row || p.look.center && n == how.articles {
-                break;
-            }
-            // a heading inside the article (a list's title)
-            if p.look.center {
-                b.brk("par");
-                emit(&mut b, p, Some("heading"), report)?;
-                *report.entry("headings inside articles".into()).or_default() += 1;
-                i += 1;
-                continue;
-            }
-            let after_page = !p.pages.is_empty() || p.pieces.first().is_some_and(|x| matches!(x, Piece::Page(_)));
-            if p.look.indent || paras == 0 {
-                b.brk("par");
-                paras += 1;
-            } else if after_page {
-                // the page break falls between words: keep the space
-                if en[i - 1].text().ends_with('-') {
-                    return bad(format!("{}: a word broken across the page ({:?}) isn't read yet", p.id, en[i - 1].text()));
+            // its heading lines, then the paragraphs before its first article
+            let mut b = RunBuilder::default();
+            let mut paras = 0;
+            while let Some(p) = en.get(i).filter(|p| !is_number(p)) {
+                let after_page = !p.pages.is_empty() || p.pieces.first().is_some_and(|x| matches!(x, Piece::Page(_)));
+                if p.look.indent {
+                    b.brk("par");
+                    paras += 1;
+                    emit(&mut b, p, None, report)?;
+                } else if paras == 0 {
+                    b.brk("par");
+                    emit(&mut b, p, Some("heading"), report)?;
+                } else if after_page && !en[i - 1].text().ends_with('-') {
+                    b.text(" ", &[], &[], None);
+                    *report.entry("paragraphs continued across a page".into()).or_default() += 1;
+                    emit(&mut b, p, None, report)?;
+                } else {
+                    return bad(format!("{}: a paragraph without its first-line indent, not after a page break: {:?}", p.id, p.text()));
                 }
-                b.text(" ", &[], &[], None);
-                *report.entry("paragraphs continued across a page".into()).or_default() += 1;
-            } else if how.lines {
-                b.brk("line");
-            } else {
-                return bad(format!("{}: a paragraph without its first-line indent, not after a page break: {:?}", p.id, p.text()));
+                i += 1;
             }
-            emit(&mut b, p, None, report)?;
+            sections.push(Section { title: sentence(h), depth: 0, runs: b.take(), ..Default::default() });
+        }
+        let mut n = 0;
+        while i < en.len() && n < g.articles {
+            let head = &en[i];
+            let (num, inline) = number(head).ok_or_else(|| Error::Invalid(format!("{}: expected an article's number, found {:?}", head.id, head.text())))?;
+            if num != n + 1 {
+                return bad(format!("{}: article {num} follows article {n}", head.id));
+            }
+            n = num;
+            let a = format!("{}{n}", g.label);
+            let mut b = RunBuilder::default();
+            b.begin_span("article", &a);
+            b.brk("par");
+            emit(&mut b, head, Some("heading"), report)?;
             i += 1;
+            let title = match (inline, en.get(i)) {
+                (Some(t), _) => Some(t),
+                (None, Some(t)) if (t.look.center || how.titled) && !is_number(t) && part_at(t).is_none() && !matches!(t.kind, Kind::Cell { cols: 1, .. }) => {
+                    b.brk("line");
+                    emit(&mut b, t, Some("heading"), report)?;
+                    i += 1;
+                    Some(t.text())
+                }
+                _ => None,
+            };
+            if how.titled && title.is_none() {
+                return bad(format!("{}: article {a} has no title", head.id));
+            }
+            let final_one = gi == last && n == g.articles;
+            let mut paras = 0;
+            while let Some(p) = en.get(i) {
+                let spans_row = matches!(p.kind, Kind::Cell { cols: 1, span: Some(_), .. });
+                if is_number(p) || part_at(p).is_some() || matches!(p.kind, Kind::Heading(_)) || spans_row || p.look.center && final_one {
+                    break;
+                }
+                // a heading inside the article (a list's title)
+                if p.look.center {
+                    b.brk("par");
+                    emit(&mut b, p, Some("heading"), report)?;
+                    *report.entry("headings inside articles".into()).or_default() += 1;
+                    i += 1;
+                    continue;
+                }
+                let after_page = !p.pages.is_empty() || p.pieces.first().is_some_and(|x| matches!(x, Piece::Page(_)));
+                // a paragraph outside a table is one, indented or not
+                if p.look.indent || paras == 0 || matches!(p.kind, Kind::Para) {
+                    b.brk("par");
+                    paras += 1;
+                } else if after_page {
+                    // the page break falls between words: keep the space
+                    if en[i - 1].text().ends_with('-') {
+                        return bad(format!("{}: a word broken across the page ({:?}) isn't read yet", p.id, en[i - 1].text()));
+                    }
+                    b.text(" ", &[], &[], None);
+                    *report.entry("paragraphs continued across a page".into()).or_default() += 1;
+                } else if how.lines {
+                    b.brk("line");
+                } else {
+                    return bad(format!("{}: a paragraph without its first-line indent, not after a page break: {:?}", p.id, p.text()));
+                }
+                emit(&mut b, p, None, report)?;
+                i += 1;
+            }
+            match (paras, how.omitted.contains(&a.as_str())) {
+                (0, true) => *report.entry("articles printed with their title only (omitted in this edition)".into()).or_default() += 1,
+                (0, false) => return bad(format!("{}: article {a} has no text", head.id)),
+                (_, true) => return bad(format!("{}: article {a} is listed as omitted but has text", head.id)),
+                (_, false) => {}
+            }
+            b.end_span("article");
+            let title = match title {
+                Some(t) => format!("{a}. {}", sentence(&t)),
+                None => format!("Article {a}"),
+            };
+            sections.push(Section { title, depth, runs: b.take(), article: None, ..Default::default() });
+            *report.entry("articles".into()).or_default() += 1;
         }
-        match (paras, how.omitted.contains(&n)) {
-            (0, true) => *report.entry("articles printed with their title only (omitted in this edition)".into()).or_default() += 1,
-            (0, false) => return bad(format!("{}: article {n} has no text", head.id)),
-            (_, true) => return bad(format!("{}: article {n} is listed as omitted but has text", head.id)),
-            (_, false) => {}
+        if n != g.articles {
+            return bad(format!("{n} articles, not {}{}", g.articles, g.heading.map(|h| format!(" in {h:?}")).unwrap_or_default()));
         }
-        b.end_span("article");
-        let title = match title {
-            Some(t) => format!("{n}. {}", sentence(&t)),
-            None => format!("Article {n}"),
-        };
-        sections.push(Section { title, depth: 0, runs: b.take(), article: None, ..Default::default() });
-        *report.entry("articles".into()).or_default() += 1;
-    }
-    if n != how.articles {
-        return bad(format!("{n} articles, not {}", how.articles));
     }
     // after the last article: the document's own close, under its own
     // heading when it has one, or else with the last article
@@ -995,6 +1190,176 @@ pub fn headed(blocks: Vec<Block>, how: &Headed, report: &mut Counts) -> Result<V
         }
     }
     Ok(sections)
+}
+
+/// A catechism in parts (Luther's Small Catechism): each part a heading
+/// `Part I.` and its title lines, then numbered sections (`The First
+/// Commandment.`, `I.`), each with its text, questions (`What does this
+/// mean? Answer:`) and answers.
+pub struct Catechism {
+    pub col: usize,
+    pub cols: usize,
+    /// Each part's numbered sections; a different count fails the import.
+    pub sections: &'static [u32],
+    /// Sections without a number of their own, by the id of their first
+    /// block, with their title: they are cited by their part.
+    pub unnumbered: &'static [(&'static str, &'static str)],
+}
+
+/// `The Third Commandment.`, `The First Petition.`, `I.` → their number.
+fn ordinal(t: &str) -> Option<u32> {
+    const WORDS: [&str; 10] = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"];
+    let t = t.trim();
+    if let Some(n) = roman(t).filter(|_| t.ends_with('.')) {
+        return Some(n);
+    }
+    let w = t.strip_prefix("The ")?.split_whitespace().next()?;
+    WORDS.iter().position(|x| *x == w).map(|i| i as u32 + 1)
+}
+
+/// `Part I.`, `Part. IV.` → the part's number.
+fn part_number(t: &str) -> Option<u32> {
+    let rest = t.trim().strip_prefix("Part")?.trim_start_matches('.');
+    roman(rest)
+}
+
+pub fn catechism(blocks: Vec<Block>, how: &Catechism, report: &mut Counts) -> Result<Vec<Section>> {
+    let en: Vec<Block> = column(blocks, how.col, how.cols, report).into_iter().filter(|b| !b.text().is_empty() || b.notes().next().is_some() || !b.pages.is_empty()).collect();
+    if let Some(e) = en.iter().find(|b| b.text().is_empty() && b.notes().next().is_none()) {
+        return bad(format!("{}: an empty block with a page break ({:?})", e.id, e.pages));
+    }
+    for (id, _) in how.unnumbered {
+        if !en.iter().any(|b| b.id == *id) {
+            return bad(format!("the unnumbered section {id} isn't in the text"));
+        }
+    }
+    let after_page = |p: &Block| !p.pages.is_empty() || p.pieces.first().is_some_and(|x| matches!(x, Piece::Page(_)));
+    let is_question = |p: &Block| p.look.smaller && p.look.indent && (p.text().ends_with("Answer:") || p.text().ends_with('?'));
+    let is_sub = |p: &Block| p.look.smaller && !p.look.indent && !p.look.center && ordinal(&p.text()).is_some();
+    let mut sections = Vec::new();
+    let mut i = 0;
+    let mut b = RunBuilder::default();
+    while i < en.len() && part_number(&en[i].text()).is_none() {
+        b.brk("par");
+        emit(&mut b, &en[i], (matches!(en[i].kind, Kind::Heading(_)) || en[i].look.center).then_some("heading"), report)?;
+        i += 1;
+    }
+    sections.push(Section { title: "Introduction".into(), depth: 0, runs: b.take(), ..Default::default() });
+    for (pi, count) in how.sections.iter().enumerate() {
+        let pn = pi as u32 + 1;
+        let head = en.get(i).ok_or_else(|| Error::Invalid(format!("part {pn} is missing")))?;
+        if part_number(&head.text()) != Some(pn) {
+            return bad(format!("{}: expected part {pn}, found {:?}", head.id, head.text()));
+        }
+        let part = to_roman(pn);
+        // the part's heading and title lines
+        // spans don't cross sections: the part's own section is cited by
+        // its number, its sections by theirs
+        let mut b = RunBuilder::default();
+        b.brk("par");
+        emit(&mut b, head, Some("heading"), report)?;
+        i += 1;
+        let mut title = Vec::new();
+        while let Some(p) = en.get(i).filter(|p| p.look.smaller && !p.look.indent && !is_sub(p)) {
+            b.brk("line");
+            emit(&mut b, p, Some("heading"), report)?;
+            title.push(p.text());
+            i += 1;
+        }
+        let name = title.first().map(|t| sentence(t.trim_end_matches(','))).unwrap_or_default();
+        let mut sec_title = format!("Part {part}: {name}");
+        let mut depth = 0;
+        let mut n = 0;
+        // the part's text, then its sections
+        let mut answer = false;
+        while let Some(p) = en.get(i) {
+            if part_number(&p.text()).is_some() {
+                break;
+            }
+            let unnumbered = how.unnumbered.iter().find(|(id, _)| *id == p.id);
+            if is_sub(p) || unnumbered.is_some() {
+                // a section begins
+                let article = (depth == 0).then(|| part.clone());
+                sections.push(Section { title: std::mem::take(&mut sec_title), depth, runs: b.take(), article, ..Default::default() });
+                b = RunBuilder::default();
+                depth = 1;
+                answer = false;
+                match unnumbered {
+                    Some((_, t)) => {
+                        sec_title = (*t).to_string();
+                    }
+                    None => {
+                        let num = ordinal(&p.text()).expect("checked");
+                        if num != n + 1 {
+                            return bad(format!("{}: section {num} follows {n} in part {part}", p.id));
+                        }
+                        n = num;
+                        b.begin_span("article", &format!("{part}.{n}"));
+                        // a bare number (`I.`) is named by its first question
+                        let named = match en.get(i + 1) {
+                            Some(q) if roman(&p.text()).is_some() && is_question(q) => q.text().trim_end_matches("Answer:").trim().to_string(),
+                            _ => p.text().trim_end_matches('.').to_string(),
+                        };
+                        sec_title = format!("{part}.{n}. {named}");
+                        b.brk("par");
+                        emit(&mut b, p, Some("heading"), report)?;
+                        i += 1;
+                        // its title (`Of Creation.`)
+                        if let Some(t) = en.get(i).filter(|t| t.look.center && !is_question(t)) {
+                            b.brk("line");
+                            emit(&mut b, t, Some("heading"), report)?;
+                            let t = t.text().trim_end_matches('.').to_string();
+                            sec_title = if roman(&p.text()).is_some() { format!("{part}.{n}. {t}") } else { format!("{sec_title}: {t}") };
+                            i += 1;
+                        }
+                        continue;
+                    }
+                }
+            }
+            if is_question(p) {
+                b.brk("par");
+                emit(&mut b, p, Some("question"), report)?;
+                *report.entry("questions".into()).or_default() += 1;
+                answer = true;
+            } else if p.look.indent || p.look.center || i == 0 || en[i - 1].look.center || is_question(&en[i - 1]) || unnumbered.is_some() {
+                b.brk("par");
+                let block = if p.look.center && unnumbered.is_some() { Some("heading") } else if answer { Some("answer") } else { None };
+                emit(&mut b, p, block, report)?;
+            } else if after_page(p) {
+                if en[i - 1].text().ends_with('-') {
+                    return bad(format!("{}: a word broken across the page ({:?}) isn't read yet", p.id, en[i - 1].text()));
+                }
+                b.text(" ", &[], &[], None);
+                emit(&mut b, p, answer.then_some("answer"), report)?;
+                *report.entry("paragraphs continued across a page".into()).or_default() += 1;
+            } else {
+                return bad(format!("{}: a paragraph without its first-line indent, not after a page break: {:?}", p.id, p.text()));
+            }
+            i += 1;
+        }
+        if n != *count {
+            return bad(format!("part {part}: {n} sections, not {count}"));
+        }
+        let article = (depth == 0).then(|| part.clone());
+        sections.push(Section { title: sec_title, depth, runs: b.take(), article, ..Default::default() });
+        *report.entry("parts".into()).or_default() += 1;
+    }
+    if i < en.len() {
+        return bad(format!("{}: text after the last part: {:?}", en[i].id, en[i].text()));
+    }
+    Ok(sections)
+}
+
+/// 4 → `IV`.
+fn to_roman(mut n: u32) -> String {
+    let mut s = String::new();
+    for (v, r) in [(10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")] {
+        while n >= v {
+            s.push_str(r);
+            n -= v;
+        }
+    }
+    s
 }
 
 /// One document of several in a resource, taken from a run of the
@@ -1209,6 +1574,7 @@ pub enum Layout {
     Headed(Headed),
     Picked(&'static [Part]),
     Divided(Divided),
+    Catechism(Catechism),
 }
 
 /// A document of the volumes, and what is known of it beyond the volume's
@@ -1225,19 +1591,109 @@ pub struct DocDef {
     /// Who made the English, as Schaff says.
     pub translator: Option<&'static str>,
     pub year: &'static str,
+    /// The edition of Schaff's volume it was first printed in, when not
+    /// the first (1877).
+    pub since: Option<&'static str>,
     pub description: &'static str,
 }
 
 pub const DOCS: &[DocDef] = &[
     DocDef {
+        key: "augsburg",
+        volume: 3,
+        div: "iii.ii",
+        title: "The Augsburg Confession",
+        layout: Layout::Headed(Headed {
+            col: 1,
+            cols: 2,
+            parts: &[Group { heading: Some("Part First."), label: "", articles: 22 }, Group { heading: Some("Part Second."), label: "II.", articles: 7 }],
+            number: art_number,
+            centred: true,
+            lines: false,
+            omitted: &[],
+            titled: false,
+        }),
+        author: "Philip Melanchthon, for the Lutheran princes and cities",
+        translator: None,
+        year: "1530",
+        since: None,
+        description: "The confession the Lutheran princes and cities presented to the Emperor Charles V at the Diet of Augsburg in 1530, written by Philip Melanchthon, in the English Schaff gives from the Latin of the first edition (1531). The articles of faith of Part First are cited by their number (4, Of Justification); the articles of Part Second, on the abuses corrected, by II. and theirs (II.3, Of the Mass). Schaff prints it beside the Latin.",
+    },
+    DocDef {
+        key: "small-catechism",
+        volume: 3,
+        div: "iii.iii",
+        title: "Luther's Small Catechism",
+        layout: Layout::Catechism(Catechism {
+            col: 1,
+            cols: 2,
+            sections: &[10, 3, 7, 4, 0],
+            unnumbered: &[("iii.iii-p3.216", "The close of the Commandments"), ("iii.iii-p7.203", "Amen"), ("iii.iii-p9.114", "How the unlearned should be taught to confess")],
+        }),
+        author: "Martin Luther",
+        translator: None,
+        year: "1529",
+        since: None,
+        description: "Martin Luther's Enchiridion or Small Catechism (1529), in the English Schaff gives from the German of the third edition (Wittenberg, 1531): the Ten Commandments, the Creed, the Lord's Prayer, Baptism with the order of confession, and the Sacrament of the Altar, each part cited by its number (II) and its sections by part and number (II.2, the Second Article of the Creed). Schaff prints it beside the German, and leaves out Luther's prayers and Table of Duties.",
+    },
+    DocDef {
+        key: "scots-confession",
+        volume: 3,
+        div: "iv.ix",
+        title: "The Scots Confession (1560)",
+        layout: Layout::Headed(Headed { col: 0, cols: 2, parts: &[Group { heading: None, label: "", articles: 25 }], number: art_number, centred: false, lines: false, omitted: &[], titled: true }),
+        author: "John Knox and five other ministers, for the Parliament of Scotland",
+        translator: None,
+        year: "1560",
+        since: None,
+        description: "The Confession of Faith and Doctrine of the Protestants of Scotland, drawn up by John Knox, John Winram, John Spottiswood, John Willock, John Douglas and John Row and ratified by the Parliament of Scotland in 1560, in its own Scots spelling, as Schaff reprints it from Dunlop's Collection beside the Latin of 1572.",
+    },
+    DocDef {
+        key: "second-helvetic",
+        volume: 3,
+        div: "v.ix",
+        title: "The Second Helvetic Confession",
+        layout: Layout::Headed(Headed { col: 0, cols: 0, parts: &[Group { heading: None, label: "", articles: 30 }], number: chapter_number, centred: true, lines: false, omitted: &[], titled: false }),
+        author: "Heinrich Bullinger",
+        translator: Some("Schaff's appendix, several chapters with slight changes from the Harmony of Reformed Confessions (Cambridge, 1586)"),
+        year: "1566",
+        since: Some("the third edition"),
+        description: "The confession Heinrich Bullinger wrote and the Reformed churches of Switzerland adopted in 1566, received by Reformed churches across Europe, in the English Schaff added to his third volume, several chapters taken with slight changes from the old translation in The Harmony of Reformed Confessions (1586). Its thirty chapters are cited by number. Schaff gives the Latin earlier in the volume.",
+    },
+    DocDef {
+        key: "methodist-articles",
+        volume: 3,
+        div: "v.vi",
+        title: "The Methodist Articles of Religion (1784)",
+        layout: Layout::Headed(Headed { col: 0, cols: 0, parts: &[Group { heading: None, label: "", articles: 25 }], number: numbered_title, centred: true, lines: false, omitted: &[], titled: false }),
+        author: "John Wesley",
+        translator: None,
+        year: "1784",
+        since: None,
+        description: "The Twenty-five Articles of Religion John Wesley drew from the Thirty-Nine Articles for the American Methodists, adopted by the Methodist Episcopal Church in 1784, in the text of its Doctrines and Discipline as Schaff gives it. They are cited by number.",
+    },
+    DocDef {
+        key: "new-hampshire",
+        volume: 3,
+        div: "v.ii.ii",
+        title: "The New Hampshire Baptist Confession (1833)",
+        layout: Layout::Headed(Headed { col: 0, cols: 0, parts: &[Group { heading: None, label: "", articles: 18 }], number: numbered_title, centred: true, lines: false, omitted: &[], titled: false }),
+        author: "John Newton Brown, for the Baptist Convention of New Hampshire",
+        translator: None,
+        year: "1833",
+        since: None,
+        description: "The Declaration of Faith drawn up by John Newton Brown for the Baptist Convention of New Hampshire in 1833 and widely adopted by Baptist churches in America, with its Scripture proofs. Its eighteen articles are cited by number.",
+    },
+    DocDef {
         key: "belgic",
         volume: 3,
         div: "iv.viii",
         title: "The Belgic Confession",
-        layout: Layout::Headed(Headed { col: 1, cols: 2, articles: 37, number: art_number, lines: false, omitted: &[], titled: false }),
+        layout: Layout::Headed(Headed { col: 1, cols: 2, parts: &[Group { heading: None, label: "", articles: 37 }], number: art_number, centred: true, lines: false, omitted: &[], titled: false }),
         author: "Guy de Brès",
         translator: Some("the Reformed (Dutch) Church in America (from the Latin)"),
         year: "1561",
+        since: None,
         description: "The confession of the Reformed churches of the Netherlands, written in French by Guy de Brès in 1561 and revised by the Synod of Dort in 1619, in the English authorized by the Reformed (Dutch) Church in America. Schaff prints it beside the French text, which carries the Scripture proofs.",
     },
     DocDef {
@@ -1245,10 +1701,11 @@ pub const DOCS: &[DocDef] = &[
         volume: 3,
         div: "iv.xi",
         title: "The Thirty-Nine Articles of Religion (1571)",
-        layout: Layout::Headed(Headed { col: 1, cols: 3, articles: 39, number: bare_number, lines: true, omitted: &[], titled: true }),
+        layout: Layout::Headed(Headed { col: 1, cols: 3, parts: &[Group { heading: None, label: "", articles: 39 }], number: bare_number, centred: true, lines: true, omitted: &[], titled: true }),
         author: "the Church of England",
         translator: None,
         year: "1571",
+        since: None,
         description: "The Articles of Religion of the Church of England in the English edition of 1571, in its own spelling. Schaff prints it beside the Latin of 1563 and the American revision of 1801.",
     },
     DocDef {
@@ -1256,10 +1713,11 @@ pub const DOCS: &[DocDef] = &[
         volume: 3,
         div: "iv.xi",
         title: "The Articles of Religion (Protestant Episcopal Church, 1801)",
-        layout: Layout::Headed(Headed { col: 2, cols: 3, articles: 39, number: bare_number, lines: true, omitted: &[21], titled: true }),
+        layout: Layout::Headed(Headed { col: 2, cols: 3, parts: &[Group { heading: None, label: "", articles: 39 }], number: bare_number, centred: true, lines: true, omitted: &["21"], titled: true }),
         author: "the Protestant Episcopal Church in the United States of America",
         translator: None,
         year: "1801",
+        since: None,
         description: "The Thirty-Nine Articles as revised by the Protestant Episcopal Church in the United States of America in 1801. Schaff prints it beside the Latin of 1563 and the English of 1571.",
     },
     DocDef {
@@ -1276,6 +1734,7 @@ pub const DOCS: &[DocDef] = &[
         author: "the early Church",
         translator: None,
         year: "451",
+        since: None,
         description: "The creeds received by the Church East and West, in the English Schaff gives: the Apostles' Creed in its received form; the Nicene Creed in the received text of the Protestant churches, with the Western additions in brackets; the Creed of Chalcedon (451); and the Athanasian Creed in the old translation of 1548, revised, with its verses numbered (cited as Ath 1 to Ath 44). Schaff prints them beside their Latin and Greek, with the older forms of the creeds and his notes.",
     },
     DocDef {
@@ -1287,6 +1746,7 @@ pub const DOCS: &[DocDef] = &[
         author: "the Synod of Dort",
         translator: Some("the Reformed (Dutch) Church in America (from the Latin)"),
         year: "1619",
+        since: None,
         description: "The judgment of the Synod of Dort (1618–1619) on the five points of doctrine in dispute with the Remonstrants, in the English of the Constitution of the Reformed (Dutch) Church in America: the heads of doctrine and their articles (cited by head and article: 1.7, 3/4.1) and the Conclusion. This English, as Schaff gives it, leaves out the Rejection of Errors, which his volume has in the Latin.",
     },
 ];
@@ -1322,6 +1782,10 @@ pub fn read(vol: &Volume, key: &str, naming: &crate::Naming) -> Result<crate::Do
             let (blocks, mut report) = vol.blocks(d.div)?;
             (headed(blocks, h, &mut report)?, report)
         }
+        Layout::Catechism(h) => {
+            let (blocks, mut report) = vol.blocks(d.div)?;
+            (catechism(blocks, h, &mut report)?, report)
+        }
         Layout::Divided(h) => {
             let (blocks, mut report) = vol.blocks(d.div)?;
             (divided(blocks, h, &mut report)?, report)
@@ -1342,7 +1806,10 @@ pub fn read(vol: &Volume, key: &str, naming: &crate::Naming) -> Result<crate::Do
         ("license.permitted_uses".into(), crate::ALL_USES.into()),
         (
             "license.notes".into(),
-            format!("From Philip Schaff, The Creeds of Christendom, vol. {roman_vol} (New York: Harper & Brothers, 1877; fourth edition, revised and enlarged by David S. Schaff, 1905 and 1919): public domain. Transcribed by the Christian Classics Ethereal Library, whose file says \"Public Domain\". The text in other languages that Schaff prints with it, and his tables and notes on it, are left to the volume."),
+            format!(
+                "From Philip Schaff, The Creeds of Christendom, vol. {roman_vol} (New York: Harper & Brothers, 1877; revised by David S. Schaff, 1905 and 1919), printed there since {}: public domain. Transcribed by the Christian Classics Ethereal Library, whose file says \"Public Domain\", from the printing of 1931; what that printing added is left out. The text in other languages that Schaff prints with it, and his tables and notes on it, are left to the volume.",
+                d.since.unwrap_or("the first edition")
+            ),
         ),
         ("provenance.source".into(), format!("https://ccel.org/ccel/schaff/{slug}")),
         ("provenance.text_source".into(), format!("https://ccel.org/ccel/s/schaff/{slug}.xml")),
@@ -1480,5 +1947,109 @@ mod tests {
             let v = Volume { file: "t.xml".into(), root: parse(&s, "t.xml").unwrap() };
             assert!(v.blocks("d").is_err(), "{to}");
         }
+    }
+
+    #[test]
+    fn spans_in_styles_capitals_and_misprinted_links() {
+        let doc = r#"<?xml version="1.0"?><ThML><ThML.body><div2 title="D" id="d">
+<table id="t"><tr id="r"><td style="colspan:2; text-align:center" id="c">ARTICLES.</td></tr>
+<tr id="r2"><td style="width:50%" id="l">Credo</td><td style="width:50%; text-transform:uppercase" id="e">We believe<note n="1" id="n"><scripRef passage="Jude iii. 5" id="v.ii.ii-p3.42" osisRef="Bible:Jude.3.5">Jude iii. 5</scripRef>; <scripRef passage="Jude 3" id="x" osisRef="Bible:Jude.1.3">3</scripRef>.</note></td></tr></table>
+</div2></ThML.body></ThML>"#;
+        let v = Volume { file: "t.xml".into(), root: parse(doc, "t.xml").unwrap() };
+        let (b, report) = v.blocks("d").unwrap();
+        assert!(matches!(&b[0].kind, Kind::Cell { span: Some(s), .. } if s == "2"), "{:?}", b[0].kind);
+        assert_eq!(report["cells whose span is written as a style (read as the span)"], 1);
+        assert!(b[2].pieces.iter().any(|p| matches!(p, Piece::Text { s, look, .. } if s == "We believe" && look.caps)));
+        // the book prints "Jude iii. 5": that link is left out, the note kept as printed
+        let n = b[2].notes().next().unwrap();
+        assert!(n.misprinted && n.refs == ["Jude.1.3"]);
+        let mut rb = RunBuilder::default();
+        let mut counts = Counts::new();
+        emit(&mut rb, &b[2], None, &mut counts).unwrap();
+        assert_eq!(counts["notes kept as printed: a reference in them is misprinted in the book, its link left out"], 1);
+        assert_eq!(counts["text printed in capitals, kept in its own case"], 1);
+        // a span given twice, as an attribute and in the style
+        let twice = doc.replacen("<td style=\"colspan:2;", "<td colspan=\"2\" style=\"colspan:2;", 1);
+        let v = Volume { file: "t.xml".into(), root: parse(&twice, "t.xml").unwrap() };
+        assert!(v.blocks("d").is_err());
+    }
+
+    const PARTS: &str = r#"<?xml version="1.0"?><ThML><ThML.body><div2 title="Parts" id="d">
+<p style="text-align:center" id="t">THE CONFESSION.</p>
+<p style="text-align:center" id="g1">Part First.</p>
+<p style="text-align:center" id="g1t">Chief Articles of Faith.</p>
+<p style="text-align:center" id="a1">Art. I.—Of God.</p>
+<p style="text-indent:1em" id="a1p">We teach.</p>
+<p id="a1q">That there is one.</p>
+<p style="text-align:center" id="a2">Art. II.—Of Sin.</p>
+<p style="text-indent:1em" id="a2p">Also they teach.</p>
+<p style="text-align:center" id="g2">Part Second.</p>
+<p style="text-indent:1em" id="g2i">Abuses which have been corrected.</p>
+<p style="text-align:center" id="b1">Art. I.—Of Both Kinds.</p>
+<p style="text-indent:1em" id="b1p">To the laity.</p>
+</div2></ThML.body></ThML>"#;
+
+    fn parts(doc: &str, counts: (u32, u32)) -> Result<Vec<Section>> {
+        let v = Volume { file: "t.xml".into(), root: parse(doc, "t.xml").unwrap() };
+        let (blocks, mut report) = v.blocks("d")?;
+        let groups: &'static [Group] = Box::leak(Box::new([Group { heading: Some("Part First."), label: "", articles: counts.0 }, Group { heading: Some("Part Second."), label: "II.", articles: counts.1 }]));
+        headed(blocks, &Headed { col: 0, cols: 0, parts: groups, number: art_number, centred: true, lines: false, omitted: &[], titled: false }, &mut report)
+    }
+
+    #[test]
+    fn headed_parts_number_their_own_articles() {
+        let s = parts(PARTS, (2, 1)).unwrap();
+        let titles: Vec<(&str, usize)> = s.iter().map(|s| (s.title.as_str(), s.depth)).collect();
+        assert_eq!(titles, [("Introduction", 0), ("Part First", 0), ("1. Of God", 1), ("2. Of Sin", 1), ("Part Second", 0), ("II.1. Of Both Kinds", 1)]);
+        let art = |sec: &Section, word: &str| sec.runs.iter().find(|r| r.text.contains(word)).map(|r| r.spans.iter().filter(|s| s.0 == "article").map(|s| s.1.clone()).collect::<Vec<_>>());
+        assert_eq!(art(&s[2], "one.").unwrap(), ["1"]);
+        assert_eq!(art(&s[5], "laity.").unwrap(), ["II.1"]);
+        // the part's own lines: its title a heading, its text a paragraph
+        assert!(s[1].runs.iter().any(|r| r.text.contains("Chief") && r.block == Some("heading")));
+        assert!(s[4].runs.iter().any(|r| r.text.contains("Abuses") && r.block.is_none()));
+        // a paragraph outside a table starts a new one, indented or not
+        assert!(s[2].runs.iter().any(|r| r.text.contains("That") && r.break_before == Some("par")));
+        assert!(parts(PARTS, (3, 1)).is_err());
+        assert!(parts(&PARTS.replace("Part Second.<", "Part Two.<"), (2, 1)).is_err());
+    }
+
+    const CATECHISM: &str = r#"<?xml version="1.0"?><ThML><ThML.body><div2 title="Catechism" id="d">
+<p style="text-align:center" id="h">THE SMALL CATECHISM.</p>
+<p style="text-align:center" id="p1">Part I.</p>
+<p style="font-size:smaller" id="p1t">The Ten Commandments,</p>
+<p style="font-size:smaller" id="c1">The First Commandment.</p>
+<p style="text-indent:1em" id="c1t">Thou shalt have no other gods.</p>
+<p style="font-size:smaller; text-indent:1em" id="q1">What does this mean? Answer:</p>
+<p style="text-indent:1em" id="a1">We should fear God.</p>
+<p style="text-align:center" id="p2">Part II.</p>
+<p style="font-size:smaller" id="p2t">The Creed.</p>
+<p style="font-size:smaller" id="s1">I.</p>
+<p style="text-align:center" id="s1t">Of Creation.</p>
+<p style="font-size:smaller; text-indent:1em" id="s1q">What does this mean? Answer:</p>
+<p style="text-indent:1em" id="s1a">I believe that God has created me.</p>
+<p style="text-indent:1em" id="u">Amen, that is, so shall it be.</p>
+</div2></ThML.body></ThML>"#;
+
+    fn catechism_of(doc: &str, sections: &'static [u32], unnumbered: &'static [(&'static str, &'static str)]) -> Result<Vec<Section>> {
+        let v = Volume { file: "t.xml".into(), root: parse(doc, "t.xml").unwrap() };
+        let (blocks, mut report) = v.blocks("d")?;
+        catechism(blocks, &Catechism { col: 0, cols: 0, sections, unnumbered }, &mut report)
+    }
+
+    #[test]
+    fn catechisms_have_parts_sections_questions_and_answers() {
+        let s = catechism_of(CATECHISM, &[1, 1], &[("u", "Amen")]).unwrap();
+        let titles: Vec<&str> = s.iter().map(|s| s.title.as_str()).collect();
+        assert_eq!(titles, ["Introduction", "Part I: The Ten Commandments", "I.1. The First Commandment", "Part II: The Creed", "II.1. Of Creation", "Amen"]);
+        // a part's own section is cited by the part, its sections by theirs
+        assert_eq!(s[1].article.as_deref(), Some("I"));
+        let block = |sec: &Section, word: &str| sec.runs.iter().find(|r| r.text.contains(word)).map(|r| (r.block, r.spans.iter().filter(|s| s.0 == "article").map(|s| s.1.clone()).collect::<Vec<_>>()));
+        assert_eq!(block(&s[2], "mean?").unwrap(), (Some("question"), vec!["I.1".to_string()]));
+        assert_eq!(block(&s[2], "fear").unwrap(), (Some("answer"), vec!["I.1".to_string()]));
+        assert_eq!(block(&s[2], "shalt").unwrap().0, None);
+        assert_eq!(block(&s[4], "created").unwrap().0, Some("answer"));
+        // a count that differs, an unnumbered section not found
+        assert!(catechism_of(CATECHISM, &[2, 1], &[("u", "Amen")]).is_err());
+        assert!(catechism_of(CATECHISM, &[1, 1], &[("w", "Amen")]).is_err());
     }
 }

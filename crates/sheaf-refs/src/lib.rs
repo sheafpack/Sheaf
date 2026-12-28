@@ -48,10 +48,10 @@ books! {
     "Prov", "Proverbs", ["pr", "prv", "pro"];
     "Eccl", "Ecclesiastes", ["ecc", "ec", "qoh"];
     "Song", "Song of Songs", ["songofsolomon", "sos", "canticles", "sng"];
-    "Isa", "Isaiah", ["is"];
+    "Isa", "Isaiah", ["is", "esaias", "esa"];
     "Jer", "Jeremiah", ["je", "jr"];
     "Lam", "Lamentations", ["la"];
-    "Ezek", "Ezekiel", ["eze", "ezk"];
+    "Ezek", "Ezekiel", ["eze", "ezk", "ezechiel", "ezech"];
     "Dan", "Daniel", ["da", "dn"];
     "Hos", "Hosea", ["ho"];
     "Joel", "Joel", ["jl", "jol"];

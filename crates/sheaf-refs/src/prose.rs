@@ -464,6 +464,8 @@ mod tests {
         assert_eq!(refs("St. John vi. 37, 40"), ["John.6.37", "John.6.40"]);
         assert_eq!(refs("Ps. cxix. 105"), ["Ps.119.105"]);
         assert_eq!(refs("Isa. liii."), ["Isa.53"]);
+        // the old spellings (the KJV's Esaias; Esa., Ezech. in older books)
+        assert_eq!(refs("Esa. vii. 14; Ezech. xxii. 13; Esaias liii. 4"), ["Isa.7.14", "Ezek.22.13", "Isa.53.4"]);
         assert_eq!(refs("Heb. XI. 6"), ["Heb.11.6"]);
         // chapters after semicolons, in Roman numerals
         assert_eq!(refs("Matt. xi. 23; xvi. 18; Luke x. 15"), ["Matt.11.23", "Matt.16.18", "Luke.10.15"]);
