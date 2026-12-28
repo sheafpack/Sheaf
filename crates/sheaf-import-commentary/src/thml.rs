@@ -141,17 +141,21 @@ pub fn read_with_pictures(files: &[&Path], corrections: &Corrections, pictures: 
 }
 
 /// The pictures found so far.
-struct Pics<'a> {
+pub(crate) struct Pics<'a> {
     dir: Option<&'a Path>,
-    list: Vec<Picture>,
+    pub(crate) list: Vec<Picture>,
     /// `src` → index in `list`.
     of: BTreeMap<String, usize>,
 }
 
-impl Pics<'_> {
+impl<'a> Pics<'a> {
+    pub(crate) fn new(dir: Option<&'a Path>) -> Self {
+        Pics { dir, list: Vec::new(), of: BTreeMap::new() }
+    }
+
     /// The id of the picture `src`, read and converted the first time;
     /// `None` if there is no folder or no such file there.
-    fn get(&mut self, src: &str, alt: &str) -> Result<Option<String>> {
+    pub(crate) fn get(&mut self, src: &str, alt: &str) -> Result<Option<String>> {
         if let Some(&i) = self.of.get(src) {
             return Ok(Some(self.list[i].id.clone()));
         }

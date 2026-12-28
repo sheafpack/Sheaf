@@ -6,6 +6,8 @@
 //! [`write_book`] (books, §14) are shared by importers.
 
 pub mod thml;
+pub mod thml_book;
+pub mod corrections;
 pub mod picture;
 pub mod tyndale;
 

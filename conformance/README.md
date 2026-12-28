@@ -342,6 +342,32 @@ print(" ".join(t.split()))' $T/$id/$id.xml > /tmp/savoy-$id.txt; done
 
 - `scan-words`: PASS (14 words, each read). `proof-quotes` has nothing to check (no proofs printed apart from the text).
 
+## The Fourfold Gospel (CCEL ThML, a book, 2026-12-28)
+
+- *The Fourfold Gospel; or, A Harmony of the Four Gospels* by J. W. McGarvey and Philip Y. Pendleton (Cincinnati: Standard Publishing, 1914), from CCEL's ThML (`https://www.ccel.org/ccel/m/mcgarvey/gospels.xml`, sha256 `7fadd2e48ab2…`, in `data/sources/ccel-mcgarvey/`), itself from Ernie Stefanik's electronic edition (1997–98), which he put in the public domain. It is a book (SPEC §14), not a commentary: its sections are harmony sections that cover several parallel passages each, and the comments are set into the Scripture text in brackets.
+- CrossWire's TFG module is not used: it is Stefanik's earlier Online Bible arrangement, with the spelling changed and the notes re-sorted by Gospel.
+- It is checked against two scans of the 1914 printing: the Internet Archive's `fourfoldgospelor0000jwmc_m2n6` and `fourfoldgospelor0000unse` (their OCR in `data/sources/ia-fourfold/` and `ia-fourfold2/`, different copies read by the same OCR engine), and a page image for the ligatures. Stefanik's apparatus (`FFG000F.HTM`, in `data/sources/ccel-mcgarvey-ffg/`) lists the printing's misprints he corrected (173, mostly Scripture references).
+
+```sh
+./target/release/sheaf import thml-book data/sources/ccel-mcgarvey/gospels.xml -o data/out/books/ffg.sheaf --id org.ccel.mcgarvey.gospels \
+    --title "The Fourfold Gospel" --abbrev FFG --author "J. W. McGarvey" --author "Philip Y. Pendleton" \
+    --published "Cincinnati: The Standard Publishing Company, 1914" --source https://ccel.org/ccel/m/mcgarvey/gospels.xml --revision 7fadd2e48ab2 \
+    --license LicenseRef-public-domain --license-notes "$(cat data/out/books/ffg.license-notes.txt)" --corrections mappings/ccel-mcgarvey-gospels.tsv
+./target/release/sheaf-conformance scan-words data/out/books/ffg.sheaf 330 data/sources/ia-fourfold/*.txt data/sources/ia-fourfold2/*.txt
+```
+
+- The transcription differs from the printing far more than its editor says: words dropped and added, the King James wording in place of the American Standard's that the book prints (`to be taxed` for `to enroll himself`, `raiment was` for `garments became`, `There was a man` for `There came a man`), British spellings the book doesn't use, words repeated before and after a comment, and slips (`In his was life`, `peopple`, `necause`, `far more conclusive` for `far from conclusive`). The text was collated word by word with both scans' OCR (chunks aligned by three-word runs). Every difference both scans share against the transcription, with three agreeing words on each side, was sorted and read, and the real ones became rows of `mappings/ccel-mcgarvey-gospels.tsv`: 1,210 places in all (the collation run three times over the mended text, the third finding two more, and `scan-words` nine). Rows with a page are checked by the importer to match exactly once on that printed page.
+- Left as CCEL has them: Stefanik's corrections of the printing's misprints (his apparatus); the æ of the comments (the printing sets `Judæa`, `Cæsar` in the comments and `Judaea` in its bold Scripture type; the OCR reads the ligature as `e` or `z`); Scripture references where the scans differ only in numerals (the OCR's misreadings, `Ixiii` for `lxiii`, or Stefanik's corrections); the Gospels' small source letters, which the OCR drops; and, where the scans' readings weren't certain, the transcription. Left out: CCEL's line "[This text is in the public domain.]" and its portrait, which the printing doesn't have; the title page as printed (`The Fourfold Gospel`, `A Harmony of the Four Gospels`, `comments interjected`).
+- `scan-words`: 327 words no scan has, read: 266 hold `æ`; the rest are Greek words (`naos`, `pneuma`, `epitropos`), words the OCR breaks or misreads (`conserva tive`, `piactitioners`, `hzevon`), and the printing's own forms the transcription keeps (`architectural`, printed `architectual`).
+
+### Result (2026-12-28)
+
+| | Sections | Printed pages | References linked | Mended from the printing | Pack | Installed |
+|---|---|---|---|---|---|---|
+| The Fourfold Gospel (FFG) | 202 | 752 | 2,377 (from 1,985 tagged and 424 found in the text) | 1,210 | 0.51 MB | 2.68 MB |
+
+- Four tagged references are left without a link: two verse numbers CCEL took for John (`John. 61`), 1 Maccabees and Pliny's letters.
+
 ## USFM Bibles (eBible.org, downloaded 2026-12-02)
 
 `verse-shift` compares each verse with the KJV verse it maps to and with that verse's neighbours.

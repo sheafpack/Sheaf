@@ -482,6 +482,59 @@ enum ImportSource {
         #[arg(long)]
         no_scripture: bool,
     },
+    /// A book in CCEL's ThML (SPEC §14): each part a section, CCEL's indexes left out
+    ThmlBook {
+        file: PathBuf,
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+        /// Resource id, e.g. org.ccel.mcgarvey.gospels
+        #[arg(long)]
+        id: String,
+        /// Title (default: the file's DC.Title)
+        #[arg(long)]
+        title: Option<String>,
+        /// Short label for tabs
+        #[arg(long)]
+        abbrev: String,
+        /// Author as printed (repeatable; default: the file's authors)
+        #[arg(long = "author")]
+        authors: Vec<String>,
+        /// The printed edition, e.g. "Cincinnati: Standard Publishing, 1914" (default: the file's printSourceInfo)
+        #[arg(long)]
+        published: Option<String>,
+        /// Where the text came from (URL)
+        #[arg(long)]
+        source: String,
+        /// The file's SHA-256 (12 hex)
+        #[arg(long)]
+        revision: String,
+        /// SPDX licence; never assumed
+        #[arg(long)]
+        license: String,
+        #[arg(long)]
+        license_notes: String,
+        #[arg(long)]
+        attribution: Option<String>,
+        /// license.permitted_uses (comma list)
+        #[arg(long, default_value = "display")]
+        permitted_uses: String,
+        /// Leave out the part with this id and everything in it (repeatable)
+        #[arg(long = "skip", value_name = "ID")]
+        skip: Vec<String>,
+        /// The folder holding CCEL's `files/…` pictures
+        #[arg(long)]
+        pictures: Option<PathBuf>,
+        /// Link only CCEL's tagged references, not those found in the text
+        #[arg(long)]
+        no_prose: bool,
+        /// The transcription's slips mended from the printing: a TSV of
+        /// `p.N|ID|*`, text, printed (and a count for `*`); each row must match as it says
+        #[arg(long)]
+        corrections: Option<PathBuf>,
+        /// Print the sections and the report only
+        #[arg(long)]
+        contents: bool,
+    },
     /// A commentary in CCEL's ThML (volumes laid out like Matthew Henry's)
     Thml {
         /// The volumes, in order
@@ -741,6 +794,82 @@ fn run(cli: Cli) -> Result<ExitCode> {
             for (what, n) in &st.left_out {
                 out!("LEFT OUT: {what} ×{n}");
             }
+        }
+        Cmd::Import {
+            source:
+                ImportSource::ThmlBook { file, output, id, title, abbrev, authors, published, source, revision, license, license_notes, attribution, permitted_uses, skip, pictures, no_prose, corrections, contents },
+        } => {
+            let t = std::time::Instant::now();
+            let corrections = match &corrections {
+                Some(p) => sheaf_import_commentary::corrections::read(p)?,
+                None => Vec::new(),
+            };
+            let opt = sheaf_import_commentary::thml_book::Options { skip, pictures, no_prose, corrections };
+            let book = sheaf_import_commentary::thml_book::read(&file, &opt)?;
+            let st = &book.stats;
+            let report = || -> Result<()> {
+                out!("parts {}  links: tagged {}, found in the text {}  footnotes {}  printed pages {}  tables {}  pictures {}", st.sections, st.tagged, st.found, st.notes, st.pages, st.tables, st.pictures);
+                out!("the file says: title {:?}, authors {:?}, published {:?}, rights {:?}", book.head.title, book.head.authors, book.head.published, book.head.rights);
+                out!("the transcription's slips mended from the printing (--corrections): {}", st.corrected);
+                out!("left out: {}", if st.left_out.is_empty() { "nothing".to_string() } else { st.left_out.join("; ") });
+                if !st.pictures_missing.is_empty() {
+                    out!("pictures left out, their files not given or not found (--pictures): {}", st.pictures_missing.join("; "));
+                }
+                out!("tagged references without a link: {}", st.bad_refs.len());
+                for r in st.bad_refs.iter().take(8) {
+                    out!("  {r}");
+                }
+                if !st.classes.is_empty() {
+                    out!("classes given no meaning (text kept): {:?}", st.classes);
+                }
+                Ok(())
+            };
+            if contents {
+                for s in &book.sections {
+                    let words: usize = s.runs.iter().map(|r| r.text.split_whitespace().count()).sum();
+                    println!("{:>7}  {}{}", words, "  ".repeat(s.depth), s.title);
+                }
+                report()?;
+                return Ok(ExitCode::SUCCESS);
+            }
+            let output = output.context("--output is needed unless --contents")?;
+            let title = title.unwrap_or_else(|| book.head.title.clone());
+            let authors = if authors.is_empty() { book.head.authors.clone() } else { authors };
+            let published = published.unwrap_or_else(|| book.head.published.clone());
+            let mut meta: Vec<(String, String)> = [
+                ("resource.id", id.as_str()),
+                ("resource.version", &revision),
+                ("resource.title", &title),
+                ("resource.abbreviation", &abbrev),
+                ("resource.language", "en"),
+                ("license.spdx", &license),
+                ("license.notes", &license_notes),
+                ("license.permitted_uses", &permitted_uses),
+                ("provenance.source", &source),
+                ("provenance.revision", &revision),
+                ("provenance.converter", concat!("sheaf-import-commentary ", env!("CARGO_PKG_VERSION"))),
+                ("text.direction", "ltr"),
+                ("text.normalization", "source"),
+            ]
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .to_vec();
+            for (k, v) in [("book.author", authors.join("; ")), ("book.published", published), ("book.description", book.head.description.clone())] {
+                if !v.trim().is_empty() {
+                    meta.push((k.into(), v));
+                }
+            }
+            if let Some(a) = attribution {
+                meta.push(("license.attribution".into(), a));
+            }
+            if output.exists() {
+                std::fs::remove_file(&output)?;
+            }
+            let slug = id.rsplit('.').next().unwrap_or(&id).to_ascii_lowercase();
+            let w = sheaf_import_commentary::write_book_with(&book.sections, &book.pictures, &meta, &slug, &output)?;
+            let size = std::fs::metadata(&output)?.len();
+            out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
+            out!("sections {}  runs {}  words {}  links {}  footnotes {}", w.entries, w.runs, w.words, w.refs, w.footnotes);
+            report()?;
         }
         Cmd::Import {
             source: ImportSource::Thml { files, output, id, title, abbrev, source, revision, license, license_notes, attribution, permitted_uses, corrections, pictures },

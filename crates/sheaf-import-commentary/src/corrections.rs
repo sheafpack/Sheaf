@@ -1,0 +1,241 @@
+//! A book's transcription slips mended from its printing: a TSV whose rows
+//! say where a text is, what it says and what the printing says. A row
+//! that doesn't match as it says fails the import, so the file can't drift
+//! from the source quietly.
+//!
+//! - `p.N<TAB>text<TAB>printed`: on printed page `N` (from its `pb` to the
+//!   next), the text, markup included, must occur exactly once;
+//! - `ID<TAB>text<TAB>printed`: likewise in the part `ID`'s own text, from
+//!   its `div` to the next part's beginning or end;
+//! - `*<TAB>word<TAB>printed word<TAB>count`: the whole word, outside
+//!   markup and with its case as given, exactly `count` times in the body.
+//!
+//! A space in a row's text matches any run of white space in the source (a
+//! transcription wraps its lines anywhere); `\n` in the printed text is a
+//! line break. `#` begins a comment line.
+
+use std::path::Path;
+
+use crate::{Error, Result};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Correction {
+    /// `*`, `p.N` or a part's id.
+    pub place: String,
+    pub wrong: String,
+    pub right: String,
+    /// For `*` rows: how many times the word must be found.
+    pub count: usize,
+    /// The row's line in its file, for messages.
+    pub line: usize,
+}
+
+pub fn read(path: &Path) -> Result<Vec<Correction>> {
+    let text = std::fs::read_to_string(path)?;
+    let name = path.display();
+    let mut out = Vec::new();
+    for (i, l) in text.lines().enumerate() {
+        if l.trim().is_empty() || l.starts_with('#') {
+            continue;
+        }
+        let f: Vec<&str> = l.split('\t').collect();
+        let bad = || Error::Invalid(format!("{name}:{}: {l:?}: want place, text, printed (and a count for *)", i + 1));
+        let c = match f.as_slice() {
+            ["*", w, r, n] => {
+                if w.contains(char::is_whitespace) || w.is_empty() {
+                    return Err(Error::Invalid(format!("{name}:{}: a * row's text must be one word", i + 1)));
+                }
+                Correction { place: "*".into(), wrong: w.to_string(), right: r.to_string(), count: n.parse().map_err(|_| bad())?, line: i + 1 }
+            }
+            [p, w, r] if *p != "*" && !p.is_empty() && !w.trim().is_empty() => {
+                Correction { place: p.to_string(), wrong: w.to_string(), right: r.replace("\\n", "\n"), count: 1, line: i + 1 }
+            }
+            _ => return Err(bad()),
+        };
+        if c.wrong == c.right {
+            return Err(Error::Invalid(format!("{name}:{}: the printed text is the same", i + 1)));
+        }
+        out.push(c);
+    }
+    Ok(out)
+}
+
+/// Where `wrong` occurs in `hay[from..to]`, a space in it matching any white space.
+fn find_all(hay: &str, from: usize, to: usize, wrong: &str) -> Vec<(usize, usize)> {
+    let parts: Vec<&str> = wrong.split_whitespace().collect();
+    let lead = wrong.starts_with(char::is_whitespace);
+    let trail = wrong.ends_with(char::is_whitespace);
+    let b = hay.as_bytes();
+    let ws = |mut k: usize| {
+        let s = k;
+        while k < to && b[k].is_ascii_whitespace() {
+            k += 1;
+        }
+        (k > s).then_some(k)
+    };
+    let mut out = Vec::new();
+    let mut start = from;
+    while let Some(off) = hay[start..to].find(parts[0]) {
+        let s = start + off;
+        start = s + 1;
+        let mut k = s + parts[0].len();
+        let mut ok = true;
+        for p in &parts[1..] {
+            match ws(k) {
+                Some(n) if hay[n..to].starts_with(p) => k = n + p.len(),
+                _ => {
+                    ok = false;
+                    break;
+                }
+            }
+        }
+        let mut s0 = s;
+        if ok && lead {
+            let mut j = s;
+            while j > from && b[j - 1].is_ascii_whitespace() {
+                j -= 1;
+            }
+            ok = j < s;
+            s0 = j;
+        }
+        if ok && trail {
+            match ws(k) {
+                Some(n) => k = n,
+                None => ok = false,
+            }
+        }
+        if ok {
+            out.push((s0, k));
+        }
+    }
+    out
+}
+
+/// The region a place names: a page's text or a part's own text.
+fn region(text: &str, place: &str) -> Result<(usize, usize)> {
+    let starts: Vec<usize> = if let Some(n) = place.strip_prefix("p.") {
+        let pat = format!("<pb n=\"{n}\"");
+        text.match_indices(&pat).map(|(i, _)| i).collect()
+    } else {
+        let pat = format!(" id=\"{place}\"");
+        text.match_indices(&pat)
+            .filter(|(i, _)| {
+                let open = text[..*i].rfind('<').unwrap_or(0);
+                text[open..].starts_with("<div") && !text[open..*i].contains('>')
+            })
+            .map(|(i, _)| i)
+            .collect()
+    };
+    let what = if place.starts_with("p.") { "page" } else { "part" };
+    let s = match starts.as_slice() {
+        [s] => *s,
+        [] => return Err(Error::Invalid(format!("corrections: no {what} {place}"))),
+        _ => return Err(Error::Invalid(format!("corrections: {what} {place} is there {} times", starts.len()))),
+    };
+    let s = s + text[s..].find('>').ok_or_else(|| Error::Invalid(format!("corrections: {place}: tag not closed")))? + 1;
+    let end = if place.starts_with("p.") {
+        text[s..].find("<pb ").map(|e| s + e)
+    } else {
+        [text[s..].find("<div"), text[s..].find("</div")].into_iter().flatten().min().map(|e| s + e)
+    };
+    Ok((s, end.unwrap_or(text.len())))
+}
+
+/// Whole words `w` in `text[from..]` outside markup.
+fn words(text: &str, from: usize, w: &str) -> Vec<(usize, usize)> {
+    let b = text.as_bytes();
+    let is_word = |c: char| c.is_alphanumeric() || c == '\'';
+    let mut out = Vec::new();
+    let mut in_tag = false;
+    let mut k = from;
+    while k < text.len() {
+        let c = text[k..].chars().next().unwrap_or(' ');
+        if c == '<' {
+            in_tag = true;
+        } else if c == '>' {
+            in_tag = false;
+        } else if !in_tag && text[k..].starts_with(w) {
+            let before = text[..k].chars().next_back().is_some_and(is_word);
+            let after = text[k + w.len()..].chars().next().is_some_and(is_word);
+            if !before && !after && (k == 0 || b[k - 1] != b'&') {
+                out.push((k, k + w.len()));
+                k += w.len();
+                continue;
+            }
+        }
+        k += c.len_utf8();
+    }
+    out
+}
+
+/// Apply the corrections to a file's text: the mended text and how many
+/// places were mended.
+pub fn apply(text: &str, cs: &[Correction]) -> Result<(String, usize)> {
+    let body = text.find("<ThML.body").unwrap_or(0);
+    let mut edits: Vec<(usize, usize, &str, usize)> = Vec::new();
+    let mut problems = Vec::new();
+    for c in cs {
+        let found = if c.place == "*" {
+            words(text, body, &c.wrong)
+        } else {
+            let (s, e) = region(text, &c.place).map_err(|e| Error::Invalid(format!("correction line {}: {e}", c.line)))?;
+            find_all(text, s, e, &c.wrong)
+        };
+        if found.len() != c.count {
+            problems.push(format!("line {} ({} {:?}): found {} times, not {}", c.line, c.place, c.wrong, found.len(), c.count));
+            continue;
+        }
+        edits.extend(found.into_iter().map(|(s, e)| (s, e, c.right.as_str(), c.line)));
+    }
+    if !problems.is_empty() {
+        return Err(Error::Invalid(format!("corrections that don't match as they say:\n  {}", problems.join("\n  "))));
+    }
+    edits.sort();
+    let overlaps: Vec<String> = edits.windows(2).filter(|w| w[1].0 < w[0].1).map(|w| format!("lines {} and {}", w[0].3, w[1].3)).collect();
+    if !overlaps.is_empty() {
+        return Err(Error::Invalid(format!("corrections that overlap: {}", overlaps.join("; "))));
+    }
+    let n = edits.len();
+    let mut out = String::with_capacity(text.len());
+    let mut at = 0;
+    for (s, e, r, _) in edits {
+        out.push_str(&text[at..s]);
+        out.push_str(r);
+        at = e;
+    }
+    out.push_str(&text[at..]);
+    Ok((out, n))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn c(place: &str, w: &str, r: &str, n: usize) -> Correction {
+        Correction { place: place.into(), wrong: w.into(), right: r.into(), count: n, line: 1 }
+    }
+
+    const T: &str = "<ThML><ThML.body><div1 title=\"A\" id=\"a\"><p>one\ntwo <b>three</b></p>\n<pb n=\"2\" id=\"a-Page_2\" />four five five</p><div2 id=\"b\"><p>five six</p></div2></div1></ThML.body></ThML>";
+
+    #[test]
+    fn rows_match_once_where_they_say() {
+        let (t, n) = apply(T, &[c("a", "one two", "one, two", 1), c("p.2", "four", "Four", 1)]).unwrap();
+        assert_eq!(n, 2);
+        assert!(t.contains("<p>one, two <b>") && t.contains("/>Four five"));
+        // twice on page 2 (part b's text is on it too)
+        assert!(apply(T, &[c("p.2", "five", "5", 1)]).unwrap_err().to_string().contains("found 3 times"));
+        // part a's own text stops where part b begins
+        assert!(apply(T, &[c("a", "six", "6", 1)]).unwrap_err().to_string().contains("found 0 times"));
+        assert!(apply(T, &[c("p.9", "four", "4", 1)]).unwrap_err().to_string().contains("no page p.9"));
+        assert!(apply(T, &[c("a", "one", "1", 1), c("a", "one two", "x", 1)]).unwrap_err().to_string().contains("overlap"));
+    }
+
+    #[test]
+    fn star_rows_count_whole_words_outside_markup() {
+        let (t, n) = apply(T, &[c("*", "five", "5", 3)]).unwrap();
+        assert_eq!(n, 3);
+        assert!(t.contains("four 5 5") && t.contains("5 six"));
+        assert!(apply(T, &[c("*", "fiv", "5", 3)]).unwrap_err().to_string().contains("found 0 times"));
+        assert!(apply(T, &[c("*", "p", "q", 1)]).unwrap_err().to_string().contains("found 0 times"));
+    }
+}
