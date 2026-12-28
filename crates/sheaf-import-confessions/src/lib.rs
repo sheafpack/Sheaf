@@ -6,8 +6,10 @@
 //! Reformed Church in America's 1879 Heidelberg Catechism as transcribed on
 //! Wikisource; [`schaff`] documents of Schaff's *Creeds of Christendom*;
 //! [`tcp`] confessions the Text Creation Partnership transcribed from
-//! Early English Books Online. All write through [`sheaf_import_commentary::write_book_layers`].
+//! Early English Books Online; [`boc`] the Book of Concord in the Triglot's
+//! English, as bookofconcord.org gives it. All write through [`sheaf_import_commentary::write_book_layers`].
 
+pub mod boc;
 pub mod creeds_json;
 pub mod heidelberg1879;
 pub mod schaff;

@@ -314,6 +314,34 @@ print(" ".join(t.split()))' $T/$id/$id.xml > /tmp/savoy-$id.txt; done
 
 - Mended: 18 slips in the 1677, 5 in the 1646 (and 1 letter put back), 92 in Savoy (and 9). `scan-words`: PASS (263, 310 and 127 words, each read). `proof-quotes` has nothing to check (no proof texts printed in full).
 
+## The Book of Concord (bookofconcord.org, the Triglot's English, 2026-12-28)
+
+- The text is bookofconcord.org's edition of the English of the *Triglot Concordia* (1921; F. Bente and W. H. T. Dau; public domain, and the site says "These texts are in the public domain and may be freely copied"). Every page in the site's `sitemap.xml` was downloaded on 2026-12-28 into `data/sources/bookofconcord-org/pages/<path>/index.html` (the time in `FETCHED`). Concordia Publishing House's later translations are copyrighted and never used.
+- It is checked against the 1921 printing: the Internet Archive's scans `concordiatriglot00unse` and `concordiatriglot0000facu` (their OCR in `data/sources/ia-triglot/`), and for the Greek and Hebrew the page images of the first (`data/sources/ia-triglot-pages/`, fetched with the scan's `page_numbers.json` and `hocr_pageindex.json.gz`; a hit in the search text at index *k* is image `n`*k−1*).
+
+```sh
+./target/release/sheaf import boc data/sources/bookofconcord-org/pages -o data/out/confessions/boc.sheaf --id org.bookofconcord.triglot --abbrev BOC --revision 2026-12-28
+./target/release/sheaf-conformance scan-words data/out/confessions/boc.sheaf 14 data/sources/ia-triglot/concordiatriglot00unse.txt data/sources/ia-triglot/concordiatriglot0000facu.txt
+```
+
+- One resource, the documents in the Triglot's order (the title page, the Preface, the three creeds, Augsburg, the Apology, Smalcald and the Treatise, the two catechisms, the Formula's Epitome and Solid Declaration, the Catalog of Testimonies), each cited by its usual short name before the Triglot's margin numbers: `BOC AC 4.2`, `Ap 4b.12` (Article IV's second part, as the Triglot numbers it), `Ap 7/8.1` (articles printed as one), `SA 3.3.1`, `Tr 60`, `Tr Signatures 5`, `SC 4.3`, `SC Appendix 1.5`, `LC 1.50`, `LC Short Preface 2.5` (the print numbers it again from 1 at the list of the chief parts), `Ep RN 5`, `SD 7.35`, `Cat 147`, `Preface 3`. 4000 numbers, each label checked to be given once.
+- The reader is strict: every element, class and entity of the pages is named, and one not known fails the import.
+- What the site changed is put back as printed, from the scans; every table entry must match (`TEXT` exactly once, `GREEK` as many times as it says), or the import fails:
+  - the parts' headings and titles (`PARTS`, 131 worded as printed) and headings within them (`HEADINGS`: 43 reworded, 19 the site added or repeats left out);
+  - 75 words (`TEXT`): the site's slips (`censur`, `sufflcient`, `terrifled`, `crucfied`, `reconcile d`, `for give`), its modernisings (`practice`/`practise`, `spoke`/`spake`, `hungered`/`hungred`, `thoroughly`/`throughly`, `uncreated`/`uncreate`, `fullness`/`fulness` throughout), wrong words (`even sweating` for `swearing`, `unto He` for `Me`, `Desciptio`, `Eugubium` and `Wendal` for the print's `Hugubium` and `Wendel`), a title it translated (Pertinax's *De Iure Immunitatis, l. Semper*), and references it ran into the text (`the GospelMatt 5:24ff, …`);
+  - the Greek and Hebrew (`GREEK` and `TEXT`): written in the codes of a Greek font (`latreiva`, `duvo fuvsei" ajkoinwnhvtou"`), transliterated (`asham`, `midzbeah`, `logike latreia`) or lost (`((greek))`, eight passages, among them Demosthenes, Pertinax's rescript and two sentences of the Greek liturgy), each read from the page image: 33 Greek passages and 3 Hebrew words (set upright, as printed; the site italicises them), with their language marked;
+  - the Small Catechism's numbers, which the site gives otherwise, from the print (`SC_NUMBERS`), and its questions as printed (`What does this mean? — Answer.`).
+- Kept as the site has them, and said so in the licence notes: its Scripture references in chapter and verse (`Rom. 5:1`, printed `Rom. 5, 1`), with the book it names or the verse it corrects, its punctuation, and its spelling of compounds (`today`, `anyone`, `Godfearing`, printed `to-day`, `any one`, `God-fearing`); its corrections of the print's own misprints (`Curii`, `unkown`). Left out: what it added (`LEAVE_OUT`: its editors' notes, a modern translation of the Christian Questions, a note on another edition, Project Wittenberg's credit), its subtitles, and its links between pages. The Saxon Visitation Articles (1592), which the Triglot prints after the Catalog, are not on the site and not here.
+- `scan-words`: each English word that neither scan's OCR has, read case by case. It found 9 slips mended above (`Lueneberg`, `fulfill`, `sharers`, `paradoxes`, `Adelp.` …) and a subtitle the site added; 14 are left, all read: the site's compounds (`anyone` ×2, `today` ×2, `godfearing`, `faintheartedness`, `carrion pit`, `bread basket`, `beer cellars`, `weather witch`, `matres-familiae`), its correction `Curii`, and two words the OCR breaks (`will-o’-the-wisps`, `allure-ments` across a page).
+
+### Result (2026-12-28)
+
+| | Parts | Margin numbers | References linked | Pack | Installed |
+|---|---|---|---|---|---|
+| The Book of Concord, Triglot English (BOC) | 143 sections: 11 documents and their articles, parts and chief parts | 4000 | 1411 | 0.48 MB | 2.81 MB |
+
+- `scan-words`: PASS (14 words, each read). `proof-quotes` has nothing to check (no proofs printed apart from the text).
+
 ## USFM Bibles (eBible.org, downloaded 2026-12-02)
 
 `verse-shift` compares each verse with the KJV verse it maps to and with that verse's neighbours.

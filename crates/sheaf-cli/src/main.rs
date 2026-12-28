@@ -400,6 +400,26 @@ enum ImportSource {
         #[arg(long)]
         contents: bool,
     },
+    /// The Book of Concord in the Triglot Concordia's English (1921), from bookofconcord.org's pages
+    Boc {
+        /// The folder of the site's pages (each document's folder with its index.html)
+        site: PathBuf,
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+        #[arg(long)]
+        id: String,
+        /// The short name its parts are cited with after (BOC: "BOC AC 4.2")
+        #[arg(long)]
+        abbrev: String,
+        #[arg(long)]
+        title: Option<String>,
+        /// When the pages were fetched, or their files' hash
+        #[arg(long)]
+        revision: String,
+        /// Print the sections and the report only
+        #[arg(long)]
+        contents: bool,
+    },
     /// A confession, catechism or creed from Schaff's Creeds of Christendom (CCEL's ThML of vol. II or III), in English
     Schaff {
         /// The volume's file (creeds2.xml or creeds3.xml)
@@ -661,6 +681,22 @@ fn run(cli: Cli) -> Result<ExitCode> {
             } else {
                 let output = output.context("--output is needed unless --contents")?;
                 confession(&doc, &document, &output)?;
+            }
+        }
+        Cmd::Import { source: ImportSource::Boc { site, output, id, abbrev, title, revision, contents } } => {
+            let naming = sheaf_import_confessions::Naming { id, title, abbrev, revision };
+            let doc = sheaf_import_confessions::boc::read(&site, &naming)?;
+            if contents {
+                for s in &doc.sections {
+                    let words: usize = s.runs.iter().map(|r| r.text.split_whitespace().count()).sum();
+                    println!("{:>6}  {}{}{}", words, "  ".repeat(s.depth), s.title, s.article.as_ref().map(|a| format!("  [{a}]")).unwrap_or_default());
+                }
+                for (what, n) in &doc.report {
+                    println!("  {what}: {n}");
+                }
+            } else {
+                let output = output.context("--output is needed unless --contents")?;
+                confession(&doc, "boc", &output)?;
             }
         }
         Cmd::Import { source: ImportSource::Schaff { volume, document, output, id, abbrev, title, revision, contents } } => {
