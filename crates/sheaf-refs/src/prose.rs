@@ -145,8 +145,17 @@ fn to_roman(mut n: u32) -> String {
     s
 }
 
-/// A book named in prose: (book, whether the name is a full name).
+/// A book named in prose: (book, whether the name is a full name). The
+/// old printers' I for J (`Iohn`, `Ier.`, `Iude`) is read where the word
+/// names no book with its I.
 fn resolve(num: Option<u32>, word: &str, dotted: bool) -> Option<(&'static Book, bool)> {
+    resolve_as(num, word, dotted).or_else(|| {
+        let j = word.strip_prefix('I').filter(|r| r.chars().next().is_some_and(char::is_lowercase))?;
+        resolve_as(num, &format!("J{j}"), dotted)
+    })
+}
+
+fn resolve_as(num: Option<u32>, word: &str, dotted: bool) -> Option<(&'static Book, bool)> {
     let w = word.to_lowercase();
     let key = match num {
         Some(n) => format!("{n}{w}"),
@@ -285,14 +294,42 @@ fn reference_at(s: &str, i: usize) -> Option<(Vec<Found>, usize)> {
         Some(n) => (n, false),
         None => (c.roman()?, true),
     };
-    let item = |c: &mut Cur<'_>, chapter: u32, roman: bool, first: bool| -> Option<(u32, String)> {
+    // `Rom. 1. 19, 20. Isa. 8. 20`: the old printers' form, a full stop
+    // and a space between chapter and verse, and between verses
+    let mut old_form = false;
+    let item = |c: &mut Cur<'_>, chapter: u32, roman: bool, first: bool, old_form: &mut bool| -> Option<(u32, String)> {
         let save = c.i;
-        // `3:16`, `3.16`; after a Roman chapter `viii. 28`, `viii, 28`
+        // `3:16`, `3.16`; after a Roman chapter `viii. 28`, `viii, 28`;
+        // the old form `1. 19`
         let verse = {
+            let dot = c.peek() == Some('.');
             let sep = c.eat(':') || c.eat('.') || (roman && c.eat(','));
             let spaced = c.spaces() > 0;
             match sep {
                 true if !spaced || roman => c.number(),
+                true if dot && !roman => {
+                    let at = c.i;
+                    let v = c.number();
+                    // `1 Cor. 11. 1 Pet. 2. 9`: a 1–3 before a book's name
+                    // is its number, not a verse
+                    let book_follows = {
+                        let after = c.i;
+                        let spaced = c.peek().is_some_and(is_space);
+                        c.i = at;
+                        let named = spaced && book_at(c).is_some();
+                        c.i = after;
+                        named
+                    };
+                    if v.is_some_and(|v| v <= 3) && book_follows {
+                        c.i = at;
+                        None
+                    } else {
+                        if v.is_some() {
+                            *old_form = true;
+                        }
+                        v
+                    }
+                }
                 _ => None,
             }
         };
@@ -338,7 +375,7 @@ fn reference_at(s: &str, i: usize) -> Option<(Vec<Found>, usize)> {
         }
         osis_verses(book, chapter, v, end).map(|o| (chapter, o))
     };
-    let (mut chapter, osis) = item(&mut c, chapter, roman, true)?;
+    let (mut chapter, osis) = item(&mut c, chapter, roman, true, &mut old_form)?;
     out.push(Found { start: first_start, end: c.i, osis });
     // more items: `, 5`, `, 7–9`, `; 14:1`, `, 9:1`
     loop {
@@ -347,10 +384,37 @@ fn reference_at(s: &str, i: usize) -> Option<(Vec<Found>, usize)> {
             false
         } else if c.eat(';') {
             true
+        } else if old_form && c.eat('.') {
+            false
         } else {
             break;
         };
         c.spaces();
+        // the old form: `&c.` ends a list without ending the reference,
+        // and `and`, `&` or `ch.` bring another chapter of the same book
+        let mut new_chapter = semi;
+        if old_form {
+            let at = c.i;
+            if c.eat('&') && c.eat('c') && c.eat('.') {
+                c.spaces();
+            } else {
+                c.i = at;
+            }
+            let at = c.i;
+            let w = c.take_while(|ch| ch.is_alphabetic() || ch == '&');
+            match w {
+                "and" | "&" if c.spaces() > 0 => {
+                    new_chapter = true;
+                    // `& ch. 5. 12`
+                    let at = c.i;
+                    if !(matches!(c.take_while(|ch| ch.is_alphabetic()), "ch" | "chap" | "Ch" | "Chap") && c.eat('.') && c.spaces() > 0) {
+                        c.i = at;
+                    }
+                }
+                "ch" | "chap" | "Ch" | "Chap" if c.eat('.') && c.spaces() > 0 => new_chapter = true,
+                _ => c.i = at,
+            }
+        }
         let start = c.i;
         // `Matt. xi. 23; xvi. 18`: after a Roman chapter, the next one
         // with its verse
@@ -358,7 +422,7 @@ fn reference_at(s: &str, i: usize) -> Option<(Vec<Found>, usize)> {
             && roman
             && let Some(r) = c.roman()
         {
-            match item(&mut c, r, true, false) {
+            match item(&mut c, r, true, false, &mut old_form) {
                 Some((ch, osis)) => {
                     chapter = ch;
                     out.push(Found { start, end: c.i, osis });
@@ -374,16 +438,25 @@ fn reference_at(s: &str, i: usize) -> Option<(Vec<Found>, usize)> {
             c.i = save;
             break;
         };
-        // `, 1 John 4:8` starts another reference
+        // `, 1 John 4:8` starts another reference (only 1–3 can)
         let look = c.i;
         c.spaces();
-        if c.peek().is_some_and(char::is_alphabetic) {
+        if n <= 3 && c.peek().is_some_and(char::is_alphabetic) {
             c.i = save;
             break;
         }
         c.i = look;
-        let next = if c.peek() == Some(':') {
-            item(&mut c, n, false, false)
+        let dotted_pair = {
+            let at = c.i;
+            let ok = c.eat('.') && c.spaces() > 0 && c.number().is_some();
+            c.i = at;
+            ok
+        };
+        let next = if c.peek() == Some(':') || (old_form && new_chapter && dotted_pair) {
+            item(&mut c, n, false, false, &mut old_form)
+        } else if old_form && new_chapter && !one_chapter {
+            // `ch. 2` alone: a whole chapter
+            osis_chapters(book, n, None).map(|o| (n, o))
         } else if semi && !one_chapter {
             // `; 14` alone is too uncertain
             None
@@ -465,8 +538,18 @@ mod tests {
         assert_eq!(refs("Ps. cxix. 105"), ["Ps.119.105"]);
         assert_eq!(refs("Isa. liii."), ["Isa.53"]);
         // the old spellings (the KJV's Esaias; Esa., Ezech. in older books)
-        assert_eq!(refs("Esa. vii. 14; Ezech. xxii. 13; Esaias liii. 4"), ["Isa.7.14", "Ezek.22.13", "Isa.53.4"]);
+        assert_eq!(refs("Esa. vii. 14; Ezech. xxii. 13; Esaias liii. 4; Esay 44. 6"), ["Isa.7.14", "Ezek.22.13", "Isa.53.4", "Isa.44.6"]);
         assert_eq!(refs("Heb. XI. 6"), ["Heb.11.6"]);
+        // the old printers' I for J, and their `Rom. 1. 19, 20` form
+        assert_eq!(refs("Iohn 3. 16. Ier. 9. 23, 24. Iude 3."), ["John.3.16", "Jer.9.23", "Jer.9.24", "Jude.1.3"]);
+        assert_eq!(refs("Rom. 1. 19, 20, 21. &c. ch. 2. 14, 15. Psal. 19. 1."), ["Rom.1.19", "Rom.1.20", "Rom.1.21", "Rom.2.14", "Rom.2.15", "Ps.19.1"]);
+        assert_eq!(refs("Rom. 14. 4. 10. 12. 23. Ps. 19. 7. and 119. 130."), ["Rom.14.4", "Rom.14.10", "Rom.14.12", "Rom.14.23", "Ps.19.7", "Ps.119.130"]);
+        assert_eq!(refs("Col. 2. 14, 16, 17 Eph. 2. 14."), ["Col.2.14", "Col.2.16", "Col.2.17", "Eph.2.14"]);
+        assert_eq!(refs("1 Cor. 11. 1 Pet. 2. 9."), ["1Cor.11", "1Pet.2.9"]);
+        assert_eq!(refs("1 Joh. 1. 3. Joh. 1. 16."), ["1John.1.3", "John.1.16"]);
+        // a chapter's full stop and a space before a number is the old form
+        // only when the verse is there: `Psalm 151. 3` stays plain
+        assert_eq!(refs("Psalm 151. 3 more"), Vec::<String>::new());
         // chapters after semicolons, in Roman numerals
         assert_eq!(refs("Matt. xi. 23; xvi. 18; Luke x. 15"), ["Matt.11.23", "Matt.16.18", "Luke.10.15"]);
         assert_eq!(refs("Rev. i. 18; vi. 8; xx. 13, 14"), ["Rev.1.18", "Rev.6.8", "Rev.20.13", "Rev.20.14"]);

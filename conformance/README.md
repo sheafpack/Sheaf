@@ -247,7 +247,7 @@ S=data/sources/ccel-schaff-creeds; O=data/out/confessions; V3="data/sources/ia-s
   - Second Helvetic (26): in the 1931 scan only (the 1877 printing hasn't it), names and words the OCR garbles.
   - Methodist (1): `Harris` (scan `iiabbis`). New Hampshire (1): `helplessness`, printed `help-` at a line's end.
 - Links the book itself misprints (the Scots' `Luke xvii. 4, 75`, `1 Col. i. 20`; New Hampshire's `Jude iii. 5`, `Heb. … viii. 25` and six more) are left out (`-` in `LINKS`), and their notes kept as printed (`Note::misprinted`); a misprint the scan shows otherwise is mended in the text (`Psa. 1. 15` → `Psa. l. 15`, `Eph. i. ll` → `Eph. i. 11`).
-- Savoy (1658) and the Baptist Confession of 1688 are left out: Schaff prints only their chapters that differ from Westminster's, so they would be partial confessions.
+- Savoy (1658) and the Baptist Confession of 1688 are not taken from Schaff: he prints only their chapters that differ from Westminster's. Whole printings of both come from the Text Creation Partnership (next section).
 - CCEL's soft hyphens (U+00AD, 21 in vol. III) are taken out of words; a note whose printed references the reader of prose would read otherwise is written as references if it is only references, or kept as printed and reported (the Belgic's `Apocal. xxii. 20`, read as Rev. 22:20, is the one).
 
 ### Result (2026-12-27)
@@ -268,6 +268,51 @@ S=data/sources/ccel-schaff-creeds; O=data/out/confessions; V3="data/sources/ia-s
 
 - `scan-words`: PASS for all eleven (2, 18, 4, 0, 4, 7, 0, 30, 26, 1 and 1 words, each read). `proof-quotes` has nothing to check in them (no proof texts printed in full; the Small Catechism quotes Scripture in its answers).
 - The Canons in this English have no Rejection of Errors; Schaff gives those only in the Latin, which goes with the volume.
+
+## The Text Creation Partnership's transcriptions (EEBO-TCP, 2026-12-27)
+
+- The TCP's TEI transcriptions of early printed books, each in its own repository, `github.com/textcreationpartnership/<id>`, under CC0 (Phase II: "has waived all copyright and related or neighboring rights to this keyboarded and encoded edition … CC0 1.0 Public Domain Dedication"; Phase I: "available for reuse, according to the terms of Creative Commons 0 1.0 Universal"). The importer refuses a file whose header has neither wording or whose `idno` isn't the document's. Each file is downloaded at a pinned commit into `data/sources/tcp/<id>/<id>.xml`, the commit in `COMMIT` beside it; the catalogue (`Texts/TCP.csv`) in `data/sources/tcp/catalogue/`.
+
+| Document | TCP id (commit) | What it is | Checked against |
+|---|---|---|---|
+| Second London Baptist Confession (`second-london-1677`, LBCF) | A34255 (`327b766aed8c`) | *A Confession of Faith put forth by the Elders and Brethren…*, London 1677 (Wing C5794): To the Reader, 32 chapters with proofs in the margin, the Appendix on baptism | the printing of 1688 in Underhill, *Confessions of Faith … of the Baptist Churches of England* (1854), IA `confessionsoffai00unde`, `confessionsfaith00undeuoft` |
+| First London Baptist Confession (`first-london-1646`, FLBC) | A80328 (`671cd45f5f86`) | the second impression, corrected and enlarged, 1646 (Wing C5780): dedication to Parliament, preface, 52 articles with proofs in the margin, the Conclusion | Underhill's reprint of 1646 (modern spelling; proofs bracketed into the text) |
+| Savoy Declaration (`savoy`, SD) | A89790 (`4d036bbcccbd`) | *A Declaration of the Faith and Order…*, London: for D. L., 1659 (Thomason): the Preface, the Declaration's 32 chapters, the Platform's 30 paragraphs | John Field's printing of 1659 (A52591, `8f2411539f38`; some leaves wanting) and the printing of 1688 (A52593, `8e411728bc68`; no Preface), each keyed separately |
+
+```
+T=data/sources/tcp; O=data/out/confessions
+./target/release/sheaf import tcp $T/A34255/A34255.xml --document second-london-1677 -o $O/second-london-1677.sheaf --id org.textcreationpartnership.second-london-1677 --abbrev LBCF --revision $(cat $T/A34255/COMMIT)
+./target/release/sheaf import tcp $T/A80328/A80328.xml --document first-london-1646 -o $O/first-london-1646.sheaf --id org.textcreationpartnership.first-london-1646 --abbrev FLBC --revision $(cat $T/A80328/COMMIT)
+./target/release/sheaf import tcp $T/A89790/A89790.xml --document savoy -o $O/savoy.sheaf --id org.textcreationpartnership.savoy --abbrev SD --revision $(cat $T/A89790/COMMIT)
+U="data/sources/ia-baptist/confessionsoffai00unde.txt data/sources/ia-baptist/confessionsfaith00undeuoft.txt"
+./target/release/sheaf-conformance scan-words $O/second-london-1677.sheaf 263 $U
+./target/release/sheaf-conformance scan-words $O/first-london-1646.sheaf 310 $U
+# the other Savoy keyings as plain text: tags out, long s as s, line-end hyphens joined
+for id in A52591 A52593; do python3 -I -c '
+import re, sys
+t = open(sys.argv[1], encoding="utf-8").read(); t = t[t.index("<text"):]
+t = re.sub(r"<gap[^>]*>\s*<desc>([^<]*)</desc>\s*</gap>", lambda m: "•" if m.group(1) == "•" else "〈…〉", t)
+t = re.sub(r"<g ref=\"char:EOLhyphen\"/>(\s|<pb[^>]*/>|<lb[^>]*/>)*", "", t)
+t = re.sub(r"<[^>]+>", " ", t).replace("ſ", "s").replace("&amp;", "&")
+print(" ".join(t.split()))' $T/$id/$id.xml > /tmp/savoy-$id.txt; done
+./target/release/sheaf-conformance scan-words $O/savoy.sheaf 127 /tmp/savoy-A52591.txt /tmp/savoy-A52593.txt
+```
+
+- The reader (`tcp` module) is strict as the Schaff one is: an element, attribute, division type, glyph or kind of gap it doesn't know fails the import. The text is kept as printed, in its own spelling: the long s as s (counted), words broken at a line's end joined, the printer's `❧` kept, a letter the transcribers couldn't read as `•`, a word as `〈…〉`, a mark they couldn't name as `▪`, Greek or Hebrew they left out as `〈in Greek or Hebrew〉`. Printed page numbers are page marks (SPEC §12.2); pages printed without a number are counted and left out (the 1646 numbers none). Margin notes are footnotes on the word before them. Headings in capitals become sentence-case titles in the contents (`TO THE Judicious and Impartial READER` → `To the judicious and impartial reader`); the text keeps them as printed.
+- Proofs in the margin: a note is kept as printed where prose reading (`sheaf_refs::prose`) reads every number in it. That reader now knows the old printers' form, `Rom. 1. 19, 20. &c. ch. 2. 14. Psal. 19. 1.` (chapter and verse with a full stop, `and`/`&`/`ch.` for a new chapter, a number before a book's name being that book's, `Iohn`/`Ier.` as John/Jeremiah). A note it doesn't read whole is read again through the margins' own conventions (`margin_reading`: `Job, 22. 2` → `Job. 22. 2`, `Mat. 15. 9:`, `4 6` for `4, 6`, `v.` for the verse), and if that reads every number it is written out as references (`Romans 1:19–21, 23; 2:14–15`), checked to read back as the same verses. The rest are in `READINGS`: each note as printed with its references, looked up in the witness; where the print names a verse that exists it is kept, the witness followed only where a letter is unread or the verse doesn't exist (the 1646's `Iohn 27. 19` → John 17:19, `Mar 18. 19` → Matthew 28:19); misprints in the book itself (the 1677's `Act. 12. 29. 30.`, in 1688 too) are kept as printed, unlinked. Notes in words (three or more words of four letters or more) are the book's own notes, kept as printed.
+- Transcription slips are mended only from the witness (`TEXT`, each matching exactly once): letters misread (`boly`, `Sabhath`, `to sweat` for `to swear`, `deceitsulness`, `Aqraham`), words run together (`withthee`, `exercisesof`), spaces typed for letters the transcribers couldn't make out (`fi st`, `Excommun cation`), and `•`/`▪` the witness prints (`Chur•hes`, `wo•ld▪`). Where no other keying has the page (Field's copy wants leaves of the Savoy Preface; Underhill leaves out the 1646's dedication), a left-out letter is put back only where the word can't be another (`est blish`, `d squisition`; `SENSE`, counted apart). The witnesses' own spellings are never followed (`honour`, `dayes`, `perswaded`, `superrogate` and the 1646's spelling throughout are kept).
+- `scan-words` against the witness is the independent check of the transcription. Every word it lists was read; the limits are those cases. Most are the witness's other spelling: Underhill modernises (`perswaded` → `persuaded`, `vertue`, `publick`, `baptised`, `priviledge`), and the two other Savoy printings spell their own way (`minde`, `onely`, `Governors`). The rest: words joined at a line's end that a witness prints with a hyphen (`coworking`, `fellowmembers`), names and abbreviations (`Parl.`, `Min. of the Pr. of Lon.`), the title pages and pages no witness has (the 1646's dedication and preface, the end of the Platform in Field's copy), and what is left unmended: Savoy's `their tlse, Kinds` (probably `use`; no witness has the page), `th• Psalm` (Field has `that`, longer than the gap) and five `▪` where Field prints no mark; the 1646's `Hussites•` and `Acts … & 18. •` (Underhill: `xviii.` alone).
+- Changes to prose reading are checked against everything it reads: the eleven Schaff files, the Westminster Standards and the Heidelberg rebuilt identical, every table compared; the 36 library books gained 22 links (`Acts x. 43; xiii. 38`, `Cant. iv. 9; vi. 10; vii. 5, 7`), each read, and lost none.
+
+### Result (2026-12-27)
+
+| | Parts | Notes | Printed pages | Pack | Installed |
+|---|---|---|---|---|---|
+| Second London Baptist Confession, 1677 (LBCF) | 32 chapters (`10`, paragraphs `10.1`), the Appendix | 496 (495 proofs: 394 as printed, 99 written as references, 2 misprints kept as printed) | 142 | 52 KB | 0.44 MB |
+| First London Baptist Confession, 1646 (FLBC) | 52 articles, the Conclusion | 190 (159 proofs: 127 as printed, 32 written as references) | none printed | 24 KB | 0.28 MB |
+| Savoy Declaration (SD) | 32 chapters (`20`, `20.1`; a chapter's first paragraph, unnumbered, is `.1`), the Platform's 30 paragraphs (`P.3`) | 17 | 26 | 48 KB | 0.41 MB |
+
+- Mended: 18 slips in the 1677, 5 in the 1646 (and 1 letter put back), 92 in Savoy (and 9). `scan-words`: PASS (263, 310 and 127 words, each read). `proof-quotes` has nothing to check (no proof texts printed in full).
 
 ## USFM Bibles (eBible.org, downloaded 2026-12-02)
 

@@ -4,11 +4,14 @@
 //! [`creeds_json`] reads the documents of the Creeds.json collection that
 //! have been checked to be public domain; [`heidelberg1879`] reads the
 //! Reformed Church in America's 1879 Heidelberg Catechism as transcribed on
-//! Wikisource. Both write through [`sheaf_import_commentary::write_book_layers`].
+//! Wikisource; [`schaff`] documents of Schaff's *Creeds of Christendom*;
+//! [`tcp`] confessions the Text Creation Partnership transcribed from
+//! Early English Books Online. All write through [`sheaf_import_commentary::write_book_layers`].
 
 pub mod creeds_json;
 pub mod heidelberg1879;
 pub mod schaff;
+pub mod tcp;
 
 use std::path::Path;
 

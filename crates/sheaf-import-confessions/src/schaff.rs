@@ -931,7 +931,7 @@ pub fn roman(s: &str) -> Option<u32> {
 }
 
 /// Words that keep their capital in a title written in capitals.
-const PROPER: &[&str] = &[
+pub(crate) const PROPER: &[&str] = &[
     "God", "God's", "Christ", "Christ's", "Jesus", "Holy", "Ghost", "Spirit", "Scripture", "Scriptures", "Trinity", "Son", "Father", "Word", "Church", "Lord", "Lord's", "Supper", "Adam", "Apostles", "Virgin", "Mary", "Mediator", "Testament", "Testaments", "Old", "New", "Sacraments", "Baptism", "Gospel", "Law", "Moses", "Creeds", "Creed", "Prayer", "Ten", "Goste", "United", "States", "America", "Commandments", "Sacrament", "Altar", "Councils", "Christian", "Christians", "Rome", "Bishop", "Pope", "Purgatory", "Mass",
 ];
 
