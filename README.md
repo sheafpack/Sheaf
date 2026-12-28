@@ -1,21 +1,26 @@
 # Sheaf
 
-> **Work in progress.** The format is a draft and will change, and what has been published with it so far is signed with **test keys**. The first official release, signed with the project's own keys, is coming soon.
-
 **Sheaf** is an open file format for Bible-study resources, and this repository holds its Rust reference tools.
+
+**Website: [sheafpack.org](https://sheafpack.org)** · [Specification](spec/SPEC.md) · [Tools](https://sheafpack.org/tools/) · [News](https://sheafpack.org/news/)
 
 - **One SQLite file per resource**: readable from any language with no special library.
 - **Words as tokens, with annotation layers**: Strong's numbers, morphology, lemmas, word alignments between texts, editions, footnotes and more.
 - **Explicit versification mappings**: never guesses a verse.
+- **Profiles** for Bibles, lexicons, commentaries, dictionaries and books (including confessions and catechisms, cited by their own numbers), and pictures stored in the file.
 - **Signed, compact packages** (`.sheafpack`) and **static repositories** that can be copied to a website, a mirror or a USB stick. Integrity is checked whatever route a file took.
+- **Licences travel with the content**: every resource records its SPDX licence, permitted uses and provenance.
 
-It is the foundation of [**Barley**](https://github.com/Barley-Bible/Barley), a cross-platform Bible study app, but the format is open to any app.
+It is the foundation of [**Barley**](https://barleybible.org), a free Bible study app for Android, Linux and Windows, but the format is open to any app, open or closed.
 
-- Format specification: [`spec/SPEC.md`](spec/SPEC.md). Normative schema: [`spec/schema/sheaf-0.3.sql`](spec/schema/sheaf-0.3.sql).
+- Format specification: [`spec/SPEC.md`](spec/SPEC.md). Normative schema: [`spec/schema/sheaf-0.3.sql`](spec/schema/sheaf-0.3.sql), and [`sheaf-0.3-media.sql`](spec/schema/sheaf-0.3-media.sql) for pictures.
+- To convert your own DRM-free books, Bibles and commentaries in a window instead of on the command line: [Sheaf Converter](https://github.com/sheafpack/sheaf-convert).
+- A public repository built with these tools: the [Barley library](https://barley-bible.github.io/library/), about a hundred resources signed with the project's keys.
 - Plan, decisions and research: Barley's [`PLAN.md`](https://github.com/Barley-Bible/Barley/blob/main/PLAN.md).
+- The website's source is in [sheafpack/website](https://github.com/sheafpack/website).
 
 ## Status
-Draft 0.3. The format and tools are early and will change.
+Draft 0.3. Breaking changes are expected before 1.0; a royalty-free patent commitment will accompany the first non-draft release.
 
 ## Quick start
 
@@ -58,6 +63,8 @@ Checks against independent data are in [`conformance/`](conformance/README.md).
 | `sheaf-import-bsb` | Importer for the Berean Standard Bible, aligned word-for-word to the Hebrew and Greek |
 | `sheaf-import-usfm` | Importer for USFM Bibles, such as those from eBible.org |
 | `sheaf-import-commentary` | Importer for commentaries in CCEL's ThML |
+| `sheaf-import-confessions` | Importer for confessions, catechisms and creeds, cited by their own numbers, with Scripture proofs |
+| `sheaf-import-ubs` | Importer for the United Bible Societies' open-licence Greek and Hebrew dictionaries, as lexicons |
 | `sheaf-import-epub` | Converts EPUB books into Sheaf books |
 | `sheaf-fetch` | Downloads repositories and packs over HTTPS, optionally through Tor |
 | `sheaf-pack` | Signed packs (WLC 3.1 MB, Greek NT 1.7 MB, BSB 2.3 MB) and repositories |
