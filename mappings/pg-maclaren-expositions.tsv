@@ -1,0 +1,916 @@
+# Alexander Maclaren, Expositions of Holy Scripture: Project Gutenberg's
+# transcriptions mended from the printing (sheaf import pg-sermons
+# --corrections). Each row: the file (its name without .txt), the text as
+# the file has it (exactly once in that file), the text as printed.
+#
+# Found by collating each file with the OCR of scanned printings at the
+# Internet Archive: the Scranton (Hartford) set, Hodder and Stoughton's
+# volumes and the 1959 Eerdmans reprint (the same pages). For eleven files
+# two printings were collated, keeping only places where both agree against
+# the transcription; for four (8068, 8070, 8200, 13601) one, keeping only a
+# word the eleven other files never have where the printing's word is a
+# common one. Each place was read: rows that undo a transcriber's listed
+# emendation, or where the OCR misreads the type (GOD in small capitals as
+# "Gop", c as e, 3 as 8, 5 as 6, an "a" at a line's edge left out), are not
+# taken. Then each sermon's opening text was checked: its reference against
+# the contents and the printing, and its words against the KJV
+# (sheaf-conformance opening-texts); and the words no scan has were read
+# (sheaf-conformance scan-words). A few slips no scan reads are mended by
+# sense or by the Bible's own name, as their notes say. Uncertain ones were
+# read on the page images. See conformance/README.md.
+
+# pg7069
+# 933: bearers -> hearers
+pg7069	of the bearers, great and	of the hearers, great and
+# 1265: mail -> man
+pg7069	to every mail's work	to every man's work
+# 2815: lake -> take
+pg7069	thou wilt lake the left	thou wilt take the left
+# 3349: wings -> springs
+pg7069	faith which wings to meet	faith which springs to meet
+# 4761: gag -> gas
+pg7069	of inflammable gag from these	of inflammable gas from these
+# 6406: fielded -> yielded
+pg7069	Again Isaac fielded, moved on	Again Isaac yielded, moved on
+# 7749: showed -> shewed
+pg7069	Joseph, and showed him mercy	Joseph, and shewed him mercy
+# 9387: book -> rock
+pg7069	by 'The Book of Israel	by 'The Rock of Israel
+# 9397: yea -> ye
+pg7069	living Stone, yea also as	living Stone, ye also as
+# 10282: oven -> even
+pg7069	particularly welcome, oven though oppression	particularly welcome, even though oppression
+# 10906: at -> as
+pg7069	so long at there is	so long as there is
+# 14141: them -> thou
+pg7069	labours, which them hast sown	labours, which thou hast sown
+# 14846: oar -> our
+pg7069	action with oar professed beliefs	action with our professed beliefs
+# 15654: in -> is
+pg7069	light, which in our function	light, which is our function
+# 19333: an -> and
+pg7069	OLD STORE AN THE NEW	OLD STORE AND THE NEW
+# 21199: then -> thou
+pg7069	said: 'Because then servedst not	said: 'Because thou servedst not
+# 21729: compare -> compass
+pg7069	Sea, to compare the land	Sea, to compass the land
+# contents: the printing's digits
+pg7069	(Genesis xviii. l6-33)	(Genesis xviii. 16-33)
+# contents: as the heading and the printing
+pg7069	ABBAM THE HEBREW	ABRAM THE HEBREW
+# contents: the printing's full stop
+pg7069	(Lev. xiv 1-7)	(Lev. xiv. 1-7)
+# the Greek as printed (read on the page)
+pg7069	(an [Greek: ergon], not a [Greek: parergon])	(an ἔργον, not a πάρεργον)
+# opening text's reference: the printings' full stop
+pg7069	--GENESIS iii 1-15.	--GENESIS iii. 1-15.
+# opening text's reference: the printings' full stop
+pg7069	--EXODUS iii 10-20.	--EXODUS iii. 10-20.
+# opening text's reference: xii. 8 (read on the page), as the contents
+pg7069	the name of the Lord.' GENESIS xii. 3.	the name of the Lord.' GENESIS xii. 8.
+# opening text's reference: iii. 2 (read on the page), as the contents
+pg7069	not consumed.' EXODUS iii. 1	not consumed.' EXODUS iii. 2.
+# opening text's reference: xxxiv, as both printings and the contents
+pg7069	--EXODUS xxiv. 7.	--EXODUS xxxiv. 7.
+# opening text's reference: 5, as both printings and the contents
+pg7069	--NUM. xxii. 6.	--NUM. xxii. 5.
+# opening text's reference: xxxi. 8 (read on the page), as the contents
+pg7069	--NUM. xiii. 8.	--NUM. xxxi. 8.
+# as the printing (scan-words)
+pg7069	that untraveiled world	that untravelled world
+
+# pg8068
+# 4522: ei -> el
+pg8068	of Beth-ei, and spake	of Beth-el, and spake
+# 4530: irate -> gate
+pg8068	before the Irate even unto	before the gate even unto
+# 4993: crow -> crown
+pg8068	lose 'thy crow.' 'Work out	lose 'thy crown.' 'Work out
+# 8714: pans -> pass
+pg8068	came to pans, while the	came to pass, while the
+# 19733: bugged -> rugged
+pg8068	the Tishbite. Bugged, stern, solitary	the Tishbite. Rugged, stern, solitary
+# 20316: nieces -> pieces
+pg8068	bullock in nieces, and laid	bullock in pieces, and laid
+# 20543: cube -> cure
+pg8068	AND ITS CUBE 'And Ahab	AND ITS CURE 'And Ahab
+# 22157: eons -> sons
+pg8068	of the eons of the	of the sons of the
+# 22265: hank -> bank
+pg8068	the other hank. Elijah at	the other bank. Elijah at
+# 23278:  -> he
+pg8068	hands: and stretched himself	hands: and he stretched himself
+# the heading, its own line as printed
+pg8068	LOVE MAKES SUNS 'Let them that love Him	LOVE MAKES SUNS\n\n'Let them that love Him
+# opening text's reference: v. 31, as the printing's contents and the 1906 printing
+pg8068	in his might.' JUDGES V. 51.	in his might.' JUDGES V. 31.
+# contents, as both printings and the heading
+pg8068	GENTLE HEROINE, A GENTILE CONVERT (Ruth i. 16-22)	A GENTLE HEROINE, A GENTILE CONVERT (Ruth i. 16-22)
+# the heading, left out by the transcription (as printed and in the contents)
+pg8068	collapse some day! 'And Saul answered, I am sore	collapse some day!\n\n\n\n\nSAUL\n\n'And Saul answered, I am sore
+# contents, as the printing
+pg8068	(2 Kings ii. 12; Kings xiii. II)	(2 Kings ii. 12; 2 Kings xiii. 14)
+# heading, as the printing and the contents
+pg8068	THE ARK OF THE HOUSE OF OBED-EDOM	THE ARK IN THE HOUSE OF OBED-EDOM
+# heading, as the printing and the contents
+pg8068	WISE CHOICE OP WISDOM	WISE CHOICE OF WISDOM
+# heading, as the printing and the contents
+pg8068	THE NEW GARMENT BENT	THE NEW GARMENT RENT
+# opening text's reference: i., as the contents
+pg8068	harvest.'--RUTH 1 16-22.	harvest.'--RUTH i. 16-22.
+# opening text's reference: iii, as the contents
+pg8068	ever.'--1 SAMUEL ill. 1-14.	ever.'--1 SAMUEL iii. 1-14.
+# opening text's reference: 1-6, as the 1906 printing and the contents
+pg8068	inheritance'--Joshua xiii. 1-8.	inheritance'--Joshua xiii. 1-6.
+# the Bible's spelling (Judges xvi. 28), by sense
+pg8068	avenged of the Phillistines.	avenged of the Philistines.
+# the Bible's name (Judges xvi. 31), by sense
+pg8068	burying place of Munnah his father.	burying place of Manoah his father.
+# as the printing (scan-words)
+pg8068	Samuel's house at Kamah.	Samuel's house at Ramah.
+# as the printing (scan-words)
+pg8068	these uncircumsised come	these uncircumcised come
+# as the printing (scan-words)
+pg8068	the summoning of Abithophel	the summoning of Ahithophel
+# the printing's word, broken at a line's end
+pg8068	self-forget-tingly, absorbed	self-forgettingly, absorbed
+# the Bible's name (1 Kings xii. 25), by sense
+pg8068	Jeroboam built Shechera in mount	Jeroboam built Shechem in mount
+# as the printing (scan-words) and the Bible (1 Kings xvi. 31)
+pg8068	the daughter of Ethibaal king	the daughter of Ethbaal king
+# the Bible's name (1 Kings xix. 16), by sense
+pg8068	though Ahelmeholah, on Gilboa	though Abel-meholah, on Gilboa
+# the Bible's name (2 Samuel ii. 8), as the sermon has it below (Ishbosheth)
+pg8068	took Ishb-osheth the son of Saul	took Ish-bosheth the son of Saul
+# as the printing (scan-words)
+pg8068	the wonderfully tranquillizing and	the wonderfully tranquillising and
+
+# pg7883
+# 510: farther -> further
+pg7883	further and farther from the	further and further from the
+# 973: wast -> was
+pg7883	all that wast laid out	all that was laid out
+# 3163: man -> men
+pg7883	association of man could survive	association of men could survive
+# 6596: an -> in
+pg7883	he gains an inward nobleness	he gains in inward nobleness
+# 7178: mouth -> month
+pg7883	the first mouth, opened the	the first month, opened the
+# 8492: wo -> we
+pg7883	merely because wo know them	merely because we know them
+# 10459:  -> his
+pg7883	groundwork for further petitions	groundwork for his further petitions
+# 10470: indispensible -> indispensable
+pg7883	evil is indispensible to all	evil is indispensable to all
+# 14415: he -> be
+pg7883	thought can he withholden from	thought can be withholden from
+# 18453: bur -> our
+pg7883	conscience to bur lives, we	conscience to our lives, we
+# 19857: of -> off
+pg7883	sure 'cutting of' of those	sure 'cutting off' of those
+# 20204: drunkyard -> drunkard
+pg7883	OF A DRUNKYARD 'Who hath	OF A DRUNKARD 'Who hath
+# 20399: softer -> after
+pg7883	of it, softer the drunkard	of it, after the drunkard
+# 20682: bean -> been
+pg7883	should have bean rigidly shut	should have been rigidly shut
+# 20873:  -> do
+pg7883	what we know will	what we do know will
+# 20933:  -> they
+pg7883	and if are small	and if they are small
+# 21722: he -> be
+pg7883	which shall he; and that	which shall be; and that
+# 21832: especially -> specially
+pg7883	that is especially true for	that is specially true for
+# contents: the printing's digits
+pg7883	(Neh. xiii. l5-22)	(Neh. xiii. 15-22)
+# opening text's reference: the printings' full stop
+pg7883	--2 CHRON. xxvii 6.	--2 CHRON. xxvii. 6.
+# opening text's reference: the printing's full stop
+pg7883	--2 CHRON. xxxvi 11-21.	--2 CHRON. xxxvi. 11-21.
+# opening text's reference (read on the page)
+pg7883	--PROVERBS, xxvii. 3.	--PROVERBS. xxvii. 3.
+# opening text's reference: 2 Chron. (read on the page), as the contents
+pg7883	--1 CHRON. xvii, 16.	--2 CHRON. xvii. 16.
+# contents: 14-28, as the printing's contents and the text
+pg7883	(2 Chron. xxxiv. 11-28)	(2 Chron. xxxiv. 14-28)
+# opening text's reference: 1 Peter
+pg7883	--l PETER iv. 2, 3.	--1 PETER iv. 2, 3.
+# as the printing (scan-words)
+pg7883	and Zebadiah, and Asabel, and	and Zebadiah, and Asahel, and
+# as the printing (scan-words)
+pg7883	the month Chislev, in the twentieth	the month Chisleu, in the twentieth
+# as the printing (scan-words)
+pg7883	precisely given. 'The month Chislev'	precisely given. 'The month Chisleu'
+# the Bible's word (Nehemiah viii. 9), by sense
+pg7883	which is the Tirashatha, and	which is the Tirshatha, and
+
+# pg7925
+# 4786: danger -> anger
+pg7925	life,' the 'danger' is a	life,' the 'anger' is a
+# 7722: best -> rest
+pg7925	unknown future. 'Best in the	unknown future. 'Rest in the
+# 8398:  -> but
+pg7925	in affliction, they are	in affliction, but they are
+# 8563: he -> be
+pg7925	it may he quite true	it may be quite true
+# 9547: jour -> your
+pg7925	Christ, unless jour souls here	Christ, unless your souls here
+# 12303:  -> the
+pg7925	victory in words of	victory in the words of
+# 13724: i -> 
+pg7925	thank God! I through Jesus	thank God!! through Jesus
+# 13816:  -> the
+pg7925	example of loftiest, may	example of the loftiest, may
+# 18570: tyro -> two
+pg7925	God the tyro attributes do	God the two attributes do
+# opening text's reference: the printings' full stop
+pg7925	--PSALM xlvi 4-7.	--PSALM xlvi. 4-7.
+# opening text's reference: xlii (read on the page), as the contents
+pg7925	--PSALM xiii. 2.	--PSALM xlii. 2.
+# contents: lxv. 3 (read on the page), as the text
+pg7925	(Psalm lxv. 8)	(Psalm lxv. 3)
+
+# pg8069
+# 398: go -> so
+pg8069	down soporifics, go that we	down soporifics, so that we
+# 769: onto -> unto
+pg8069	the seraphims onto me, having	the seraphims unto me, having
+# 1042: separated -> separates
+pg8069	chemical energy separated and decomposes	chemical energy separates and decomposes
+# 2716: 1s -> is
+pg8069	good-there 1s no need	good-there is no need
+# 3177: bock -> rock
+pg8069	is the 'Bock of Ages	is the 'Rock of Ages
+# 3401: religions -> religious
+pg8069	noble, solemn, religions, because it	noble, solemn, religious, because it
+# 3434: defense -> defence
+pg8069	that the defense of the	that the defence of the
+# 3439: defenses -> defences
+pg8069	our best defenses against both	our best defences against both
+# 3443:  -> and
+pg8069	that wall, feel that	that wall, and feel that
+# 3444: defense -> defence
+pg8069	the inexpugnable defense of an	the inexpugnable defence of an
+# 3446: defenses -> defences
+pg8069	of other defenses. Zion 'Needs	of other defences. Zion 'Needs
+# 3675: le -> he
+pg8069	it, which Le sometimes presents	it, which he sometimes presents
+# 3782: bock -> rock
+pg8069	rises, the Bock of Ages	rises, the Rock of Ages
+# 4330: shall -> shalt
+pg8069	5. 'Thou shall also be	5. 'Thou shalt also be
+# 4644: readers -> renders
+pg8069	New Testament, readers it, 'Shall	New Testament, renders it, 'Shall
+# 4650: innundation -> inundation
+pg8069	of the innundation, on some	of the inundation, on some
+# 4651: flashing -> lashing
+pg8069	of the flashing of the	of the lashing of the
+# 4781: lie -> he
+pg8069	25. When lie hath made	25. When he hath made
+# 5248: front -> from
+pg8069	flinging off front the broad	flinging off from the broad
+# 5250: as -> us
+pg8069	launch against as. 'Our God	launch against us. 'Our God
+# 6671: hook -> book
+pg8069	the closing hook of Scripture	the closing book of Scripture
+# 7092: gets -> sets
+pg8069	now he gets before us	now he sets before us
+# 7403: you -> son
+pg8069	Esarhaddon his you reigned in	Esarhaddon his son reigned in
+# 8235: yon -> you
+pg8069	been told yon from the	been told you from the
+# 8381: ran -> run
+pg8069	too, 'shall ran and not	too, 'shall run and not
+# 8396: stabs -> stars
+pg8069	crises. UNFAILING STABS AND FAINTING	crises. UNFAILING STARS AND FAINTING
+# 13663: had -> bad
+pg8069	have been had to suffer	have been bad to suffer
+# 13939: fur -> for
+pg8069	now, but fur two reasons	now, but for two reasons
+# 15292: riot -> not
+pg8069	you do riot think God	you do not think God
+# 15524:  -> are
+pg8069	her increase.' WE SURE	her increase.' ARE WE SURE
+# 16220:  -> i
+pg8069	forbearing and could not	forbearing and I could not
+# 16892: before -> here
+pg8069	distinctly traceable before a reference	distinctly traceable here a reference
+# 16897: the -> 
+pg8069	but, in the accordance with	but, in accordance with
+# 18744: them -> thou
+pg8069	thy name, them art Mine	thy name, thou art Mine
+# 19038: devolution -> revolution
+pg8069	The mightiest devolution is to	The mightiest revolution is to
+# 20092: wall -> walk
+pg8069	veil, and wall rejoicingly in	veil, and walk rejoicingly in
+# 20349:  -> of
+pg8069	WOOD AND IRON 'Go	WOOD AND OF IRON 'Go
+# checked on the page
+pg8069	in Thee. A. Trust ye	in Thee. 4. Trust ye
+# contents: the printing's full stop
+pg8069	(Isaiah xxviii 3-5)	(Isaiah xxviii. 3-5)
+# contents: the printing's full stop
+pg8069	(Isaiah lxii 3)	(Isaiah lxii. 3)
+# contents: the printing's full stop
+pg8069	(Isaiah xxxvii 14-21; 33-38)	(Isaiah xxxvii. 14-21; 33-38)
+# heading, as the contents and the printing
+pg8069	A CROWN OP PRIDE	A CROWN OF PRIDE
+# contents: chapter l (50), as the sermon's text
+pg8069	(Jer. 1. 34)	(Jer. l. 34)
+# one dash in the printing
+pg8069	view of humanity:---	view of humanity:--
+# one dash in the printing
+pg8069	revealed?'---ISAIAH liii 1.	revealed?'--ISAIAH liii. 1.
+# one dash in the printing
+pg8069	'_Thy God_ '---the	'_Thy God_ '--the
+# one dash in the printing
+pg8069	the Lord our God.'---JER.	the Lord our God.'--JER.
+# one dash in the printing
+pg8069	And all of us listen to---	And all of us listen to--
+# one dash in the printing
+pg8069	against us.'---COL .ii. 14.	against us.'--COL. ii. 14.
+# the heading, left out by the transcription (read on the page)
+pg8069	who is he that shall condemn me?' 'Who is among you	who is he that shall condemn me?'\n\n\n\n\nA CALL TO FAITH\n\n\n'Who is among you
+# the printing's dash
+pg8069	THE SUFFERING SERVANT-I 'For He grew up	THE SUFFERING SERVANT--I\n\n'For He grew up
+# the printing's dash
+pg8069	THE SUFFERING SERVANT-II 'Surely He hath	THE SUFFERING SERVANT--II\n\n'Surely He hath
+# the heading, left out by the transcription (read on the page)
+pg8069	be bruised for our healing. 'He was oppressed	be bruised for our healing.\n\n\n\n\nTHE SUFFERING SERVANT--III\n\n\n'He was oppressed
+# the heading, left out by the transcription (the printing's heading and running heads)
+pg8069	Christ Jesus our Lord.' 'Ho, every one that thirsteth	Christ Jesus our Lord.'\n\n\n\n\nTHE CALL TO THE THIRSTY\n\n\n'Ho, every one that thirsteth
+# opening text's reference: the printing's full stop
+pg8069	--ISAIAH xxvi 1-2.	--ISAIAH xxvi. 1-2.
+# opening text's reference, as both printings
+pg8069	--ISAIAH liv, 10.--	--ISAIAH liv. 10.
+# opening text's reference: i. 1-9, as both printings
+pg8069	--ISAIAH 1,1-9; 16-20.	--ISAIAH i. 1-9; 16-20.
+# opening text's reference: xl (read on the page), as the contents
+pg8069	work before Him.'--ISAIAH xi. 1-10.	work before Him.'--ISAIAH xl. 1-10.
+# opening text's reference: xlii (read on the page), as the contents
+pg8069	--ISAIAH xiii. 16.	--ISAIAH xlii. 16.
+# opening text's reference: lii (read on the page), as the contents
+pg8069	--ISAIAH iii. 3.	--ISAIAH lii. 3.
+# opening text's reference: lii, as the contents (the same slip as lii. 3)
+pg8069	--ISAIAH iii. 11, 12.	--ISAIAH lii. 11, 12.
+# as the printing (scan-words)
+pg8069	in Jab Jehovah for ever,'	in Jah Jehovah for ever,'
+# as the printing (scan-words)
+pg8069	'In Jab Jehovah is the Rock	'In Jah Jehovah is the Rock
+# as the printing (scan-words), and Rock as the sentence before
+pg8069	'_Jab Jehovah_ is the Bock of Ages.'	'_Jah Jehovah_ is the Rock of Ages.'
+# by sense (the OCR doesn't read the place)
+pg8069	jollity elide down into it.	jollity slide down into it.
+# as the printing (scan-words)
+pg8069	bloodshed, and dimmish	bloodshed, and diminish
+# as the printing (scan-words)
+pg8069	insures you that it will heal	assures you that it will heal
+# as the printing (scan-words)
+pg8069	rapids in a grim canyon.	rapids in a grim cañon.
+# Rock, as the printing has it here (scan-words, the same slip)
+pg8069	the name of the Bock of Ages is an	the name of the Rock of Ages is an
+
+# pg15836
+# 254: distrustfuliy -> distrustfully
+pg15836	and self-distrustfuliy, and feel	and self-distrustfully, and feel
+# 719: whereat -> whereas
+pg15836	be tilled, whereat; it lay	be tilled, whereas; it lay
+# 3100: prophecies -> prophesies
+pg15836	in his prophecies. The words	in his prophesies. The words
+# 3305: ephralm -> ephraim
+pg15836	VALUE' 'When Ephralm saw his	VALUE' 'When Ephraim saw his
+# 3410: lire -> life
+pg15836	through all lire, and leads	through all life, and leads
+# 4020: boots -> roots
+pg15836	be strong. Boots generally spread	be strong. Roots generally spread
+# 4028: fruitfulriess -> fruitfulness
+pg15836	beauty of fruitfulriess, and is	beauty of fruitfulness, and is
+# 4586:  -> the
+pg15836	not at same time	not at the same time
+# 4825: op -> up
+pg15836	morning stole op over the	morning stole up over the
+# 4855: juries -> judges
+pg15836	not bribe juries, but (legal	not bribe judges, but (legal
+# 5127: qets -> gets
+pg15836	the end' (_qets_) are alike	the end' (_gets_) are alike
+# 5676: he -> be
+pg15836	Nineveh shall he overthrown. 5	Nineveh shall be overthrown. 5
+# 5677: ninoveh -> nineveh
+pg15836	people of Ninoveh believed God	people of Nineveh believed God
+# 6032: ail -> all
+pg15836	and forgetting ail the light	and forgetting all the light
+# 6282: ail -> all
+pg15836	nature is ail in Him	nature is all in Him
+# 7227: he -> be
+pg15836	and shall he lifted to	and shall be lifted to
+# 7448: to -> in
+pg15836	in vain to the Lord	in vain in the Lord
+# 8229: judgement -> judgment
+pg15836	VISION OF JUDGEMENT AND CLEANSING	VISION OF JUDGMENT AND CLEANSING
+# 8742: world -> word
+pg15836	what the world calls might	what the word calls might
+# 9544: oar -> our
+pg15836	knowledge of oar sin is	knowledge of our sin is
+# 9651: he -> be
+pg15836	Him to he satisfied with	Him to be satisfied with
+# 9765:  -> i
+pg15836	so, because am His	so, because I am His
+# 10108: grod -> god
+pg15836	which was Grod, and was	which was God, and was
+# 10610: saviour -> savour
+pg15836	is a 'saviour of life	is a 'savour of life
+# 10883: 10 -> 19
+pg15836	Matt. vi. 10-20) HEARTS	Matt. vi. 19-20) HEARTS
+# 11442: even -> ever
+pg15836	of God. Even with thoughts	of God. Ever with thoughts
+# 12005: clean -> bear
+pg15836	worthy to clean he shall	worthy to bear he shall
+# 14443: arid -> and
+pg15836	of forgiveness arid of cleansing	of forgiveness and of cleansing
+# 14614: smell -> small
+pg15836	melts some smell portion, it	melts some small portion, it
+# 15371: filthiniess -> filthiness
+pg15836	from all filthiniess of flesh	from all filthiness of flesh
+# 16580: nays -> says
+pg15836	before men,' nays the text	before men,' says the text
+# 17237: nob -> not
+pg15836	ye do nob your alms	ye do not your alms
+# 18196: oilier -> other
+pg15836	for any oilier man, it	for any other man, it
+# 20308: alter -> after
+pg15836	its own, alter and in	its own, after and in
+# 22667: i -> 
+pg15836	Ah, yes I man's	Ah, yes! man's
+# 22915: la -> is
+pg15836	of man la this, that	of man is this, that
+# checked on the page
+pg15836	followed Him. 1. And, behold	followed Him. 2. And, behold
+# checked on the page
+pg15836	We spend L10,000,000	We spend £10,000,000
+# checked on the page
+pg15836	income of L70,000 a	income of £70,000 a
+# contents: Matt. iii. 16
+pg15836	THE DOVE OF GOD (Matt. in. 16)	THE DOVE OF GOD (Matt. iii. 16)
+# contents: as the printing's running heads
+pg15836	THE TWO PATHS (Matt, vii. 1344)	THE TWO PATHS (Matt. vii. 13-14)
+# contents: the printing's full stop
+pg15836	(Matt, viii. 23-27)	(Matt. viii. 23-27)
+# opening text's reference: ii, as both printings
+pg15836	--JONAH 11. 8.	--JONAH ii. 8.
+# opening text's reference: the printing's spelling
+pg15836	--HABBAKKUK iii. 19.	--HABAKKUK iii. 19.
+# opening text's reference, as both printings
+pg15836	--MATT, v. 5.	--MATT. v. 5.
+# opening text's reference, as both printings
+pg15836	--MATT, vii. 7.	--MATT. vii. 7.
+# opening text's reference: v. 3, as the printing and the contents
+pg15836	--MATT. v. 2.	--MATT. v. 3.
+# opening text's reference: 24, 26 (read on the page)
+pg15836	--Matt. vii. 24, 25.	--Matt. vii. 24, 26.
+# opening text's reference: 1-4, as both printings
+pg15836	them.'--MATT. viii. 14.	them.'--MATT. viii. 1-4.
+# contents: viii. 1-4, as the text in both printings
+pg15836	THE TOUCH THAT CLEANSES (Matt. viii. 14)	THE TOUCH THAT CLEANSES (Matt. viii. 1-4)
+# as both printings
+pg15836	saying, I will; he thou clean.	saying, I will; be thou clean.
+# by sense (the OCR doesn't read the place)
+pg15836	A charactistic of this latest	A characteristic of this latest
+# as the printing (scan-words) and the Bible (Isaiah lvii. 17)
+pg15836	go on forwardly in the way	go on frowardly in the way
+# as the printing (scan-words)
+pg15836	hereafter be an typesetting	hereafter be an unsetting
+# as the printing (scan-words)
+pg15836	gloomy walls of Machaeus	gloomy walls of Machaerus
+
+# pg7351
+# 607: go -> so
+pg7351	to do go in the	to do so in the
+# 2138: do -> go
+pg7351	them, saying, do not into	them, saying, Go not into
+# 3503:  -> the
+pg7351	contemporaries; and godly men	contemporaries; and the godly men
+# 6263: 6 -> 5
+pg7351	them up: 6. Some fell	them up: 5. Some fell
+# 7282: 80 -> 30
+pg7351	with them. 80. Let both	with them. 30. Let both
+# 9647:  -> the
+pg7351	great temple. CRUMBS AND	great temple. THE CRUMBS AND
+# 9925: hound -> bound
+pg7351	shall be hound in heaven	shall be bound in heaven
+# 11468: them -> thou
+pg7351	What thinkest them, Simon? of	What thinkest thou, Simon? of
+# 11761: game -> same
+pg7351	on the game level. He	on the same level. He
+# 14013: dim -> him
+pg7351	near to dim from whose	near to Him from whose
+# 15051: voices -> voice
+pg7351	up your voices be not	up your voice be not
+# 16306: cloak -> clock
+pg7351	transmission. The cloak strikes one	transmission. The clock strikes one
+# 17006: out -> cut
+pg7351	And shall out him asunder	And shall cut him asunder
+# 17880: la -> is
+pg7351	of heaven la as a	of heaven is as a
+# 17905: to -> he
+pg7351	24. Then to which had	24. Then he which had
+# 18222: them -> thou
+pg7351	reaping where them hast not	reaping where thou hast not
+# 18458: 10 -> 40
+pg7351	unto Thee? 10. And the	unto Thee? 40. And the
+# 18849: 21 -> 24
+pg7351	betray Me. 21. The Son	betray Me. 24. The Son
+# 18904: his -> the
+pg7351	the honour. His message is	the honour. The message is
+# 19392: grave -> gave
+pg7351	cup, and grave thanks, and	cup, and gave thanks, and
+# 21801: today -> may
+pg7351	influential minds today say of	influential minds may say of
+# 22057: seem -> seen
+pg7351	has only seem an inch	has only seen an inch
+# 22944: of -> or
+pg7351	A conspiracy of falsehood, which	A conspiracy or falsehood, which
+# contents
+pg7351	THB CRUMBS AND THE BREAD	THE CRUMBS AND THE BREAD
+# contents
+pg7351	THB DEFENCE OF UNCALCULATING LOVE	THE DEFENCE OF UNCALCULATING LOVE
+# one dash in the printing
+pg7351	a great black pool down below---a dread	a great black pool down below--a dread
+# heading, as the contents and the printing
+pg7351	cannot stand.' PERSISTENCE OF THWARTED LOVE	cannot stand.' THE PERSISTENCE OF THWARTED LOVE
+# opening text: the closing quotation mark, and xiii. 9, as both printings and the contents
+pg7351	hear.--MATT. xiii. 8.	hear.'--MATT. xiii. 9.
+# contents: xxvi. 65, as the printing's contents and the text
+pg7351	(Matt. xxvi. 35)	(Matt. xxvi. 65)
+# opening text's reference: xv. 6 (read on the page), as the contents
+pg7351	--1 COR. xv. 4	--1 COR. xv. 6.
+# as the printing (scan-words)
+pg7351	coasts of Caesarea Phllippi,	coasts of Caesarea Philippi,
+# as the printing (scan-words)
+pg7351	doctrines the exerciser has	doctrines the exorciser has
+
+# pg8071
+# 1828: in -> is
+pg8071	leper and in unpolluted, or	leper and is unpolluted, or
+# 1934: laying -> saying
+pg8071	glorified God, laying, We never	glorified God, saying, We never
+# 4608: i -> 
+pg8071	name.' Oh I if that	name.' Oh! if that
+# 5480: i -> 
+pg8071	how gladly I but if	how gladly! but if
+# 5514: bequest -> request
+pg8071	A REFUSED BEQUEST 'He that	A REFUSED REQUEST 'He that
+# 5928: core -> cure
+pg8071	hopes of core, depressed by	hopes of cure, depressed by
+# 6850: days -> says
+pg8071	and boldly days 'He could	and boldly says 'He could
+# 7072: lie -> he
+pg8071	of what lie would be	of what He would be
+# 7882: ho -> he
+pg8071	the world. Ho gives Himself	the world. He gives Himself
+# 7914: 87 -> 27
+pg8071	her daughter. 87. But Jesus	her daughter. 27. But Jesus
+# 8063: as -> us
+pg8071	to fail as when we	to fail us when we
+# 8459: amounts -> amount
+pg8071	the small amounts of time	the small amount of time
+# 9266: with -> will
+pg8071	The Lord with perfect that	The Lord will perfect that
+# 9545: i earn -> learn
+pg8071	had to I earn that it	had to learn that it
+# 10503: lie -> he
+pg8071	and that lie was not	and that He was not
+# 10543: them -> thou
+pg8071	him, If them canst believe	him, If thou canst believe
+# 10552: i -> 
+pg8071	faithless generation I how long	faithless generation! how long
+# 11230: if -> is
+pg8071	service which if not humble	service which is not humble
+# 11497: in -> is
+pg8071	the fire in not quenched	the fire is not quenched
+# 11673: hit -> bit
+pg8071	in a hit of dead	in a bit of dead
+# 12457: conies -> comes
+pg8071	ecclesiastical legend conies into my	ecclesiastical legend comes into my
+# 12483: he -> be
+pg8071	of! and he baptized with	of! and be baptized with
+# 13632: riot -> not
+pg8071	there is riot a berry	there is not a berry
+# 14147: bone -> tone
+pg8071	in its bone. 'Not far	in its tone. 'Not far
+# 14719: yon -> you
+pg8071	along which yon have to	along which you have to
+# 14913: of -> 
+pg8071	of the of 'secret' disciples	of the 'secret' disciples
+# 15303: onto -> unto
+pg8071	And saith onto them, My	And saith unto them, My
+# 15632: hero -> here
+pg8071	as put hero in a	as put here in a
+# 16519: wares -> waves
+pg8071	of the wares of sorrow	of the waves of sorrow
+# 16722: bight -> right
+pg8071	by Him. Bight into the	by Him. Right into the
+# 17074: yon -> you
+pg8071	He goeth before yon into Galilee: there	He goeth before you into Galilee: there
+# 17773: aifrighted -> affrighted
+pg8071	they were aifrighted. 6. And	they were affrighted. 6. And
+# 18012: whore -> where
+pg8071	the place whore they laid	the place where they laid
+# 18800:  -> the unity of humanity and knows nothing of
+pg8071	notion of privileged classes	notion of the unity of humanity, and knows nothing of privileged classes
+# opening text's reference, as both printings
+pg8071	--Mark i. 30, 31, R. V.	--Mark i. 30, 31, R.V.
+# opening text's reference: the printings' full stop
+pg8071	--Mark vii 33, 34.	--Mark vii. 33, 34.
+# opening text's reference: xvi, as the printing
+pg8071	--Mark xvl. 9.	--Mark xvi. 9.
+# as the printing (scan-words)
+pg8071	Herodlans against Him	Herodians against Him
+# as the printing (scan-words)
+pg8071	His raimemt became shining	His raiment became shining
+# as the printing (scan-words)
+pg8071	they killed the pastorer,	they killed the passover,
+# as the printing (scan-words)
+pg8071	Christ will install some teacher	Christ will instal some teacher
+
+# pg8200
+# 2819: oat -> out
+pg8200	have picked oat for ourselves	have picked out for ourselves
+# 3361:  -> the
+pg8200	communion or repose of	communion or the repose of
+# 6457: molting -> melting
+pg8200	shines in, molting the mist	shines in, melting the mist
+# 12460: us ob -> as on
+pg8200	as well us OB her; and	as well as on her; and
+# 24252: parity -> purity
+pg8200	of the parity and elevation	of the purity and elevation
+# the transcription's own line (OF); left out with the other END OF VOL. lines
+pg8200	END OP VOL. I.	END OF VOL. I.
+# contents, as the heading
+pg8200	INSTRUCTIONS FOB FISHERMEN	INSTRUCTIONS FOR FISHERMEN
+# contents, as the heading
+pg8200	LAWS OP THE KINGDOM (Luke	LAWS OF THE KINGDOM (Luke
+# contents, as the heading
+pg8200	THE MINISTRY OP WOMEN (Luke	THE MINISTRY OF WOMEN (Luke
+# contents, as the heading
+pg8200	WHERE ABE THE NINE?	WHERE ARE THE NINE?
+# heading, as the contents
+pg8200	THREE KINDS OP PRAYING	THREE KINDS OF PRAYING
+# contents, as the heading
+pg8200	A NEW KIND OP KING (Luke	A NEW KIND OF KING (Luke
+# contents, as the heading
+pg8200	GETHSEMANY (Luke	GETHSEMANE (Luke
+# the printing's dash
+pg8200	priestly prophet---viz.	priestly prophet--viz.
+# the printing's dash
+pg8200	boundless wealth of God---he	boundless wealth of God--he
+# the printing's dash
+pg8200	if they knew it,---and perished.	if they knew it,--and perished.
+# italics: the underscore closing "it"
+pg8200	understand _it,' have not felt	understand _it_,' have not felt
+# italics: the transcription's "i>" for the opening underscore
+pg8200	A memory, brethren, that i>will_ have	A memory, brethren, that _will_ have
+# opening text's reference: 1-14, as the contents
+pg8200	your wages.'--LUKE iii. 144.	your wages.'--LUKE iii. 1-14.
+# opening text's reference: 4-15, as the printing and the contents
+pg8200	--LUKE viii. 4-16.	--LUKE viii. 4-15.
+# opening text's reference: 50, as the printing and the contents
+pg8200	--LUKE viii. 60.	--LUKE viii. 50.
+# opening text's reference: the semicolon, as the contents
+pg8200	--LUKE x. 1-11: 17-20.	--LUKE x. 1-11; 17-20.
+# as the printing (scan-words)
+pg8200	often used 'instrumentaly,'	often used 'instrumentally,'
+# as the printing (scan-words)
+pg8200	one of His disclples said	one of His disciples said
+
+# pg8070
+# 10145: illnmined -> illumined
+pg8070	conscience, is illnmined when the	conscience, is illumined when the
+# 10205: sure1y -> surely
+pg8070	you. Surely! sure1y, it is	you. Surely! surely, it is
+# 10236: individidual -> individual
+pg8070	than about individidual responsibility, and	than about individual responsibility, and
+# 11074:  -> and
+pg8070	noonday.' Hidden known temptations	noonday.' Hidden and known temptations
+# 11989: til -> till
+pg8070	conscious power til His enemies	conscious power till His enemies
+# 12532:  -> where
+pg8070	the house many were	the house where many were
+# 13214: majesties -> majestic
+pg8070	viz. the majesties, calm consciousness	viz. the majestic, calm consciousness
+# 14891: waa -> was
+pg8070	own testimony waa finished when	own testimony was finished when
+# 20739: roach -> reach
+pg8070	still to roach, and that	still to reach, and that
+# contents, as the printing
+pg8070	(John xii. 1-1l)	(John xii. 1-11)
+# contents, as the printing
+pg8070	(John xii. 35, 36 R V.)	(John xii. 35, 36 R.V.)
+# as the printing (scan-words)
+pg8070	how gayest Thou, Ye shall be	how sayest Thou, Ye shall be
+# as the printing (scan-words)
+pg8070	through a deep, dark canyon, or	through a deep, dark cañon, or
+
+# pg8381
+# 1339: throhbing -> throbbing
+pg8381	the warm, throhbing heart of	the warm, throbbing heart of
+# 1674: whore -> where
+pg8381	this surface, whore all men	this surface, where all men
+# 2069: nay -> my
+pg8381	upon me, nay dull and	upon me, my dull and
+# 2382: tho -> the
+pg8381	have found tho Messias.' You	have found the Messias.' You
+# 5140: as -> us
+pg8381	one of as has large	one of us has large
+# 6282: onto -> unto
+pg8381	have declared onto them Thy	have declared unto them Thy
+# 6379: fingers -> finger
+pg8381	from His fingers-tips to	from His finger-tips to
+# 6556: gayest -> gavest
+pg8381	which Thou gayest Me have	which Thou gavest Me have
+# 6606: whoso -> whose
+pg8381	the leaders whoso consciences needed	the leaders whose consciences needed
+# 9117: arid -> and
+pg8381	folded clothes arid waiting angels	folded clothes and waiting angels
+# 9203: yon -> you
+pg8381	be unto yon: as My	be unto you: as My
+# 10587: moat -> meat
+pg8381	to be moat and nourishment	to be meat and nourishment
+# 11143: lie -> he
+pg8381	issues, then lie is in	issues, then he is in
+# checked on the page
+pg8381	unto me I knowest Thou	unto me? knowest Thou
+# contents: the printing's full stop
+pg8381	(John xvi 9-11)	(John xvi. 9-11)
+# contents, as the heading
+pg8381	THE JOYS OP 'THAT DAY'	THE JOYS OF 'THAT DAY'
+# italics: the underscore closing "into" (as "from", "leave", "to" beside it)
+pg8381	am come _into the world: again	am come _into_ the world: again
+# opening text's reference: 1-4 (read on the page), as the contents
+pg8381	--JOHN xv. 14.	--JOHN xv. 1-4.
+# contents: xx. 26, as the printing's contents and the text
+pg8381	(John xx. 28)	(John xx. 26)
+# as the printing (scan-words)
+pg8381	and with selector gifts upon it	and with selecter gifts upon it
+
+# pg8397
+# 1632: hack -> back
+pg8397	are carried hack to that	are carried back to that
+# 3147: it -> if
+pg8397	have,' as it it was	have,' as if it was
+# 3434: hie -> his
+pg8397	He died. Hie death is	He died. His death is
+# 4035: saddueees -> sadducees
+pg8397	scandal. The Saddueees were indignant	scandal. The Sadducees were indignant
+# 6128: in -> is
+pg8397	true. It in usually minorities	true. It is usually minorities
+# 6613: farther -> further
+pg8397	of youth farther than we	of youth further than we
+# 7220: riot -> not
+pg8397	It is riot every believer	It is not every believer
+# 7617: heating -> beating
+pg8397	from the heating of his	from the beating of his
+# 7973: hound -> bound
+pg8397	bring them hound unto Jerusalem	bring them bound unto Jerusalem
+# 8015: persectution -> persecution
+pg8397	of the persectution was his	of the persecution was his
+# 8074: hare -> bare
+pg8397	gleam, laid hare the whole	gleam, laid bare the whole
+# 8489: impair able -> impassable
+pg8397	or make impair able; too plain	or make impassable; too plain
+# 8493: i -> 
+pg8397	O brother I trust thy	O brother! trust thy
+# 10591: i -> 
+pg8397	Thank God I the first	Thank God! the first
+# 10760: bad -> had
+pg8397	way, they bad put their	way, they had put their
+# 11709: bhoda -> rhoda
+pg8397	common duties. Bhoda came out	common duties. Rhoda came out
+# 12752: burled -> buried
+pg8397	his one burled talent, to	his one buried talent, to
+# 12775: lie -> he
+pg8397	altar which lie had reared	altar which he had reared
+# 12998: thought -> though
+pg8397	Him' points, thought but incidentally	Him' points, though but incidentally
+# 14889: bean -> been
+pg8397	Barnabas had bean the first	Barnabas had been the first
+# 15628: he -> be
+pg8397	they should he thrust, bleeding	they should be thrust, bleeding
+# 15742: shall -> shalt
+pg8397	and thou shall be saved	and thou shalt be saved
+# 15951: hoard -> heard
+pg8397	had never hoard His name	had never heard His name
+# 16389: docs -> does
+pg8397	Him. Paul docs not at	Him. Paul does not at
+# 17298: he -> be
+pg8397	should always he. There comes	should always be. There comes
+# 18365: nay -> my
+pg8397	not have nay sermons? You	not have my sermons? You
+# 18892: find -> and
+pg8397	about Him; find he proclaimed	about Him; and he proclaimed
+# 18910: be -> he
+pg8397	sealed orders be went. No	sealed orders he went. No
+# 20558: tertellus -> tertullus
+pg8397	10-25. Tertellus made three	10-25. TERTULLUS made three
+# 21047: perseoutest -> persecutest
+pg8397	Saul, Saul, why perseoutest thou Me! it	Saul, Saul, why persecutest thou Me! it
+# 21595: apposite -> opposite
+pg8397	springing in apposite directions, from	springing in opposite directions, from
+# 21603: hare -> have
+pg8397	divided sects hare done, about	divided sects have done, about
+# 21712: objeet -> object
+pg8397	is the Objeet of faith	is the Object of faith
+# 22318: tike -> the
+pg8397	Bible in tike notice of	Bible in the notice of
+# 23308:  -> the
+pg8397	past and present into	past and the present into
+# checked on the page
+pg8397	appealing to Csesar. But the	appealing to Cæsar. But the
+# checked on the page
+pg8397	them away. A. So they	them away. 4. So they
+# contents: Acts xx. 22-35 (read on the page)
+pg8397	PARTING COUNSELS (Acts xx. 22-85)	PARTING COUNSELS (Acts xx. 22-35)
+# contents: the printing's full stop
+pg8397	(Acts xxvii 13-26)	(Acts xxvii. 13-26)
+# opening text's reference (read on the page)
+pg8397	--ACTS xii 13.	--ACTS xii. 13.
+# opening text's reference: the printings' full stop
+pg8397	--ACTS xxvi 28.	--ACTS xxvi. 28.
+# opening text's reference: the printings' full stop
+pg8397	--ACTS xxvii 30-44.	--ACTS xxvii. 30-44.
+# opening text's reference: 25, as the contents (verse 25 is the one quoted)
+pg8397	--ACTS iv. 26, 27, 29.	--ACTS iv. 25, 27, 29.
+# as the printing (scan-words)
+pg8397	zealous for Caeesar is an	zealous for Cæsar is an
+# as the printing (scan-words)
+pg8397	Saul, Saul, why perseoutest thou Me? 8.	Saul, Saul, why persecutest thou Me? 8.
+# by sense (the OCR reads "availabis")
+pg8397	as being equally availably	as being equally available
+# as the printing (scan-words)
+pg8397	'Then Agrlppa said unto Paul	'Then Agrippa said unto Paul
+
+# pg13601
+# 8072:  -> in
+pg13601	comes in the letter	comes in in the letter
+# 13073:  -> the
+pg13601	conformity with desires of	conformity with the desires of
+# 21320: dependant -> dependent
+pg13601	own land, dependant for life	own land, dependent for life
+# 21728:  -> the
+pg13601	angels--even vision of	angels--even the vision of
+# 22615:  -> the
+pg13601	feel at prospect of	feel at the prospect of
+# opening text's reference: 16 (the verse quoted), as the contents
+pg13601	children of God.'--ROMANS viii. 18.	children of God.'--ROMANS viii. 16.
+# opening text's reference: 15, as the printing and the contents
+pg13601	new creature.'--GAL. vi. 16 (R.V.).	new creature.'--GAL. vi. 15 (R.V.).
+# opening text's reference: 22 (the verse quoted), as the contents
+pg13601	our hearts.'--2 COR. i. 23.	our hearts.'--2 COR. i. 22.
+# opening text's reference: 9, as the printing and the contents
+pg13601	accepted of Him.'--2 COR. v. 2.	accepted of Him.'--2 COR. v. 9.
+
+# pg21190
+# 1129: had -> he
+pg21190	glory which Had had with	glory which He had with
+# 1136: scriptures -> scripture
+pg21190	taught in Scriptures, and I	taught in Scripture, and I
+# 1440: steam -> stream
+pg21190	is the steam that comes	is the stream that comes
+# 1449: the -> 
+pg21190	from the 'the Fountain of	from the 'Fountain of
+# 4920: given -> gives
+pg21190	tree and given form to	tree and gives form to
+# 4930: fruits -> fruit
+pg21190	like green fruits hard and	like green fruit hard and
+# 22230: art -> are
+pg21190	uplifted hands art stained, He	uplifted hands are stained, He
+# checked on the page
+pg21190	unfeigned.'--1 TIM. 1. 6. The Apostle	unfeigned.'--1 TIM. i. 5. The Apostle
+# opening text's reference (read on the page)
+pg21190	--GAL. iii 4.	--GAL. iii. 4.
+# opening text's reference: vi. 2-5, as both printings
+pg21190	--GAL. vi. 25.	--GAL. vi. 2-5.
+
+# pg24674
+# 4353: aspects -> aspect
+pg24674	in another aspects be considered	in another aspect be considered
+# 7317: now -> new
+pg24674	of something now and pure	of something new and pure
+# 7455: over -> ever
+pg24674	might and over tending to	might and ever tending to
+# 7673: those -> these
+pg24674	aspect in those words. There	aspect in these words. There
+# 7685: more -> mere
+pg24674	is no more violent metaphor	is no mere violent metaphor
+# 8371: do -> to
+pg24674	So please do understand that	So please to understand that
+# 10198: genetically -> generically
+pg24674	and is genetically one, so	and is generically one, so
+# 13358: onto -> unto
+pg24674	be brought onto you at	be brought unto you at
+# 19058: and -> in
+pg24674	and progress and purity, but	and progress in purity, but
+# opening text's reference, as both printings
+pg24674	--1 Peter v. 12 (R.V).	--1 Peter v. 12 (R. V.).
+# contents: iii. 16, as the printing's contents and the text
+pg24674	(Eph. iii. 10)	(Eph. iii. 16)

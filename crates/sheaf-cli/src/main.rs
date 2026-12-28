@@ -535,6 +535,61 @@ enum ImportSource {
         #[arg(long)]
         contents: bool,
     },
+    /// Sermons in Project Gutenberg's plain text as a commentary, each at
+    /// the passages its contents line names (laid out as Maclaren's Expositions)
+    PgSermons {
+        /// The files (`pg<N>.txt`), in order
+        #[arg(required = true)]
+        files: Vec<PathBuf>,
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+        #[arg(long)]
+        id: String,
+        #[arg(long)]
+        title: String,
+        /// Short label for tabs
+        #[arg(long)]
+        abbrev: String,
+        /// Author as printed (repeatable)
+        #[arg(long = "author")]
+        authors: Vec<String>,
+        /// The printed edition
+        #[arg(long)]
+        published: Option<String>,
+        /// Where the text came from (URL)
+        #[arg(long)]
+        source: String,
+        #[arg(long)]
+        revision: String,
+        /// SPDX licence; never assumed
+        #[arg(long)]
+        license: String,
+        #[arg(long)]
+        license_notes: String,
+        #[arg(long)]
+        attribution: Option<String>,
+        #[arg(long, default_value = "display")]
+        permitted_uses: String,
+        /// Don't link references found in the text
+        #[arg(long)]
+        no_prose: bool,
+        /// The transcription's slips mended from the printing: a TSV of the
+        /// file's name (without .txt) or *, text, printed (and a count for *)
+        #[arg(long)]
+        corrections: Option<PathBuf>,
+        /// Sermons the printing's contents name otherwise than their
+        /// headings: a TSV of the file's name, the contents' title, the heading
+        #[arg(long)]
+        headings: Option<PathBuf>,
+        /// References the printing itself misprints, kept as printed and not
+        /// linked: a TSV of the file's name, the text, the passage it reads
+        /// as, and a note
+        #[arg(long)]
+        misprints: Option<PathBuf>,
+        /// Print the sermons and the report only
+        #[arg(long)]
+        contents: bool,
+    },
     /// A commentary in CCEL's ThML (volumes laid out like Matthew Henry's)
     Thml {
         /// The volumes, in order
@@ -869,6 +924,99 @@ fn run(cli: Cli) -> Result<ExitCode> {
             let size = std::fs::metadata(&output)?.len();
             out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
             out!("sections {}  runs {}  words {}  links {}  footnotes {}", w.entries, w.runs, w.words, w.refs, w.footnotes);
+            report()?;
+        }
+        Cmd::Import {
+            source: ImportSource::PgSermons { files, output, id, title, abbrev, authors, published, source, revision, license, license_notes, attribution, permitted_uses, no_prose, corrections, headings, misprints, contents },
+        } => {
+            let t = std::time::Instant::now();
+            let corrections = match &corrections {
+                Some(p) => sheaf_import_commentary::corrections::read(p)?,
+                None => Vec::new(),
+            };
+            if let Some(c) = corrections.iter().find(|c| c.place == "*") {
+                anyhow::bail!("corrections line {}: * rows are for ThML; name the file", c.line);
+            }
+            let headings = match &headings {
+                Some(p) => sheaf_import_commentary::sermons::read_headings(p)?,
+                None => Vec::new(),
+            };
+            let misprints = match &misprints {
+                Some(p) => sheaf_import_commentary::sermons::read_misprints(p)?,
+                None => Vec::new(),
+            };
+            let opt = sheaf_import_commentary::sermons::Options { corrections, headings, misprints, no_prose };
+            let paths: Vec<&std::path::Path> = files.iter().map(PathBuf::as_path).collect();
+            let book = sheaf_import_commentary::sermons::read(&paths, &opt)?;
+            let st = &book.stats;
+            let report = || -> Result<()> {
+                out!("files {}  volumes {}  sermons {}  title pages and notes {}  books' names {}", st.files, st.volumes, st.sermons, st.front, st.groups);
+                out!("opened by their text {}  footnotes {}  links found in the text {}  italics {}  dashes {} (long {})  paragraphs with their lines kept {}", st.mottos, st.footnotes, st.found, st.italics, st.dashes, st.long_dashes, st.lines_kept);
+                out!("the transcription's slips mended from the printing (--corrections): {}", st.corrected);
+                out!("sermons the contents name otherwise than their headings (--headings): {}", st.headings);
+                out!("the printing's misprinted references, not linked (--misprints): {}", st.misprints);
+                out!("credits: {:?}", book.credits);
+                out!("left out (transcribers' separators and END OF VOL.): {}", st.left_out.len());
+                for l in &st.left_out {
+                    out!("  {l}");
+                }
+                out!("sermons not opened by their text: {}", st.no_motto.len());
+                for l in &st.no_motto {
+                    out!("  {l}");
+                }
+                out!("sermons whose opening text adds passages to the contents': {}", st.motto_differs.len());
+                for l in &st.motto_differs {
+                    out!("  {l}");
+                }
+                Ok(())
+            };
+            if contents {
+                for (e, also) in book.entries.iter().zip(&book.also) {
+                    let words: usize = e.runs.iter().map(|r| r.text.split_whitespace().count()).sum();
+                    let ps: Vec<&str> = e.passage.iter().chain(also).map(String::as_str).collect();
+                    println!("{:>7}  {:<40} {}", words, ps.join(" "), e.label);
+                }
+                report()?;
+                return Ok(ExitCode::SUCCESS);
+            }
+            let output = output.context("--output is needed unless --contents")?;
+            let mut meta: Vec<(String, String)> = [
+                ("resource.id", id.as_str()),
+                ("resource.version", &revision),
+                ("resource.title", &title),
+                ("resource.abbreviation", &abbrev),
+                ("resource.language", "en"),
+                ("license.spdx", &license),
+                ("license.notes", &license_notes),
+                ("license.permitted_uses", &permitted_uses),
+                ("provenance.source", &source),
+                ("provenance.revision", &revision),
+                ("provenance.converter", concat!("sheaf-import-commentary ", env!("CARGO_PKG_VERSION"))),
+                ("text.direction", "ltr"),
+                ("text.normalization", "source"),
+            ]
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .to_vec();
+            if !authors.is_empty() {
+                meta.push(("book.author".into(), authors.join("; ")));
+            }
+            if let Some(p) = published {
+                meta.push(("book.published".into(), p));
+            }
+            if !book.credits.is_empty() {
+                meta.push(("resource.credits".into(), book.credits.join("\n")));
+            }
+            if let Some(a) = attribution {
+                meta.push(("license.attribution".into(), a));
+            }
+            if output.exists() {
+                std::fs::remove_file(&output)?;
+            }
+            let slug = id.rsplit('.').next().unwrap_or(&id).to_ascii_lowercase();
+            let w = sheaf_import_commentary::write_passages(&book.entries, &book.also, &[], &meta, &slug, &output)?;
+            let size = std::fs::metadata(&output)?.len();
+            out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
+            out!("entries {}  runs {}  words {}  links {}  footnotes {}", w.entries, w.runs, w.words, w.refs, w.footnotes);
             report()?;
         }
         Cmd::Import {

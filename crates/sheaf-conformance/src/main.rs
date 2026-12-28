@@ -743,6 +743,110 @@ fn commentary_quotes(bible: PathBuf, commentary: PathBuf, style: String, max: us
     Ok(ok)
 }
 
+/// Sermons that open with the text they preach on (SPEC.md §12: `block`
+/// `passage` at the start of an entry), checked against the passages the
+/// entry is at: what share of the opening text's words (more than three
+/// letters) are in those verses of the Bible. An opening text with six or
+/// more such words and under half of them there is listed: its reference
+/// or the entry's passage is wrong, or it quotes another translation. So is
+/// one on a single verse whose neighbour holds 30 points more of them.
+fn opening_texts(bible: PathBuf, commentary: PathBuf, max: usize) -> Result<bool> {
+    use sheaf_core::text::search_norm;
+    let (b, c) = (Resource::open(&bible)?, Resource::open(&commentary)?);
+    let own = b.versification()?;
+    let words = |r: &Resource, f: i64, l: i64| -> Result<Vec<String>> {
+        Ok(r.tokens(f, l)?.iter().flat_map(|t| t.text.split(|ch: char| !ch.is_alphanumeric() && ch != '\u{2019}' && ch != '\'').map(search_norm).collect::<Vec<_>>()).filter(|w| w.chars().count() > 3 && !w.chars().all(|c| c.is_ascii_digit())).collect())
+    };
+    // each verse's place in the Bible, and each chapter's last verse
+    let mut at: HashMap<String, (i64, i64)> = HashMap::new();
+    let mut last: HashMap<String, (i64, i64)> = HashMap::new();
+    {
+        let mut st = b.sql().prepare("SELECT ref, first_pos, last_pos FROM sheaf_verse WHERE scheme = ?1 AND chapter > 0 AND first_pos IS NOT NULL ORDER BY first_pos")?;
+        let rows: Vec<(String, i64, i64)> = st.query_map([&own], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<std::result::Result<_, _>>()?;
+        for (v, f, l) in rows {
+            if let Some((ch, _)) = v.rsplit_once('.') {
+                last.insert(ch.to_string(), (f, l));
+            }
+            at.insert(v, (f, l));
+        }
+    }
+    let span = |osis: &str| -> Option<(i64, i64)> {
+        let (a, z) = osis.split_once('-').unwrap_or((osis, osis));
+        let start = if a.matches('.').count() == 1 { at.get(&format!("{a}.1"))?.0 } else { at.get(a)?.0 };
+        let end = if z.matches('.').count() == 1 { last.get(z)?.1 } else { at.get(z)?.1 };
+        Some((start, end))
+    };
+    let lid = |id: &str| -> Result<i64> { Ok(c.layer(id)?.with_context(|| format!("commentary has no {id} layer"))?.lid) };
+    let (passage, block) = (lid("passage")?, lid("block")?);
+    let mut entries: BTreeMap<(i64, i64), Vec<String>> = BTreeMap::new();
+    for row in c.sql().prepare("SELECT value, first_pos, last_pos FROM sheaf_span_attr WHERE lid = ?1")?.query_map([passage], |r| Ok((r.get::<_, String>(0)?, r.get(1)?, r.get(2)?)))? {
+        let (value, f, l) = row?;
+        if let Some((scheme, osis)) = value.split_once(':')
+            && scheme == own
+        {
+            entries.entry((f, l)).or_default().push(osis.to_string());
+        }
+    }
+    let (mut checked, mut short, mut missing, mut sum) = (0usize, 0usize, 0usize, 0.0f64);
+    let mut bad: Vec<String> = Vec::new();
+    for ((f, l), osis) in &entries {
+        let quoted: Vec<(i64, i64)> = c
+            .sql()
+            .prepare_cached("SELECT first_pos, last_pos FROM sheaf_span_attr WHERE lid = ?1 AND value = 'passage' AND first_pos BETWEEN ?2 AND ?3")?
+            .query_map((block, f, l), |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<std::result::Result<_, _>>()?;
+        let mut q: HashSet<String> = HashSet::new();
+        for (a, z) in quoted {
+            q.extend(words(&c, a, z)?);
+        }
+        if q.len() < 6 {
+            short += 1;
+            continue;
+        }
+        let mut here: HashSet<String> = HashSet::new();
+        for o in osis {
+            match span(o) {
+                Some((a, z)) => here.extend(words(&b, a, z)?),
+                None => missing += 1,
+            }
+        }
+        checked += 1;
+        let share = q.iter().filter(|w| here.contains(*w)).count() as f64 / q.len() as f64;
+        sum += share;
+        if share < 0.5 {
+            bad.push(format!("{}: {:.0}% of its opening text's words are there", osis.join(" "), 100.0 * share));
+        }
+        // one verse: does a verse beside it fit better?
+        if let [one] = osis.as_slice()
+            && !one.contains('-')
+            && one.matches('.').count() == 2
+            && let Some((chapter, n)) = one.rsplit_once('.')
+            && let Ok(n) = n.parse::<i64>()
+        {
+            for d in [-1, 1] {
+                let near = format!("{chapter}.{}", n + d);
+                if let Some(&(a, z)) = at.get(&near) {
+                    let v: HashSet<String> = words(&b, a, z)?.into_iter().collect();
+                    let s2 = q.iter().filter(|w| v.contains(*w)).count() as f64 / q.len() as f64;
+                    if s2 > share + 0.3 {
+                        bad.push(format!("{one}: {:.0}% of its opening text's words are in {near}, {:.0}% in its own verse", 100.0 * s2, 100.0 * share));
+                    }
+                }
+            }
+        }
+    }
+    println!(
+        "{checked} entries opened by a text of 6 or more words: on average {:.1}% of the words are in their passages; {short} with a shorter one or none; {missing} passages the Bible lacks",
+        100.0 * sum / checked.max(1) as f64
+    );
+    for x in &bad {
+        println!("  {x}");
+    }
+    let ok = bad.len() <= max && missing == 0;
+    println!("result: {} ({} under half or fitting a neighbour better; at most {max}, none on a passage the Bible lacks)", if ok { "PASS" } else { "FAIL" }, bad.len());
+    Ok(ok)
+}
+
 /// Scripture proofs that quote the verse they cite (SPEC.md §14.1: `block`
 /// `proof`, a `ref` and then the verse's words): do the words fit the
 /// verse? For each proof whose first reference is a verse or a range in one
@@ -1046,6 +1150,14 @@ fn main() -> Result<std::process::ExitCode> {
             let ok = scan_words(book, max, scans)?;
             Ok(if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
         }
-        _ => bail!("usage: sheaf-conformance <tahot|bsb-text|align-strongs|lexicon-coverage|lexicon-refs|commentary-quotes|proof-quotes|scan-words|same-text|verse-shift|strongs-check> ..."),
+        Some("opening-texts") => {
+            let usage = "usage: sheaf-conformance opening-texts <bible.sheaf> <commentary.sheaf> <max>";
+            let bible = PathBuf::from(args.next().context(usage)?);
+            let commentary = PathBuf::from(args.next().context(usage)?);
+            let max: usize = args.next().context(usage)?.parse().context(usage)?;
+            let ok = opening_texts(bible, commentary, max)?;
+            Ok(if ok { std::process::ExitCode::SUCCESS } else { std::process::ExitCode::FAILURE })
+        }
+        _ => bail!("usage: sheaf-conformance <tahot|bsb-text|align-strongs|lexicon-coverage|lexicon-refs|commentary-quotes|opening-texts|proof-quotes|scan-words|same-text|verse-shift|strongs-check> ..."),
     }
 }

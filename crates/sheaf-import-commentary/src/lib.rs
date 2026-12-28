@@ -7,6 +7,7 @@
 
 pub mod thml;
 pub mod thml_book;
+pub mod sermons;
 pub mod corrections;
 pub mod picture;
 pub mod tyndale;
@@ -739,9 +740,26 @@ pub fn write(entries: &[Entry], meta: &[(String, String)], slug: &str, out: &Pat
 
 /// [`write`] with pictures (SPEC.md §15).
 pub fn write_with(entries: &[Entry], pics: &[Picture], meta: &[(String, String)], slug: &str, out: &Path) -> Result<Written> {
-    for e in entries {
+    write_passages(entries, &[], pics, meta, slug, out)
+}
+
+/// [`write_with`] for entries on several passages (SPEC.md §12): `also[i]`
+/// holds entry `i`'s passages after its first (`also` may be shorter than
+/// `entries`). Each is a `passage` span over the whole entry.
+pub fn write_passages(entries: &[Entry], also: &[Vec<String>], pics: &[Picture], meta: &[(String, String)], slug: &str, out: &Path) -> Result<Written> {
+    if also.len() > entries.len() {
+        return Err(Error::Invalid("more lists of passages than entries".into()));
+    }
+    for (i, e) in entries.iter().enumerate() {
         if let Some(p) = &e.passage {
             check_passage(p).map_err(Error::Invalid)?;
+        }
+        let more = also.get(i).map_or(&[][..], Vec::as_slice);
+        if !more.is_empty() && e.passage.is_none() {
+            return Err(Error::Invalid(format!("{}: more passages but no first one", e.label)));
+        }
+        for p in more {
+            check_passage(p).map_err(|x| Error::Invalid(format!("{}: {x}", e.label)))?;
         }
     }
     let scheme = format!("commentary.{slug}");
@@ -756,34 +774,42 @@ pub fn write_with(entries: &[Entry], pics: &[Picture], meta: &[(String, String)]
     w.add_scheme(v11n::KJV.scheme, "bible", "King James Version numbering (used by the passages)")?;
     w.add_stream("main", "", "Commentary text")?;
     w.add_layer(&span("passage", true, "The passage this entry comments on, as <scheme>:<OSIS> (covers the whole entry)"))?;
+    if let Some((l, _)) = entries.iter().flat_map(|e| &e.runs).flat_map(|r| &r.spans).find(|(l, _)| *l != "lang") {
+        return Err(Error::Invalid(format!("a run uses the layer {l}, which a commentary doesn't declare")));
+    }
+    if entries.iter().flat_map(|e| &e.runs).any(|r| !r.spans.is_empty()) {
+        w.add_layer(&span("lang", false, "ISO 639-3 code of the language of a run of text where it isn't the commentary's: lat, grc, heb"))?;
+    }
     layers(&mut w)?;
     table_page_layers(&mut w, entries.iter().flat_map(|e| &e.runs))?;
     pictures(&mut w, pics, entries.iter().flat_map(|e| &e.runs))?;
     let mut keys = BTreeMap::new();
     let units: Vec<Unit<'_>> = entries
         .iter()
-        .filter(|e| !e.runs.is_empty())
-        .map(|e| Unit {
+        .enumerate()
+        .filter(|(_, e)| !e.runs.is_empty())
+        .map(|(i, e)| Unit {
             key: unique(&mut keys, e.passage.clone().unwrap_or_else(|| e.label.clone())),
-            cover: e.passage.iter().map(|p| ("passage", format!("{}:{p}", v11n::KJV.scheme))).collect(),
+            cover: e.passage.iter().chain(also.get(i).into_iter().flatten()).map(|p| ("passage", format!("{}:{p}", v11n::KJV.scheme))).collect(),
             runs: &e.runs,
         })
         .collect();
     let mut st = write_units(&mut w, &scheme, &units, &|x| Some(format!("{}:{x}", v11n::KJV.scheme)))?;
     w.finish()?;
     check(out)?;
-    st.uncovered = uncovered(entries);
+    let all: Vec<&str> = entries.iter().filter_map(|e| e.passage.as_deref()).chain(also.iter().flatten().map(String::as_str)).collect();
+    st.uncovered = uncovered(&all);
     Ok(st)
 }
 
 /// KJV verses (of the books this commentary covers) in no verse-level entry.
-fn uncovered(entries: &[Entry]) -> Vec<String> {
+fn uncovered(passages: &[&str]) -> Vec<String> {
     let key = |s: &str| -> Option<(usize, u32, u32)> {
         let v = sheaf_refs::parse_verse(s).ok()?;
         Some((sheaf_refs::book_index(v.book.osis)?, v.chapter, v.verse))
     };
     let mut ranges = Vec::new();
-    for p in entries.iter().filter_map(|e| e.passage.as_deref()) {
+    for &p in passages {
         let (a, b) = p.split_once('-').unwrap_or((p, p));
         if a.matches('.').count() == 2
             && let (Some(a), Some(b)) = (key(a), key(b))

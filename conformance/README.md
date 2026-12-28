@@ -368,6 +368,37 @@ print(" ".join(t.split()))' $T/$id/$id.xml > /tmp/savoy-$id.txt; done
 
 - Four tagged references are left without a link: two verse numbers CCEL took for John (`John. 61`), 1 Maccabees and Pliny's letters.
 
+## Maclaren's *Expositions of Holy Scripture* (Project Gutenberg, a commentary, 2026-12-28)
+
+- Alexander Maclaren (1826–1910), *Expositions of Holy Scripture* (London: Hodder and Stoughton, 1904–10): Project Gutenberg's fifteen plain-text transcriptions (Distributed Proofreaders, 2004–08), downloaded into `data/sources/pg-maclaren/` as `pg<number>.txt`. In Bible order: 7069 (Genesis–Numbers), 8068 (Deuteronomy–2 Kings vii), 7883 (2 Kings viii–Ecclesiastes), 7925 (Psalms), 8069 (Isaiah, Jeremiah), 15836 (Ezekiel–Malachi, Matthew i–viii), 7351 (Matthew ix–xxviii), 8071 (Mark), 8200 (Luke), 8070 (John i–xiv), 8381 (John xv–xxi), 8397 (Acts), 13601 (Romans–2 Corinthians v), 21190 (2 Corinthians–1 Timothy) and 24674 (Ephesians, 1 and 2 Peter, 1 John). Gutenberg has no transcription of the volumes on 2 Timothy to Revelation. The revision is the first 12 hex digits of the sha256 of the files' `sha256sum` lines, in that order (`818586b5e4f1`).
+- Scans at the Internet Archive, their OCR (`_djvu.txt`, and `_djvu.xml` for page images) each in its own folder of `data/sources/ia-maclaren/`: the Scranton (Hartford) set `expositionsofhol{11macl_0,31,41,51,61,71,81,111,121,141,161}macl`, the 1959 Eerdmans reprint `expositionsofhol{01macl_0,02,03macl_0,04…09,10macl_0,11macl_1}macl`, and Hodder and Stoughton's volumes (`expositionsofhol01macl`, `…03macl`, `…10macl`, `…14macl` and others).
+
+```sh
+S=data/sources/pg-maclaren
+F=$(for n in 7069 8068 7883 7925 8069 15836 7351 8071 8200 8070 8381 8397 13601 21190 24674; do echo $S/pg$n.txt; done)
+./target/release/sheaf import pg-sermons $F -o data/out/commentaries/maclaren.sheaf --id org.gutenberg.maclaren.expositions \
+    --title "Maclaren's Expositions of Holy Scripture" --abbrev Maclaren --author "Alexander Maclaren" \
+    --published "London: Hodder and Stoughton, 1904-1910" --source https://www.gutenberg.org/ebooks/7069 --revision 818586b5e4f1 \
+    --license LicenseRef-public-domain --license-notes "$(cat data/out/commentaries/maclaren.license-notes.txt)" \
+    --permitted-uses display,redistribute,modify,commercial,ai-ingest --corrections mappings/pg-maclaren-expositions.tsv \
+    --headings mappings/pg-maclaren-expositions-headings.tsv --misprints mappings/pg-maclaren-expositions-misprints.tsv
+./target/release/sheaf-conformance opening-texts data/out/library/kjv.sheaf data/out/commentaries/maclaren.sheaf 2
+./target/release/sheaf-conformance scan-words data/out/commentaries/maclaren.sheaf 219 data/sources/ia-maclaren/*/*_djvu.txt
+```
+
+- Each file was collated word by word with the OCR of its printings (chunks aligned by three-word runs). For eleven files, two printings: every difference both share against the transcription, with three agreeing words on each side, was sorted (words, references, joined words, OCR junk) and read. For four files (8068, 8070, 8200, 13601) only one printing could be had; its differences are mostly OCR noise, so only those where the transcription's word appears in none of the eleven other files and the printing's is a common word were read. Rows that undo a transcriber's listed emendation (`immovable`, `recourse`) and the OCR's misreadings of the type (GOD in small capitals as `Gop`, c as e, E as H, 3 as 8, 5 as 6, an `a` dropped at a line's edge) were not taken; uncertain ones were read on the page images.
+- Then the structure: every contents title must be found as a heading in order and every sermon must open with a text ending in its reference, or the import fails or reports it. That found the headings Gutenberg left out or joined to the text (`A CALL TO FAITH`, `SAUL`, `LOVE MAKES SUNS`), headings and contents misread (`OP`, `BENT`, `CUBE`, `FOB`, `GETHSEMANY`; 44 rows), and 53 opening texts' references misread (`GENESIS xxiv. 7` for xxxiv, `ISAIAH iii. 3` for lii, `JOHN xv. 14` for 1-4, `MATT. viii. 14` for 1-4, chapters without their full stop). Each was read in the printings; where the printing itself misprints a reference (its contents' `Isaiah xlv. 12, 13` for a sermon on xlvi, `Amos iii. 8` for the verse quoted, iii. 3), it is kept as printed and not linked (`mappings/pg-maclaren-expositions-misprints.tsv`, 4 rows). Four sermons the contents title otherwise than their heading are named in `mappings/pg-maclaren-expositions-headings.tsv`.
+- In all, 433 places are mended (`mappings/pg-maclaren-expositions.tsv`). A few that no scan reads are mended by sense or by the Bible's own name (`Munnah` for Manoah, `Shechera` for Shechem), as their notes say.
+- `opening-texts`: for each sermon, the share of its opening text's words (more than three letters) that are in the KJV at its passages; under half, or a single verse whose neighbour holds 30 points more, is listed. 1,288 sermons open with six or more such words; on average 91.2% are in their passages. The two under half quote the Revised Version (2 Corinthians i. 20, Romans xii. 17, 18, both marked R.V.). Hence `max` 2. PASS.
+- `scan-words`: 219 words no scan has, read: æ written `ae` by the transcription (`Zacchaeus`, `anaesthetic`; left as it has them, the OCR reads the ligature as `z` or `s`), names and words the OCR misreads or breaks (`Beroea` as `bercea`, `foot paths`), the transcribers' notes, and words whose place the OCR doesn't align. PASS.
+- Left out: Gutenberg's header, licence and closing line (`End of Project Gutenberg's …`), the transcribers' separators (`*  *  *`) and their `END OF VOL.` lines (13 in all). Kept: each volume's title page and contents as printed (with page numbers), the transcribers' notes (entries without a passage, their underscores as text), the producers' credits (`resource.credits`), footnotes (17), italics, poetry's lines and the Greek.
+
+### Result (2026-12-28)
+
+| | Sermons | Entries | References linked | Mended from the printing | Pack | Installed |
+|---|---|---|---|---|---|---|
+| Maclaren's Expositions (Maclaren) | 1,396 (26 volumes) | 1,450: the sermons, 54 title pages and transcribers' notes | 2,163 found in the text, and the contents' | 433 | 5.13 MB | 23.7 MB |
+
 ## USFM Bibles (eBible.org, downloaded 2026-12-02)
 
 `verse-shift` compares each verse with the KJV verse it maps to and with that verse's neighbours.

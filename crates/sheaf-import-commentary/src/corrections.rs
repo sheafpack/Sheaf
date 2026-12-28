@@ -10,6 +10,9 @@
 //! - `*<TAB>word<TAB>printed word<TAB>count`: the whole word, outside
 //!   markup and with its case as given, exactly `count` times in the body.
 //!
+//! In a plain-text file ([`apply_text`]) a row's place names the file (its
+//! name without `.txt`) and its text must occur exactly once in it.
+//!
 //! A space in a row's text matches any run of white space in the source (a
 //! transcription wraps its lines anywhere); `\n` in the printed text is a
 //! line break. `#` begins a comment line.
@@ -142,7 +145,7 @@ fn region(text: &str, place: &str) -> Result<(usize, usize)> {
 }
 
 /// Whole words `w` in `text[from..]` outside markup.
-fn words(text: &str, from: usize, w: &str) -> Vec<(usize, usize)> {
+fn words(text: &str, from: usize, w: &str, markup: bool) -> Vec<(usize, usize)> {
     let b = text.as_bytes();
     let is_word = |c: char| c.is_alphanumeric() || c == '\'';
     let mut out = Vec::new();
@@ -150,9 +153,9 @@ fn words(text: &str, from: usize, w: &str) -> Vec<(usize, usize)> {
     let mut k = from;
     while k < text.len() {
         let c = text[k..].chars().next().unwrap_or(' ');
-        if c == '<' {
+        if c == '<' && markup {
             in_tag = true;
-        } else if c == '>' {
+        } else if c == '>' && markup {
             in_tag = false;
         } else if !in_tag && text[k..].starts_with(w) {
             let before = text[..k].chars().next_back().is_some_and(is_word);
@@ -168,15 +171,78 @@ fn words(text: &str, from: usize, w: &str) -> Vec<(usize, usize)> {
     out
 }
 
+/// The printed text for `found` (which matched `wrong`): only the words
+/// that differ are replaced, so the file's own white space around them
+/// (its line ends, its paragraphs) stays as it was. A printed text with a
+/// line break of its own replaces the whole match.
+fn mend(found: &str, wrong: &str, right: &str) -> String {
+    let ww: Vec<&str> = wrong.split_whitespace().collect();
+    let rw: Vec<&str> = right.split_whitespace().collect();
+    let mut fw: Vec<(usize, usize)> = Vec::new();
+    let mut start = None;
+    for (i, c) in found.char_indices() {
+        match (c.is_whitespace(), start) {
+            (false, None) => start = Some(i),
+            (true, Some(s)) => {
+                fw.push((s, i));
+                start = None;
+            }
+            _ => {}
+        }
+    }
+    if let Some(s) = start {
+        fw.push((s, found.len()));
+    }
+    if right.contains('\n') || fw.len() != ww.len() || fw.is_empty() {
+        return right.to_string();
+    }
+    let n = ww.len();
+    let p = ww.iter().zip(&rw).take_while(|(a, b)| a == b).count();
+    let s = ww[p..].iter().rev().zip(rw[p..].iter().rev()).take_while(|(a, b)| a == b).count();
+    let middle = rw[p..rw.len() - s].join(" ");
+    let (from, to, with) = if p < n - s {
+        // words replaced (or left out, with the space after them)
+        let (a, z) = (fw[p].0, fw[n - s - 1].1);
+        if middle.is_empty() {
+            match (fw.get(n - s), p.checked_sub(1)) {
+                (Some(next), _) => (a, next.0, String::new()),
+                (None, Some(prev)) => (fw[prev].1, z, String::new()),
+                (None, None) => (a, z, String::new()),
+            }
+        } else {
+            (a, z, middle)
+        }
+    } else if p < n {
+        // words added before the next one
+        (fw[p].0, fw[p].0, format!("{middle} "))
+    } else {
+        (fw[n - 1].1, fw[n - 1].1, format!(" {middle}"))
+    };
+    format!("{}{with}{}", &found[..from], &found[to..])
+}
+
 /// Apply the corrections to a file's text: the mended text and how many
 /// places were mended.
 pub fn apply(text: &str, cs: &[Correction]) -> Result<(String, usize)> {
-    let body = text.find("<ThML.body").unwrap_or(0);
-    let mut edits: Vec<(usize, usize, &str, usize)> = Vec::new();
+    apply_in(text, cs, true)
+}
+
+/// [`apply`] for a plain-text file: every row's place is the whole file
+/// (the caller picks the rows for it), and `*` rows count words anywhere.
+pub fn apply_text(text: &str, cs: &[&Correction]) -> Result<(String, usize)> {
+    let cs: Vec<Correction> = cs.iter().map(|&c| c.clone()).collect();
+    apply_in(text, &cs, false)
+}
+
+fn apply_in(text: &str, cs: &[Correction], markup: bool) -> Result<(String, usize)> {
+    let body = if markup { text.find("<ThML.body").unwrap_or(0) } else { 0 };
+    let mut edits: Vec<(usize, usize, String, usize)> = Vec::new();
     let mut problems = Vec::new();
     for c in cs {
         let found = if c.place == "*" {
-            words(text, body, &c.wrong)
+            words(text, body, &c.wrong, markup)
+        } else if !markup {
+            find_all(text, 0, text.len(), &c.wrong)
         } else {
             let (s, e) = region(text, &c.place).map_err(|e| Error::Invalid(format!("correction line {}: {e}", c.line)))?;
             find_all(text, s, e, &c.wrong)
@@ -185,7 +251,7 @@ pub fn apply(text: &str, cs: &[Correction]) -> Result<(String, usize)> {
             problems.push(format!("line {} ({} {:?}): found {} times, not {}", c.line, c.place, c.wrong, found.len(), c.count));
             continue;
         }
-        edits.extend(found.into_iter().map(|(s, e)| (s, e, c.right.as_str(), c.line)));
+        edits.extend(found.into_iter().map(|(s, e)| (s, e, mend(&text[s..e], &c.wrong, &c.right), c.line)));
     }
     if !problems.is_empty() {
         return Err(Error::Invalid(format!("corrections that don't match as they say:\n  {}", problems.join("\n  "))));
@@ -200,7 +266,7 @@ pub fn apply(text: &str, cs: &[Correction]) -> Result<(String, usize)> {
     let mut at = 0;
     for (s, e, r, _) in edits {
         out.push_str(&text[at..s]);
-        out.push_str(r);
+        out.push_str(&r);
         at = e;
     }
     out.push_str(&text[at..]);
@@ -221,13 +287,33 @@ mod tests {
     fn rows_match_once_where_they_say() {
         let (t, n) = apply(T, &[c("a", "one two", "one, two", 1), c("p.2", "four", "Four", 1)]).unwrap();
         assert_eq!(n, 2);
-        assert!(t.contains("<p>one, two <b>") && t.contains("/>Four five"));
+        assert!(t.contains("<p>one,\ntwo <b>") && t.contains("/>Four five"));
         // twice on page 2 (part b's text is on it too)
         assert!(apply(T, &[c("p.2", "five", "5", 1)]).unwrap_err().to_string().contains("found 3 times"));
         // part a's own text stops where part b begins
         assert!(apply(T, &[c("a", "six", "6", 1)]).unwrap_err().to_string().contains("found 0 times"));
         assert!(apply(T, &[c("p.9", "four", "4", 1)]).unwrap_err().to_string().contains("no page p.9"));
         assert!(apply(T, &[c("a", "one", "1", 1), c("a", "one two", "x", 1)]).unwrap_err().to_string().contains("overlap"));
+    }
+
+    #[test]
+    fn plain_text_rows_match_once_in_the_file() {
+        let t = "One <two> three\nthree four";
+        let a = c("f", "two> three", "two three", 1);
+        let (m, n) = apply_text(t, &[&a]).unwrap();
+        assert_eq!((m.as_str(), n), ("One <two three\nthree four", 1));
+        assert!(apply_text(t, &[&c("f", "three", "3", 1)]).unwrap_err().to_string().contains("found 2 times"));
+        // no markup in plain text: words inside <…> count
+        assert_eq!(apply_text(t, &[&c("*", "two", "2", 1)]).unwrap().0, "One <2> three\nthree four");
+    }
+
+    #[test]
+    fn only_the_words_that_differ_are_replaced() {
+        assert_eq!(mend("crises.\n\n\nUNFAILING STABS AND", "crises. UNFAILING STABS AND", "crises. UNFAILING STARS AND"), "crises.\n\n\nUNFAILING STARS AND");
+        assert_eq!(mend("name.' Oh I\nif that", "name.' Oh I if that", "name.' Oh! if that"), "name.' Oh!\nif that");
+        assert_eq!(mend("notion of\nprivileged", "notion of privileged", "notion of the unity, of\nprivileged"), "notion of the unity, of\nprivileged");
+        assert_eq!(mend("notion of\nprivileged", "notion of privileged", "notion of the unity of privileged"), "notion of\nthe unity of privileged");
+        assert_eq!(mend("of the of\n'secret'", "of the of 'secret'", "of the 'secret'"), "of the 'secret'");
     }
 
     #[test]
