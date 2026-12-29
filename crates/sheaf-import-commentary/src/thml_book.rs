@@ -198,6 +198,12 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                 if !in_body {
                     match tag.as_str() {
                         "ThML.body" => in_body = true,
+                        // a line break in a head field (CCEL's description) parts its words
+                        "br" => {
+                            if let Some((_, v)) = &mut field {
+                                v.push(' ');
+                            }
+                        }
                         "DC.Title" if attr(e, "sub", &at)?.is_none() => {
                             field = Some(("title".into(), String::new()));
                             o.head_field = true;
@@ -586,7 +592,7 @@ mod tests {
         std::fs::write(
             &f,
             format!(
-                r#"<?xml version="1.0" encoding="UTF-8"?><ThML><ThML.head><printSourceInfo><published>Cincinnati, 1914</published></printSourceInfo><electronicEdInfo><DC><DC.Title>A Book</DC.Title><DC.Creator sub="Author" scheme="short-form">J. W. McGarvey</DC.Creator><DC.Creator sub="Author" scheme="file-as">McGarvey, J. W.</DC.Creator><DC.Rights>Public Domain</DC.Rights></DC></electronicEdInfo></ThML.head><ThML.body>{body}</ThML.body></ThML>"#
+                r#"<?xml version="1.0" encoding="UTF-8"?><ThML><ThML.head><printSourceInfo><published>Cincinnati, 1914</published></printSourceInfo><generalInfo><description>A harmony.<br /><br />A Writer</description></generalInfo><electronicEdInfo><DC><DC.Title>A Book</DC.Title><DC.Creator sub="Author" scheme="short-form">J. W. McGarvey</DC.Creator><DC.Creator sub="Author" scheme="file-as">McGarvey, J. W.</DC.Creator><DC.Rights>Public Domain</DC.Rights></DC></electronicEdInfo></ThML.head><ThML.body>{body}</ThML.body></ThML>"#
             ),
         )
         .unwrap();
@@ -607,6 +613,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!((b.head.title.as_str(), b.head.authors.as_slice(), b.head.published.as_str(), b.head.rights.as_str()), ("A Book", &["J. W. McGarvey".to_string()][..], "Cincinnati, 1914", "Public Domain"));
+        assert_eq!(b.head.description, "A harmony. A Writer");
         assert_eq!(b.sections.iter().map(|s| (s.title.as_str(), s.depth)).collect::<Vec<_>>(), [("Introduction.", 0), ("Matt. II. 1-12.", 1)]);
         assert_eq!(text(&b.sections[0]), "INTRODUCTION.We feel that, b.c. 4 Josh. xix. 15; see Matt. ii. 1.");
         let r = &b.sections[0].runs;

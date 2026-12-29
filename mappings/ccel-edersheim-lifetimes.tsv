@@ -1,0 +1,2215 @@
+# The Life and Times of Jesus the Messiah (Alfred Edersheim, 1883; the revised text of the third and later editions): CCEL's ThML mended from the printing.
+# Two scans of printings from the same typesetting: the New American Edition (New York: E. R. Herrick, undated; preface of
+# March 1886; Internet Archive lifetimesofjesus01eder, lifetimesofjesus02eder) and the eighth edition, revised (New York:
+# Longmans, Green, 1899; lifetimesofjesus01ederuoft, lifetimesofjesus02ederuoft). See conformance/README.md.
+# First, the Hebrew and Greek: CCEL's transcription left out the Hebrew (537 places written {hebrew}) and damaged the Greek
+# (522 spans with letters lost to "ͺ"). Each was read from the New American Edition's page images, doubtful places again from the 1899 ones.
+# Letters and points are recorded as printed, the printing's own slips included; vowel points only where they are clearly
+# seen. The Hebrew script is marked lang="he" (Edersheim's Aramaic too). Two letters with macrons CCEL lost are put back.
+# Rows: a part id, the text as CCEL has it, the text as printed.
+ii	id="ii-p13.1">ἐκκλησία θεοῦ ζῶντος, στύλος καὶ ἑδραίωμα</span>[<i>columna	id="ii-p13.1">ἐκκλησία Θεοῦ ζῶντος, στύλος καὶ ἑδραίωμα</span>[<i>columna
+vi	id="vi-p7">{hebrew}</p>	id="vi-p7"><span lang="he">כל הנביאים כולן לא נתנבאו אלא לימות המשיח</span></p>
+vi	id="vi-p10">{hebrew}</p>	id="vi-p10"><span lang="he">לא אברי עלמא אלא . . . . למשיח</span></p>
+vi.i	{hebrew}	<span lang="he">גָּלָה</span>
+vi.i	id="vi.i-p13.2">διασπεͺρω	id="vi.i-p13.2">διασπείρω
+vi.i	id="vi.i-p14.2">διασπορͺ</span></span>,	id="vi.i-p14.2">διασπορά</span></span>,
+vi.i	id="vi.i-p66.4">ͺρμηνεͺω</span></span>.	id="vi.i-p66.4">ἑρμηνεύω</span></span>.
+vi.i	id="vi.i-p71.3">διδασκαλͺα</span></span>	id="vi.i-p71.3">διδασκαλία</span></span>
+vi.ii	id="vi.ii-p2.2">ͺλληνͺζειν</span></span>,	id="vi.ii-p2.2">ἑλληνίζειν</span></span>,
+vi.ii	id="vi.ii-p15.2">φιλοξενͺα,	id="vi.ii-p15.2">φιλοξενία,
+vi.ii	id="vi.ii-p16.2">λͺγος παρακλͺσεως πρͺς τͺν λαͺν,</span></span>	id="vi.ii-p16.2">λόγος παρακλήσεως πρὸς τὸν λαόν,</span></span>
+vi.ii	{hebrew}	<span lang="he">כְּתָב</span>
+vi.ii	id="vi.ii-p53.2">ͺ δͺγͺ ͺν ͺͺρατος ͺκαͺ κατασκεͺαστος</span></span>	id="vi.ii-p53.2">ἡ δὲ γῆ ἦν ἀόρατος ἀκαὶ κατασκεύαστος</span></span>
+vi.iii	id="vi.iii-p13.2">σοφͺα</span></span>	id="vi.iii-p13.2">σοφία</span></span>
+vi.iii	id="vi.iii-p13.4">λͺγος</span></span>.	id="vi.iii-p13.4">λόγος</span></span>.
+vi.iii	id="vi.iii-p13.6">λͺγος</span></span>.</p>	id="vi.iii-p13.6">λόγος</span></span>.</p>
+vi.iii	id="vi.iii-p44.2">καιρͺς</span></span>	id="vi.iii-p44.2">καιρὸς</span></span>
+vi.iii	{hebrew}.	<span lang="he">זמן</span>.
+vi.iv	Βͺβλος καταλλαγͺς</span></span>,	Βίβλος καταλλαγῆς</span></span>,
+vi.iv	id="vi.iv-p24.2">ͺποιος</span></span>),	id="vi.iv-p24.2">ἄποιος</span></span>),
+vi.iv	id="vi.iv-p24.4">ͺͺͺητος</span></span>)	id="vi.iv-p24.4">ἄῤῥητος</span></span>)
+vi.iv	id="vi.iv-p24.6">ͺκατͺληπτος</span></span>).	id="vi.iv-p24.6">ἀκατάληπτος</span></span>).
+vi.iv	id="vi.iv-p25.2">εͺς καͺ τͺ πͺν</span></span>).	id="vi.iv-p25.2">εἷς καὶ τὸ πᾶν</span></span>).
+vi.iv	id="vi.iv-p26.2">δυνͺμεις, λͺγοι</span></span>).	id="vi.iv-p26.2">δυνάμεις, λόγοι</span></span>).
+vi.iv	id="vi.iv-p29.2">τͺπος</span></span>,	id="vi.iv-p29.2">τόπος</span></span>,
+vi.iv	id="vi.iv-p30.2">λͺγος σπερματικͺς</span></span>	id="vi.iv-p30.2">λόγος σπερματικός</span></span>
+vi.iv	id="vi.iv-p32.2">σφαͺρα</span></span>?	id="vi.iv-p32.2">σφαίρα</span></span>?
+vi.iv	id="vi.iv-p32.4">δυνͺμεις</span></span>),	id="vi.iv-p32.4">δυνάμεις</span></span>),
+vi.iv	id="vi.iv-p32.6">λͺγοι</span></span>),	id="vi.iv-p32.6">λόγοι</span></span>),
+vi.iv	id="vi.iv-p36.2">θεͺος λͺγος</span></span>),	id="vi.iv-p36.2">θεῖος λόγος</span></span>),
+vi.iv	id="vi.iv-p36.4">ͺγαθοτης</span></span>),	id="vi.iv-p36.4">ἀγαθοτης</span></span>),
+vi.iv	id="vi.iv-p36.6">ποιητικͺ δͺναμις</span></span>),	id="vi.iv-p36.6">ποιητικὴ δύναμις</span></span>),
+vi.iv	id="vi.iv-p36.8">ͺξουσια</span></span>),	id="vi.iv-p36.8">ἐξουσια</span></span>),
+vi.iv	id="vi.iv-p36.10">βασιλικͺ δͺναμις</span></span>),	id="vi.iv-p36.10">βασιλικὴ δύναμις</span></span>),
+vi.iv	id="vi.iv-p36.12">Θεͺς</span></span>	id="vi.iv-p36.12">Θεός</span></span>
+vi.iv	id="vi.iv-p36.14">κͺριος</span></span>)	id="vi.iv-p36.14">κύριος</span></span>)
+vi.iv	id="vi.iv-p36.16">κͺριος</span></span>),	id="vi.iv-p36.16">κύριος</span></span>),
+vi.iv	id="vi.iv-p36.18">Θεͺς</span></span>)!	id="vi.iv-p36.18">Θεός</span></span>)!
+vi.iv	{hebrew}.	<span lang="he">יהוה</span>.
+vi.iv	id="vi.iv-p48.2">μετͺ θρͺνον</span></span>,	id="vi.iv-p48.2">μετὰ θρὸνον</span></span>,
+vi.iv	id="vi.iv-p48.4">μετͺ τͺραννον.</span></span>	id="vi.iv-p48.4">μετὰ τύραννον.</span></span>
+vi.iv	id="vi.iv-p54.2">εͺκͺν</span></span>)	id="vi.iv-p54.2">εἰκών</span></span>)
+vi.iv	id="vi.iv-p55.3">ͺργανον</span></span>)	id="vi.iv-p55.3">ὄργανον</span></span>)
+vi.iv	id="vi.iv-p55.5">ͺρμηνεͺς καͺ προφͺτης</span></span>);	id="vi.iv-p55.5">ἑρμηνεὺς καὶ προφήτης</span></span>);
+vi.iv	id="vi.iv-p55.7">βασιλεͺς δͺκαιος</span></span>),	id="vi.iv-p55.7">βασιλεὺς δίκαιος</span></span>),
+vi.iv	id="vi.iv-p55.9">βασιλεͺς εͺρͺνης</span></span>),	id="vi.iv-p55.9">βασιλεὺς εἰρήνης</span></span>),
+vi.iv	id="vi.iv-p75.2">αͺσθησις</span></span>);	id="vi.iv-p75.2">αἴσθησις</span></span>);
+vi.iv	id="vi.iv-p75.4">νοͺς</span></span>).	id="vi.iv-p75.4">νοῦς</span></span>).
+vi.iv	id="vi.iv-p75.6">νοͺς</span></span>)	id="vi.iv-p75.6">νοῦς</span></span>)
+vi.iv	id="vi.iv-p75.8">πνεͺμα</span></span>)	id="vi.iv-p75.8">πνεῦμα</span></span>)
+vi.iv	id="vi.iv-p75.10">δημιουργοͺ</span></span>).	id="vi.iv-p75.10">δημιουργοί</span></span>).
+vi.iv	id="vi.iv-p75.12">ψυχͺ νοερͺ</span></span>).	id="vi.iv-p75.12">ψυχὴ νοερά</span></span>).
+vi.iv	id="vi.iv-p95.3">διͺγησις</span></span>),	id="vi.iv-p95.3">διήγησις</span></span>),
+vi.iv	id="vi.iv-p96.2">παρͺδοσις</span></span>),	id="vi.iv-p96.2">παράδοσις</span></span>),
+vi.iv	παͺς</span></span>	παῖς</span></span>
+vi.v	id="vi.v-p26.2">πατͺρ συναγωγͺς</span></span>	id="vi.v-p26.2">πατὴρ συναγωγῆς</span></span>
+vi.v	id="vi.v-p28.2">ͺθνος</span></span>	id="vi.v-p28.2">ἔθνος</span></span>
+vi.vi	id="vi.vi-p25.2">συναγωγͺ</span></span>	id="vi.vi-p25.2">συναγωγή</span></span>
+vi.vi	συναγͺγιον</span></span>	συναγώγιον</span></span>
+vi.vi	σαββατεͺον	σαββατεῖον
+vi.vi	προσευκτͺριον</span></span><i>Philo</i>,	προσευκτήριον</span></span><i>Philo</i>,
+vi.vi	id="vi.vi-p27.2">προσευχͺ</span></span>	id="vi.vi-p27.2">προσευχή</span></span>
+vi.vii	id="vi.vii-p19.2">κωμογραμματεͺς</span></span>	id="vi.vii-p19.2">κωμογραμματεῖς</span></span>
+vi.vii	id="vi.vii-p19.4">τοπογραμματεͺς</span></span>).	id="vi.vii-p19.4">τοπογραμματεῖς</span></span>).
+vi.viii	({hebrew},	(<span lang="he">סופר</span>,
+vi.viii	id="vi.viii-p1.2">γραμματεͺς</span></span>,	id="vi.viii-p1.2">γραμματεύς</span></span>,
+vi.viii	id="vi.viii-p5.2">νομικͺς</span></span>,	id="vi.viii-p5.2">νομικός</span></span>,
+vi.viii	soil’ {hebrew}	soil’ <span lang="he">בורים</span>
+vi.viii	id="vi.viii-p10.2">νομοδιδͺς καλος,</span></span>	id="vi.viii-p10.2">νομοδιδάσκαλος,</span></span>
+vi.viii	id="vi.viii-p17">{hebrew}</p>	id="vi.viii-p17"><span lang="he">לדרש ולעשות וללמד</span></p>
+vi.viii	id="vi.viii-p34.2">Γερουσͺα,</span></span>	id="vi.viii-p34.2">Γερουσία,</span></span>
+vi.viii	id="vi.viii-p35.2">λερουσͺα</span></span>	id="vi.viii-p35.2">λερουσία</span></span>
+vi.viii	id="vi.viii-p41.2">γερουσσια</span></span></p>	id="vi.viii-p41.2">γερουσσία</span></span></p>
+vi.viii	id="vi.viii-p42">{hebrew}Sanh	id="vi.viii-p42"><span lang="he">בית דינו של חשמונאים</span>Sanh
+vi.viii	id="vi.viii-p44.2">συνͺδριον.</span></span> {hebrew}	id="vi.viii-p44.2">συνέδριον.</span></span> <span lang="he">בית דין</span>
+vi.viii	id="vi.viii-p44.4">γερουσͺα,</span></span>	id="vi.viii-p44.4">γερουσία,</span></span>
+vi.viii	id="vi.viii-p44.7">πρεσβυτͺριον</span></span>	id="vi.viii-p44.7">πρεσβυτέριον</span></span>
+vi.viii	id="vi.viii-p68">From {hebrew}	id="vi.viii-p68">From <span lang="he">סמך</span>
+vi.viii	id="vi.viii-p69">{hebrew}</p>	id="vi.viii-p69"><span lang="he">תורה שבעל פה</span></p>
+vi.viii	id="vi.viii-p70">{hebrew}</p>	id="vi.viii-p70"><span lang="he">דברי קבלה</span></p>
+vi.viii	id="vi.viii-p72">{hebrew}.</p>	id="vi.viii-p72"><span lang="he">דברי סופרים</span>.</p>
+vi.viii	id="vi.viii-p73">{hebrew}.</p>	id="vi.viii-p73"><span lang="he">דרבנן</span>.</p>
+vi.viii	id="vi.viii-p76.2">κινεͺν,</span></span>	id="vi.viii-p76.2">κινεῖν,</span></span>
+vi.viii	id="vi.viii-p76.4">κινεͺν</span></span>	id="vi.viii-p76.4">κινεῖν</span></span>
+vi.viii	by {hebrew}.	by <span lang="he">רחמנא</span>.
+vi.viii	id="vi.viii-p108.2">Βͺβλος καταλλαγͺς</span></span>,	id="vi.viii-p108.2">Βίβλος καταλλαγῆς</span></span>,
+vii.i	id="vii.i-p46.2">κατͺλυσις</span></span>),	id="vii.i-p46.2">κατάλυσις</span></span>),
+vii.iii	id="vii.iii-p20.2">δͺκαιος</span></span>	id="vii.iii-p20.2">δίκαιος</span></span>
+vii.iii	id="vii.iii-p21.2">δͺκαιος</span></span>	id="vii.iii-p21.2">δίκαιος</span></span>
+vii.iii	id="vii.iii-p22.2">ͺντολαͺ</span></span>	id="vii.iii-p22.2">ἐντολαί</span></span>
+vii.iii	id="vii.iii-p22.4">δικαιͺματα</span></span>	id="vii.iii-p22.4">δικαιώματα</span></span>
+vii.iii	{hebrew}	<span lang="he">הדיוט</span>
+vii.iv	of {hebrew}	of <span lang="he">נְצֶרֶת</span>
+vii.iv	name {hebrew}	name <span lang="he">נצחנה</span>
+vii.iv	read {hebrew}	read <span lang="he">נצרנה</span>
+vii.iv	id="vii.iv-p39.2">χαͺρε</span></span>	id="vii.iv-p39.2">χαῖρε</span></span>
+vii.iv	Hebrew {hebrew} and	Hebrew <span lang="he">שלום</span> and
+vii.iv	end,’ {hebrew}	end,’ <span lang="he">עלמי עלמין</span>
+vii.iv	{hebrew}(Ps.	<span lang="he">ממקור ישראל</span>(Ps.
+vii.iv	id="vii.iv-p63.2">παραδειγματͺζω</span></span>	id="vii.iv-p63.2">παραδειγματίζω</span></span>
+vii.iv	id="vii.iv-p63.8">δειγματͺσαι</span></span>.</p>	id="vii.iv-p63.8">δειγματίσαι</span></span>.</p>
+vii.iv	other: {hebrew}	other: <span lang="he">מ</span>
+vii.iv	40, {hebrew} =50,	40, <span lang="he">נ</span> =50,
+vii.iv	{hebrew}=8, {hebrew}	<span lang="he">ח</span>=8, <span lang="he">מ</span>
+vii.iv	138; {hebrew}	138; <span lang="he">צ</span>
+vii.iv	90, {hebrew}	90, <span lang="he">מ</span>
+vii.iv	= 40, {hebrew} = 8,	= 40, <span lang="he">ח</span> = 8,
+vii.iv	expression {hebrew}	expression <span lang="he">הכפר</span>
+vii.iv	written {hebrew}	written <span lang="he">שבע</span>
+vii.iv	while {hebrew}	while <span lang="he">ילין</span>
+vii.iv	id="vii.iv-p78.2">ͺνα πληρωθͺ</span></span>	id="vii.iv-p78.2">ἵνα πληρωθῇ</span></span>
+vii.iv	it, {hebrew},	it, <span lang="he">לקיים מה שנאמר</span>,
+vii.iv	(Wünsche) {hebrew},	(Wünsche) <span lang="he">הדא הוא דכתיב</span>,
+vii.iv	{hebrew}.	<span lang="he">למלאות את אשר דבר יי</span>.
+vii.iv	Hebrew {hebrew} by	Hebrew <span lang="he">עלמה</span> by
+vii.iv	id="vii.iv-p81.3">παρθͺνος</span></span>,	id="vii.iv-p81.3">παρθένος</span></span>,
+vii.iv	by {hebrew} -	by <span lang="he">חרש</span> -
+vii.iv	by {hebrew} ‘signs’	by <span lang="he">רמזים</span> ‘signs’
+vii.iv	{hebrew}</p>	<span lang="he">וַיִּרְמְזוּ אֶל־אָבִיו</span></p>
+vii.iv	Hebrew {hebrew} ‘Branch.’	Hebrew <span lang="he">צמח</span> ‘Branch.’
+vii.iv	rendered {hebrew}	rendered <span lang="he">צֶמַח</span>
+vii.iv	id="vii.iv-p94.6">ͺνατολͺ</span></span>.</p>	id="vii.iv-p94.6">ἀνατολή</span></span>.</p>
+vii.iv	id="vii.iv-p98.2">γͺρ</span></span>	id="vii.iv-p98.2">γάρ</span></span>
+vii.v	id="vii.v-p108.2">(ͺκ μͺρους προφητεͺομεν</span></span>).<note	id="vii.v-p108.2">(ἐκ μέρους προφητεύομεν</span></span>).<note
+vii.v	id="vii.v-p140.2">Χριστͺς Κͺριος,</span></span><note	id="vii.v-p140.2">Χριστὸς Κύριος,</span></span><note
+vii.vi	id="vii.vi-p12.2">ͺγενετο</span></span>,	id="vii.vi-p12.2">ἐγενετο</span></span>,
+vii.vi	id="vii.vi-p12.6">ͺγͺνετο</span></span>)	id="vii.vi-p12.6">ἐγένετο</span></span>)
+vii.vi	<i>tribes</i> {hebrew},	<i>tribes</i> (<span lang="he">מטּות</span>),
+vii.vi	clans {hebrew},	clans (<span lang="he">משפחות</span>),
+vii.vi	fathers {hebrew}.	fathers (<span lang="he">בית אבות</span>).
+vii.vi	Hebrew, {hebrew},	Hebrew, <span lang="he">שקד</span>,
+vii.vi	id="vii.vi-p24.2">κατͺλυμα</span></span>	id="vii.vi-p24.2">κατάλυμα</span></span>
+vii.vi	id="vii.vi-p24.6">κατͺλυμα</span></span>	id="vii.vi-p24.6">κατάλυμα</span></span>
+vii.vi	Hebrew {hebrew}	Hebrew <span lang="he">מָלוֹן</span>
+vii.vi	as {hebrew}	as <span lang="he">אטלים</span>
+vii.vi	{hebrew}={hebrew}	<span lang="he">עַטְלִין</span>=<span lang="he">רַטְלִין</span>
+vii.vi	id="vii.vi-p24.9">κατͺλυμα</span></span>,	id="vii.vi-p24.9">κατάλυμα</span></span>,
+vii.vi	common {hebrew}.	common <span lang="he">מלון</span>.
+vii.vi	used {hebrew}.	used <span lang="he">בבירת ערבא</span>.
+vii.vi	({hebrew}).	(<span lang="he">אלו הן מדבריות</span>).
+vii.vi	id="vii.vi-p40.2">στρατιͺ</span></span>	id="vii.vi-p40.2">στρατιά</span></span>
+vii.vi	connection {hebrew}.	connection <span lang="he">אסטרטיא של מעלה</span>.
+vii.vi	id="vii.vi-p49.2">διαγνωρͺζω</span></span>	id="vii.vi-p49.2">διαγνωρίζω</span></span>
+vii.vii	id="vii.vii-p22.2">τοͺ καθαρισμοͺ αͺτͺν</span></span>	id="vii.vii-p22.2">τοῦ καθαρισμοῦ αὐτῶν</span></span>
+vii.vii	({hebrew}),	(<span lang="he">שהצילה מחבלי יולדה</span>),
+vii.vii	id="vii.vii-p45.2">εͺλαβͺς</span></span>,	id="vii.vii-p45.2">εὐλαβής</span></span>,
+vii.vii	expression {hebrew}	expression <span lang="he">נחמה</span>
+vii.vii	({hebrew},	(<span lang="he">לשלום</span>,
+vii.vii	not {hebrew}),	not <span lang="he">בשלום</span>),
+vii.vii	id="vii.vii-p49.2">ͺπολͺειν</span></span>,	id="vii.vii-p49.2">ἀπολύειν</span></span>,
+vii.vii	Hebrew {hebrew},	Hebrew <span lang="he">פטר</span>,
+vii.vii	id="vii.vii-p50.2">σωτͺριον</span></span>,	id="vii.vii-p50.2">σωτήριον</span></span>,
+vii.vii	{hebrew}.</p>	<span lang="he">ישועה</span>.</p>
+vii.vii	id="vii.vii-p54.2">διαλογισμͺς,</span></span>	id="vii.vii-p54.2">διαλογισμός,</span></span>
+vii.vii	id="vii.vii-p56.2">ͺνθομολογεͺσθαι</span></span>	id="vii.vii-p56.2">ἀνθομολογεῖσθαι</span></span>
+vii.vii	praise ({hebrew})	praise (<span lang="he">הודה</span>)
+vii.viii	id="vii.viii-p13.2">ͺνατολͺ</span></span>,	id="vii.viii-p13.2">ἀνατολή</span></span>,
+vii.viii	id="vii.viii-p14.2">ͺστͺρ</span></span>,	id="vii.viii-p14.2">ἀστήρ</span></span>,
+vii.viii	{hebrew},	<span lang="he">השתחוה</span>,
+vii.viii	pointed {hebrew}	pointed <span lang="he">בְּאַלֻּפֵי</span>
+vii.viii	of {hebrew}	of <span lang="he">בְּאַלְפֵי</span>
+vii.viii	since {hebrew}	since <span lang="he">אֶלֶף</span>
+vii.viii	Hebrew {hebrew} by	Hebrew <span lang="he">צָעִיר</span> by
+vii.viii	{hebrew};	<span lang="he">בזעיר</span>;
+vii.viii	id="vii.viii-p59.19">ξͺσμα</span></span>	id="vii.viii-p59.19">ξύσμα</span></span>
+vii.ix	id="vii.ix-p28.2">βασιλεͺει -</span></span>	id="vii.ix-p28.2">βασιλεύει -</span></span>
+vii.ix	Nazareth,’ {hebrew}	Nazareth,’ <span lang="he">נצרי</span>
+vii.ix	id="vii.ix-p34.2">Ναζωραͺος</span></span>,	id="vii.ix-p34.2">Ναζωραῖος</span></span>,
+vii.ix	be {hebrew}	be <span lang="he">כי נצר שמו</span>
+vii.ix	id="vii.ix-p47">{hebrew}	id="vii.ix-p47"><span lang="he">קנטרנין</span>
+vii.ix	({hebrew})instead	(<span lang="he">טלפחי</span>)instead
+vii.ix	animal, {hebrew})	animal, <span lang="he">טלפי</span>)
+vii.ix	id="vii.ix-p80.2">βρͺφος</span></span>	id="vii.ix-p80.2">βρέφος</span></span>
+vii.ix	id="vii.ix-p107.2">σχολͺ</span></span>,	id="vii.ix-p107.2">σχολή</span></span>,
+vii.x	id="vii.x-p9.2">ͺναβαινͺντων</span></span>),	id="vii.x-p9.2">ἀναβαινόντων</span></span>),
+vii.x	id="vii.x-p22">{hebrew}</p>	id="vii.x-p22"><span lang="he">מכבי</span></p>
+vii.x	id="vii.x-p85.2">σͺνεσις</span></span>	id="vii.x-p85.2">σύνεσις</span></span>
+vii.x	id="vii.x-p95.2">ͺν τοͺς τοͺ πατρͺς μου</span></span>	id="vii.x-p95.2">ἐν τοῖς τοῦ πατρός μου</span></span>
+vii.x	Hebrew {hebrew}	Hebrew <span lang="he">כָּל־הַדְּבָרִים</span>
+vii.x	word {hebrew}	word <span lang="he">דבר</span>
+vii.xi	<i>Chanan</i> ({hebrew}),	<i>Chanan</i> (<span lang="he">חנן</span>),
+vii.xi	Keypha ({hebrew})	Keypha (<span lang="he">כֵּיפָא</span>)
+vii.xi	<i>Kayapha</i> ({hebrew}),	<i>Kayapha</i> (<span lang="he">קַיָּפָא</span>),
+vii.xi	id="vii.xi-p37.2">Καͺφας</span></span>	id="vii.xi-p37.2">Καΐφας</span></span>
+vii.xi	- {hebrew},	- <span lang="he">קַיְפָא</span>,
+vii.xi	from {hebrew},	from <span lang="he">קפא</span>,
+vii.xi	id="vii.xi-p136.2">ͺψͺνιον</span></span>,	id="vii.xi-p136.2">ὀψώνιον</span></span>,
+vii.xi	id="vii.xi-p142.2">ͺσβεστος</span></span>.	id="vii.xi-p142.2">ἄσβεστος</span></span>.
+vii.xi	is {hebrew}	is <span lang="he">קַשׁ</span>
+vii.xii	{hebrew});	<span lang="he">יה</span>);
+vii.xii	{hebrew};)	<span lang="he">וה</span>;)
+vii.xii	= {hebrew}; or,	= <span lang="he">אחד</span>; or,
+vii.xii	{hebrew},	<span lang="he">יהוה אחד</span>,
+vii.xii	({hebrew}),	(<span lang="he">ציצית</span>),
+vii.xii	(the {hebrew})	(the <span lang="he">ארבע כנפות</span>)
+vii.xii	id="vii.xii-p32.2">διεκͺλυεν</span></span>	id="vii.xii-p32.2">διεκώλυεν</span></span>
+vii.xii	id="vii.xii-p37.2">εͺς αͺτͺν</span></span>	id="vii.xii-p37.2">εἰς αὐτόν</span></span>
+viii	id="viii-p8">{hebrew}</p>	id="viii-p8"><span lang="he">כל מקום שאתה מוצא גבורתו של הקב״ה אתה מוצא ענוותנותו דבר זה כתוב בתורה ושנוי בנביאים ומשולש בכתובים</span></p>
+viii.i	id="viii.i-p44.2">ͺνͺχθη</span></span>)	id="viii.i-p44.2">ἀνήχθη</span></span>)
+viii.i	id="viii.i-p44.4">ͺγετο</span></span>).	id="viii.i-p44.4">ἤγετο</span></span>).
+viii.i	id="viii.i-p58.2">πτερͺγιον τοͺ ͺεροͺ</span></span>	id="viii.i-p58.2">πτερύγιον τοῦ ἱεροῦ</span></span>
+viii.i	id="viii.i-p58.4">πτερͺγιον</span></span>)?	id="viii.i-p58.4">πτερύγιον</span></span>)?
+viii.i	id="viii.i-p58.6">τοͺ ναοͺ</span></span>.	id="viii.i-p58.6">τοῦ ναοῦ</span></span>.
+viii.ii	id="viii.ii-p19.2">αͺρεσις</span></span>	id="viii.ii-p19.2">αἵρεσις</span></span>
+viii.ii	id="viii.ii-p50.2">παρͺδοσις τͺν πρεσβυτͺρων</span></span>	id="viii.ii-p50.2">παράδοσις τῶν πρεσβυτέρων</span></span>
+viii.ii	id="viii.ii-p54.2">ͺκρͺβεια</span></span>	id="viii.ii-p54.2">ἀκρίβεια</span></span>
+viii.ii	{hebrew},	<span lang="he">חוּמְרָא</span>,
+viii.ii	the {hebrew}	the <span lang="he">מחמירין</span>
+viii.ii	id="viii.ii-p54.6">κατͺ τͺν ͺκριβεστͺτην αͺρεσιν</span></span>.</p>	id="viii.ii-p54.6">κατὰ τὴν ἀκριβεστάτην αἵρεσιν</span></span>.</p>
+viii.ii	id="viii.ii-p70.2">εͺμαρμͺνη</span></span>)<note	id="viii.ii-p70.2">εἱμαρμένη</span></span>)<note
+viii.ii	were {hebrew}	were <span lang="he">נִרְפִּים</span>
+viii.ii	id="viii.ii-p135.2">πͺρνοι</span></span>.</p>	id="viii.ii-p135.2">πόρνοι</span></span>.</p>
+viii.ii	<i>Tsadu</i>, {hebrew}),	<i>Tsadu</i>, <span lang="he">צָדוּ</span>),
+viii.ii	id="viii.ii-p137.2">Εσσηνοͺ</span></span>	id="viii.ii-p137.2">Εσσηνοί</span></span>
+viii.ii	id="viii.ii-p137.4">᾽Εσσαͺοι</span></span>	id="viii.ii-p137.4">᾽Εσσαῖοι</span></span>
+viii.ii	id="viii.ii-p185.2">᾽Εσσηνοͺ, ᾽Εσσαͺοι</span></span>)	id="viii.ii-p185.2">᾽Εσσηνοί, ᾽Εσσαῖοι</span></span>)
+viii.ii	({hebrew}),	(<span lang="he">חיצונים</span>),
+viii.ii	id="viii.ii-p185.4">ͺξινͺριον</span></span>),	id="viii.ii-p185.4">ἀξινάριον</span></span>),
+viii.ii	<i>Chasidim</i> ({hebrew})	<i>Chasidim</i> (<span lang="he">חסִידִים</span>)
+viii.ii	id="viii.ii-p185.6">᾽Ασιδαͺοι</span></span>).	id="viii.ii-p185.6">᾽Ασιδαῖοι</span></span>).
+viii.ii	<i>ch</i> ({hebrew})	<i>ch</i> (<span lang="he">ח</span>)
+viii.ii	<i>_</i> not rare.	<i>ē</i> not rare.
+viii.ii	Abhg<i>i</i>n<i>o</i>s ({hebrew})	Abhg<i>i</i>n<i>o</i>s (<span lang="he">אֲבְגִינוֹס</span>)
+viii.ii	id="viii.ii-p186.2">εͺγενͺς</span></span>)	id="viii.ii-p186.2">εὐγενής</span></span>)
+viii.ii	Eug<i>e</i>n<i>_</i>s	Eug<i>e</i>n<i>ē</i>s
+viii.ii	Istagioth ({hebrew})	Istagioth (<span lang="he">אִסטגִיוֹת</span>)
+viii.ii	στͺγη</span></span>,	στέγη</span></span>,
+viii.ii	Istuli ({hebrew})	Istuli (<span lang="he">אִסְטוּלִי</span>)
+viii.ii	id="viii.ii-p187.4">στͺλη</span></span>,	id="viii.ii-p187.4">στήλη</span></span>,
+viii.ii	Dikhsumini ({hebrew})	Dikhsumini (<span lang="he">דִכְסוּמִינִי</span>)
+viii.iii	same, {hebrew}.	same, <span lang="he">כבשים</span>.
+viii.iii	root {hebrew}	root <span lang="he">כבס</span>
+viii.iii	{hebrew}.</p>	<span lang="he">כבש</span>.</p>
+viii.v	id="viii.v-p56.2">κολλυβιστͺς</span></span>,	id="viii.v-p56.2">κολλυβιστής</span></span>,
+viii.vi	id="viii.vi-p27.2">ͺνωθεν</span></span>	id="viii.vi-p27.2">ἀνωθεν</span></span>
+viii.vii	<i>Yatsara</i> ({hebrew}),	<i>Yatsara</i> (<span lang="he">יצרע</span>),
+viii.vii	it {hebrew}	it <span lang="he">פלטנוס</span>
+viii.vii	id="viii.vii-p60.2">πελεθοͺ ναͺς,</span></span>	id="viii.vii-p60.2">πελεθοῦ ναός,</span></span>
+viii.vii	as {hebrew}	as <span lang="he">בית קלקלתא</span>
+viii.vii	id="viii.vii-p60.4">πλͺτανος</span></span>	id="viii.vii-p60.4">πλάτανος</span></span>
+viii.vii	{hebrew},	<span lang="he">פלט</span>,
+viii.vii	id="viii.vii-p60.7">ναͺς</span></span>?</p>	id="viii.vii-p60.7">ναός</span></span>?</p>
+viii.vii	id="viii.vii-p66.2">ͺλλͺνιος</span></span>;	id="viii.vii-p66.2">ἐλλύνιος</span></span>;
+viii.vii	id="viii.vii-p66.5">ξͺνιος</span></span>.</p>	id="viii.vii-p66.5">ξένιος</span></span>.</p>
+viii.vii	<i>Anuath</i> ({hebrew})	<i>Anuath</i> (<span lang="he">כפר עותנאי</span>)
+viii.vii	‘Samaritan’ ({hebrew})	‘Samaritan’ (<span lang="he">כותי</span>)
+viii.vii	‘stranger’ ({hebrew}),	‘stranger’ (<span lang="he">נכרי</span>),
+viii.viii	letter {hebrew}	letter <span lang="he">ש</span>
+viii.viii	either {hebrew}	either <span lang="he">שׂ</span>
+viii.viii	or {hebrew}	or <span lang="he">שׁ</span>
+viii.viii	id="viii.viii-p86.2">ͺνα</span></span>	id="viii.viii-p86.2">ἵνα</span></span>
+viii.viii	id="viii.viii-p86.4">καͺ</span></span>	id="viii.viii-p86.4">καί</span></span>
+viii.viii	id="viii.viii-p86.6">ͺμοͺ</span></span>	id="viii.viii-p86.6">ὁμοῦ</span></span>
+viii.viii	id="viii.viii-p88.2">λαλͺα</span></span>	id="viii.viii-p88.2">λαλία</span></span>
+viii.ix	id="viii.ix-p23.2">ͺδιος</span></span>	id="viii.ix-p23.2">ἴδιος</span></span>
+viii.ix	id="viii.ix-p27.2">βασιλικͺς,</span></span>	id="viii.ix-p27.2">βασιλικός,</span></span>
+viii.x	id="viii.x-p10.3">καταπαͺσωμεν</span></span>	id="viii.x-p10.3">καταπαύσωμεν</span></span>
+viii.x	read {hebrew}.	read <span lang="he">שבתו</span>.
+viii.x	the {hebrew}	the <span lang="he">ו</span>
+viii.x	read: {hebrew}.	read: <span lang="he">שַׁבָּת וְכָל־מוֹעֲדֵי־אֵל</span>.
+viii.x	id="viii.x-p64.3">ͺρχοντες</span></span>),	id="viii.x-p64.3">ἄρχοντες</span></span>),
+viii.x	id="viii.x-p64.5">ποιμͺνες</span></span>).	id="viii.x-p64.5">ποιμένες</span></span>).
+viii.x	({hebrew},	(<span lang="he">קדח</span>,
+viii.x	id="viii.x-p155.4">μͺ</span></span>	id="viii.x-p155.4">μὴ</span></span>
+viii.x	id="viii.x-p155.9">ͺοικα</span></span>,	id="viii.x-p155.9">ἔοικα</span></span>,
+viii.xi	{hebrew}	<span lang="he">לקיים מה שנאמר</span>
+viii.xii	id="viii.xii-p3.2">μετͺ ταͺτα</span></span>	id="viii.xii-p3.2">μετὰ ταῦτα</span></span>
+viii.xii	id="viii.xii-p3.5">μετͺ τοͺτο</span></span>.	id="viii.xii-p3.5">μετὰ τοῦτο</span></span>.
+viii.xii	({hebrew},	(<span lang="he">אִסְטְבָא</span>,
+viii.xii	id="viii.xii-p15.2">ͺͺσθαι</span></span>	id="viii.xii-p15.2">ἰᾶσθαι</span></span>
+viii.xii	({hebrew}=<span	(<span lang="he">זיט</span>=<span
+viii.xii	id="viii.xii-p16.2">ζͺθι</span></span>).	id="viii.xii-p16.2">ζῆθι</span></span>).
+viii.xii	id="viii.xii-p16.4">ζͺω</span></span>,	id="viii.xii-p16.4">ζέω</span></span>,
+viii.xii	id="viii.xii-p16.6">ζͺσις</span></span>);	id="viii.xii-p16.6">ζέσις</span></span>);
+viii.xii	id="viii.xii-p22.2">πλͺθος τͺν ͺσθενοͺντων</span></span>),	id="viii.xii-p22.2">πλῆθος τῶν ἀσθενούντων</span></span>),
+viii.xii	id="viii.xii-p23.2">ͺͺͺωστος</span></span>	id="viii.xii-p23.2">ἄῤῥωστος</span></span>
+viii.xii	Hebrew {hebrew},	Hebrew <span lang="he">חֹלֶה</span>,
+viii.xii	id="viii.xii-p23.9">ͺͺͺωστος</span></span>	id="viii.xii-p23.9">ἄῤῥωστος</span></span>
+viii.xii	id="viii.xii-p23.11">ͺσθενͺς</span></span>.</p>	id="viii.xii-p23.11">ἀσθενής</span></span>.</p>
+viii.xiii	({hebrew},	(<span lang="he">זְבַדְיָה</span>,
+viii.xiv	id="viii.xiv-p10.2">δαͺμων</span></span>	id="viii.xiv-p10.2">δαίμων</span></span>
+viii.xiv	id="viii.xiv-p10.4">δαιμͺνιον</span></span>,	id="viii.xiv-p10.4">δαιμόνιον</span></span>,
+viii.xiv	({hebrew}	(<span lang="he">אשתא צמירתא</span>
+viii.xv	id="viii.xv-p10.2">πρωͺ</span></span>.</p>	id="viii.xv-p10.2">πρωΐ</span></span>.</p>
+viii.xv	({hebrew}).	(<span lang="he">ולד, ולד ולד הטומאה</span>).
+viii.xvi	id="viii.xvi-p6.4">ͺξουσͺα</span></span>)	id="viii.xvi-p6.4">ἐξουσία</span></span>)
+viii.xvi	id="viii.xvi-p7.3">ͺξουσͺα</span></span>)<note	id="viii.xvi-p7.3">ἐξουσία</span></span>)<note
+viii.xvi	id="viii.xvi-p15">{hebrew}.	id="viii.xvi-p15"><span lang="he">לימים</span>.
+viii.xvi	{hebrew},	<span lang="he">מהרהר בלבו</span>,
+viii.xvi	word {hebrew}	word <span lang="he">הרהר</span>
+viii.xvi	({hebrew})	(<span lang="he">בן אדם</span>)
+viii.xvii	<i>Teshubhah</i> ({hebrew}),	<i>Teshubhah</i> (<span lang="he">תשובה</span>),
+viii.xvii	penitence’ ({hebrew}),	penitence’ (<span lang="he">עשה תשובה</span>),
+viii.xvii	penitence’ ({hebrew}).	penitence’ (<span lang="he">שוב בתשובה</span>).
+viii.xvii	<i>Tohu</i> ({hebrew})	<i>Tohu</i> (<span lang="he">תהו</span>)
+viii.xvii	repentance’ ({hebrew})	repentance’ (<span lang="he">שער תשובה, תיובא</span>)
+viii.xvii	(Peraqlitin, {hebrew})	(Peraqlitin, <span lang="he">פרקליטין</span>)
+viii.xvii	(<i>Viddui</i>, {hebrew}).	(<i>Viddui</i>, <span lang="he">וידוי</span>).
+viii.xvii	sub {hebrew}),	sub <span lang="he">רגש</span>),
+viii.xvii	id="viii.xvii-p84.2">ͺπͺ τͺ τελͺνιον</span></span>.</p>	id="viii.xvii-p84.2">ἐπὶ τὸ τελώνοιν</span></span>.</p>
+viii.xvii	id="viii.xvii-p116">{hebrew},	id="viii.xvii-p116"><span lang="he">צא ולמד</span>,
+viii.xvii	teach’ ({hebrew}).	teach’ (<span lang="he">יצא ולימד</span>).
+viii.xvii	as {hebrew},	as <span lang="he">בוא וראה</span>,
+viii.xvii	or {hebrew},	or <span lang="he">צאו וראו</span>,
+viii.xviii	reward ({hebrew})	reward (<span lang="he">שכר</span>)
+viii.xviii	({hebrew}),	(<span lang="he">השדעתו שפל</span>),
+viii.xviii	righteous ({hebrew})	righteous (<span lang="he">צדיק גמור</span>)
+viii.xviii	that ({hebrew})	that (<span lang="he">בשביל</span>)
+viii.xviii	id="viii.xviii-p67.3">Διδαχͺ τͺν δͺδεκα ͺποστͺλων</span></span>	id="viii.xviii-p67.3">Διδαχὴ τῶν δώδεκα ἀποστόλων</span></span>
+viii.xviii	as {hebrew} and {hebrew}, {hebrew} and {hebrew}, {hebrew} and {hebrew}, is	as <span lang="he">ד</span> and <span lang="he">ר</span>, <span lang="he">ה</span> and <span lang="he">ח</span>, <span lang="he">ב</span> and <span lang="he">כ</span>, is
+viii.xviii	change of {hebrew} into {hebrew} in <scripRef passage="Deut.	change of <span lang="he">ד</span> into <span lang="he">ר</span> in <scripRef passage="Deut.
+viii.xviii	vi. 4</scripRef>; of {hebrew} into {hebrew} in <scripRef passage="Exod.	vi. 4</scripRef>; of <span lang="he">ר</span> into <span lang="he">ד</span> in <scripRef passage="Exod.
+viii.xviii	14</scripRef>; of {hebrew} into {hebrew} <scripRef passage="Lev.	14</scripRef>; of <span lang="he">ח</span> into <span lang="he">ה</span> <scripRef passage="Lev.
+viii.xviii	32</scripRef>; of {hebrew} into {hebrew} first	32</scripRef>; of <span lang="he">ה</span> into <span lang="he">ח</span> first
+viii.xviii	cl.</scripRef>; of {hebrew} into {hebrew} in <scripRef passage="Jer.	cl.</scripRef>; of <span lang="he">ב</span> into <span lang="he">כ</span> in <scripRef passage="Jer.
+viii.xviii	12</scripRef>; {hebrew} into {hebrew} <scripRef passage="1	12</scripRef>; <span lang="he">כ</span> into <span lang="he">ב</span> <scripRef passage="1
+viii.xviii	({hebrew}).	(<span lang="he">חייך</span>).
+viii.xix	id="viii.xix-p9.2">ͺλεγον γͺρ</span></span>	id="viii.xix-p9.2">ἔλεγον γάρ</span></span>
+viii.xix	id="viii.xix-p9.4">οͺ παͺ αͺτοͺ</span></span>	id="viii.xix-p9.4">οἱ παρ’ αὐτοῦ</span></span>
+viii.xix	id="viii.xix-p34.2">ͺξͺωσα</span></span>,	id="viii.xix-p34.2">ἠξίωσα</span></span>,
+viii.xix	id="viii.xix-p34.4">ͺκανͺς</span></span>):	id="viii.xix-p34.4">ἱκανός</span></span>):
+viii.xix	id="viii.xix-p36.3">βͺβληται</span></span>	id="viii.xix-p36.3">βέβληται</span></span>
+viii.xix	{hebrew}.	<span lang="he">מוטל</span>.
+viii.xix	id="viii.xix-p56">{hebrew}	id="viii.xix-p56"><span lang="he">בנים למקום</span>
+viii.xx	id="viii.xx-p5.2">ͺν τͺ</span></span>	id="viii.xx-p5.2">ἐν τῇ</span></span>
+viii.xx	id="viii.xx-p5.4">ͺν τͺ ͺξͺς</span></span>.</p>	id="viii.xx-p5.4">ἐν τῷ ἑξῆς</span></span>.</p>
+viii.xx	{hebrew}.</p>	<span lang="he">ואת הארץ כי נעמה. זו נעים</span>.</p>
+viii.xx	word {hebrew}	word <span lang="he">ארון</span>
+viii.xx	id="viii.xx-p49.2">σορͺς</span></span>.	id="viii.xx-p49.2">σορός</span></span>.
+viii.xx	id="viii.xx-p57.2">κͺριος</span></span>	id="viii.xx-p57.2">κύριος</span></span>
+viii.xx	id="viii.xx-p72.2">ξ συγκυρͺα ξ</span></span>	id="viii.xx-p72.2">συγκυρία</span></span>
+viii.xx	id="viii.xx-p72.6">συγκυρͺα</span></span>)	id="viii.xx-p72.6">συγκυρία</span></span>)
+viii.xx	id="viii.xx-p75.2">ͺτι.</span></span></p>	id="viii.xx-p75.2">ὅτι.</span></span></p>
+viii.xxi	Heaven’ ({hebrew})	Heaven’ (<span lang="he">עול מלכות שמים</span>)
+viii.xxi	Law’ ({hebrew})	Law’ (<span lang="he">עול תורה</span>)
+viii.xxi	({hebrew}).</p>	(<span lang="he">עול מצות</span>).</p>
+viii.xxi	id="viii.xxi-p28.2">μͺρον</span></span>,	id="viii.xxi-p28.2">μύρον</span></span>,
+viii.xxi	Rabbinic {hebrew}	Rabbinic <span lang="he">מוֹר</span>
+viii.xxi	the {hebrew}	the <span lang="he">פלייטון</span>
+viii.xxii	<i>Chilzon</i> ({hebrew})	<i>Chilzon</i> (<span lang="he">חלזון</span>)
+viii.xxii	id="viii.xxii-p28.2">ξ ͺπͺτροπος ξ</span></span>	id="viii.xxii-p28.2">ἐπίτροπος</span></span>
+viii.xxii	<i>Kuzith</i> ({hebrew})	<i>Kuzith</i> (<span lang="he">כוזית</span>)
+viii.xxii	({hebrew})<note	(<span lang="he">כוּזָא</span>)<note
+viii.xxiii	id="viii.xxiii-p4.2">κρͺνος</span></span>	id="viii.xxiii-p4.2">κρίνος</span></span>
+viii.xxiii	that {hebrew}	that <span lang="he">דדברא</span>
+viii.xxiii	not {hebrew}	not <span lang="he">דגנוניתא</span>
+viii.xxiii	id="viii.xxiii-p23.2">παραβͺλλω,</span></span>	id="viii.xxiii-p23.2">παραβάλλω,</span></span>
+viii.xxiii	id="viii.xxiii-p23.4">παραβολͺ</span></span>.	id="viii.xxiii-p23.4">παραβολή</span></span>.
+viii.xxiii	parable’ ({hebrew})	parable’ (<span lang="he">אמשול לך משל</span>)
+viii.xxiii	id="viii.xxiii-p51.2">τͺπος</span></span>),	id="viii.xxiii-p51.2">τύπος</span></span>),
+viii.xxiii	id="viii.xxiii-p72.3">τοͺ σπεͺραντος</span></span>,	id="viii.xxiii-p72.3">τοῦ σπείραντος</span></span>,
+viii.xxiii	id="viii.xxiii-p72.5">σπεͺροντος</span></span>	id="viii.xxiii-p72.5">σπείροντος</span></span>
+viii.xxiii	hand ({hebrew})	hand (<span lang="he">מפולת יד</span>)
+viii.xxiii	({hebrew}<note	(<span lang="he">מפולת שוורים</span><note
+viii.xxiii	id="viii.xxiii-p77.2">παρͺ τͺν ͺδͺν,</span></span>	id="viii.xxiii-p77.2">παρὰ τὴν ὁδόν,</span></span>
+viii.xxiii	id="viii.xxiii-p77.4">παρͺ τͺν ͺγρͺν</span></span>.	id="viii.xxiii-p77.4">παρὰ τὸν ἀγρόν</span></span>.
+viii.xxiii	verb {hebrew}	verb <span lang="he">שלח</span>
+viii.xxiii	id="viii.xxiii-p93.2">ζιζͺνιον</span></span>	id="viii.xxiii-p93.2">ζιζάνιον</span></span>
+viii.xxiii	Hebrew {hebrew}	Hebrew <span lang="he">זוּן</span>
+viii.xxiii	{hebrew}.</p>	<span lang="he">זוּנָא</span>.</p>
+viii.xxiii	id="viii.xxiii-p94.2">ͺπͺσπειρεν</span></span>	id="viii.xxiii-p94.2">ἐπίσπειρεν</span></span>
+viii.xxiii	id="viii.xxiii-p94.4">ͺσπειρε</span></span>	id="viii.xxiii-p94.4">ἔσπειρε</span></span>
+viii.xxiii	id="viii.xxiii-p129.2">ͺμπορος</span></span>	id="viii.xxiii-p129.2">ἔμπορος</span></span>
+viii.xxiii	id="viii.xxiii-p129.4">κͺπηλος</span></span>,	id="viii.xxiii-p129.4">κάπηλος</span></span>,
+viii.xxiii	id="viii.xxiii-p129.6">πͺρος</span></span>)	id="viii.xxiii-p129.6">πόρος</span></span>)
+viii.xxiii	({hebrew}).	(<span lang="he">תַּנּוּר</span>).
+viii.xxv	<i>a</i>) {hebrew}	<i>a</i>) <span lang="he">אִסְתַּלְגִּינִית</span>
+viii.xxv	(Istalginith) {hebrew}	(Istalginith) <span lang="he">מלאכי חבלה</span>
+viii.xxv	id="viii.xxv-p31.2">ͺπιτρͺπω</span></span>	id="viii.xxv-p31.2">ἐπιτρέπω</span></span>
+viii.xxvi	id="viii.xxvi-p11.2">ͺρχων</span></span>	id="viii.xxvi-p11.2">ἄρχων</span></span>
+viii.xxvi	id="viii.xxvi-p11.4">ͺρχων</span></span>	id="viii.xxvi-p11.4">ἄρχων</span></span>
+viii.xxvi	elder,’{hebrew}),	elder,’<span lang="he">זקן</span>),
+viii.xxvi	of {hebrew}	of <span lang="he">סודרא</span>
+viii.xxvi	<i>b</i>, {hebrew}.</p>	<i>b</i>, <span lang="he">סוד ה׳ ליראיו</span>.</p>
+viii.xxvi	id="viii.xxvi-p55.3">χιτͺν</span></span>)	id="viii.xxvi-p55.3">χιτών</span></span>)
+viii.xxvi	({hebrew}).<note	(<span lang="he">שׁיפולי גלימא</span>).<note
+viii.xxvi	id="viii.xxvi-p90.2">κρασπεδον</span></span>	id="viii.xxvi-p90.2">κράσπεδον</span></span>
+viii.xxvi	id="viii.xxvi-p102.2">παρακοͺσας</span></span>	id="viii.xxvi-p102.2">παρακούσας</span></span>
+viii.xxvi	1): {hebrew}.</p>	1): <span lang="he">חלילים למת</span>.</p>
+viii.xxvi	(<i>demakh</i> {hebrew},	(<i>demakh</i> <span lang="he">דמך</span>,
+viii.xxvi	or {hebrew},	or <span lang="he">דמוך</span>,
+viii.xxvi	({hebrew}<note	(<span lang="he">טַלְיְתָא קוּם</span><note
+viii.xxvi	id="viii.xxvi-p112.2">Ταλειθͺ κοͺμ</span></span>.	id="viii.xxvi-p112.2">Ταλειθά κούμ</span></span>.
+viii.xxvi	<i>Talyutha</i> ({hebrew}).	<i>Talyutha</i> (<span lang="he">טַלְיוּתָא</span>).
+viii.xxvi	is {hebrew}	is <span lang="he">טַלְוּתָא</span>
+viii.xxvi	reading {hebrew}	reading <span lang="he">טַלְיתָא</span>
+viii.xxvi	id="viii.xxvi-p112.5">ταλειθͺ</span></span>,	id="viii.xxvi-p112.5">ταλειθά</span></span>,
+viii.xxvi	spelt {hebrew}	spelt <span lang="he">קום</span>
+viii.xxvi	({hebrew}).</p>	(<span lang="he">קום מזוביך</span>).</p>
+viii.xxvii	(the{hebrew},	(the<span lang="he">פּוֹעֲלִים</span>,
+viii.xxvii	<i>Manal</i> ({hebrew})	<i>Manal</i> (<span lang="he">מַנְעָל</span>)
+viii.xxvii	<i>Sandal</i> ({hebrew}),	<i>Sandal</i> (<span lang="he">סַנְדָּל</span>),
+viii.xxvii	<i>Pundah</i> ({hebrew}),	<i>Pundah</i> (<span lang="he">פּונְדָה</span>),
+viii.xxvii	<i>Aphundah</i> ({hebrew}).	<i>Aphundah</i> (<span lang="he">אַפּונְדָה</span>).
+viii.xxvii	id="viii.xxvii-p64.2">ξενια</span></span>),’	id="viii.xxvii-p64.2">ξενία</span></span>),’
+viii.xxvii	lord’ ({hebrew}).	lord’ (<span lang="he">דיו לעבד שיהא כרבו</span>).
+viii.xxvii	<i>Zebhul</i>, ({hebrew})	<i>Zebhul</i>, (<span lang="he">זְבוּל</span>)
+viii.xxvii	id="viii.xxvii-p97">Zebhul ({hebrew})	id="viii.xxvii-p97">Zebhul (<span lang="he">זְבוּל</span>)
+viii.xxvii	<i>Zibbul</i> ({hebrew})	<i>Zibbul</i> (<span lang="he">זִבּוּל</span>)
+viii.xxvii	is {hebrew}	is <span lang="he">זֶבֶל</span>
+viii.xxvii	{hebrew}.</p>	<span lang="he">זִבּוּל</span>.</p>
+viii.xxvii	<i>assarion</i> ({hebrew}),	<i>assarion</i> (<span lang="he">איסר</span>),
+viii.xxvii	<i>Isar</i> ({hebrew}),	<i>Isar</i> (<span lang="he">אִיסָר</span>),
+viii.xxvii	man’ ({hebrew}),	man’ (<span lang="he">נפש דבר נש</span>),
+viii.xxvii	Jewish ({hebrew}),	Jewish (<span lang="he">לשם</span>),
+viii.xxvii	ones’ ({hebrew})	ones’ (<span lang="he">קמנים</span>)
+viii.xxviii	bride-chamber’ ({hebrew}),	bride-chamber’ (<span lang="he">בני חופה</span>),
+viii.xxviii	id="viii.xxviii-p73">{hebrew}	id="viii.xxviii-p73"><span lang="he">חופות</span>
+viii.xxviii	id="viii.xxviii-p115.2">γενͺσια</span></span>	id="viii.xxviii-p115.2">γενέσια</span></span>
+viii.xxviii	id="viii.xxviii-p122.2">σπεκουλͺτωρ,</span></span>	id="viii.xxviii-p122.2">σπεκουλάτωρ,</span></span>
+viii.xxviii	<i>Sephaqlator</i> ({hebrew}),	<i>Sephaqlator</i> (<span lang="he">סְפַקְלָטוֹר</span>),
+viii.xxviii	<i>Isphaqlator</i> ({hebrew}),	<i>Isphaqlator</i> (<span lang="he">אִסְפַּקְלָטוֹר</span>),
+viii.xxix	{hebrew}.	<span lang="he">בֵּית צֵידָא</span>.
+viii.xxix	been {hebrew}	been <span lang="he">ב׳ צַיָּדָא</span>
+viii.xxix	id="viii.xxix-p37.3">ͺρα πολλͺ.</span></span></p>	id="viii.xxix-p37.3">ὥρα πολλή.</span></span></p>
+viii.xxix	id="viii.xxix-p44.2">ͺψͺριον</span></span>),	id="viii.xxix-p44.2">ὀψάριον</span></span>),
+viii.xxix	<i>Ophsonin</i> ({hebrew})	<i>Ophsonin</i> (<span lang="he">אָפְסוֹנִין</span>)
+viii.xxix	id="viii.xxix-p44.4">ͺψον</span></span>),	id="viii.xxix-p44.4">ὄψον</span></span>),
+viii.xxix	<i>Aphyan</i> ({hebrew})	<i>Aphyan</i> (<span lang="he">אפיאן</span>)
+viii.xxix	({hebrew}),	(<span lang="he">עפיץ</span>),
+viii.xxix	id="viii.xxix-p46">{hebrew}	id="viii.xxix-p46"><span lang="he">דגים קטנים</span>
+viii.xxix	<i>Terith</i> ({hebrew}).<note	<i>Terith</i> (<span lang="he">טרית</span>).<note
+viii.xxix	id="viii.xxix-p48.2">ͺψͺριον</span></span>)	id="viii.xxix-p48.2">ὀψάριον</span></span>)
+viii.xxix	id="viii.xxix-p49.2">ͺχθͺων μεγͺλων</span></span>).	id="viii.xxix-p49.2">ἰχθύων μεγάλων</span></span>).
+viii.xxix	id="viii.xxix-p55.2">συμπͺσια</span></span>	id="viii.xxix-p55.2">συμπόσια</span></span>
+viii.xxix	id="viii.xxix-p56.2">κλισͺας,</span></span>	id="viii.xxix-p56.2">κλισίας,</span></span>
+viii.xxix	id="viii.xxix-p58.2">πρασιͺ</span></span>	id="viii.xxix-p58.2">πρασιά</span></span>
+viii.xxix	id="viii.xxix-p58.5">πρασιαͺ πρασιαͺ,</span></span>	id="viii.xxix-p58.5">πρασιαὶ πρασιαί,</span></span>
+viii.xxix	id="viii.xxix-p60.4">εͺχαριστͺω</span></span>,	id="viii.xxix-p60.4">εὐχαριστέω</span></span>,
+viii.xxix	id="viii.xxix-p60.6">εͺλογͺω</span></span>).</p>	id="viii.xxix-p60.6">εὐλογέω</span></span>).</p>
+viii.xxix	thanks ({hebrew}).<note	thanks (<span lang="he">למי מברך</span>).<note
+viii.xxix	forth ({hebrew})	forth (<span lang="he">הַמּוֹצִיא</span>)
+viii.xxix	id="viii.xxix-p66.2">κͺφινοι</span></span>),	id="viii.xxix-p66.2">κόφινοι</span></span>),
+viii.xxix	from {hebrew}	from <span lang="he">מֵצֶר</span>
+viii.xxix	</note> ({hebrew})	</note> (<span lang="he">כְּפִיפָּה מִצְרִית</span>)
+viii.xxix	(<i>habba</i>, {hebrew})	(<i>habba</i>, <span lang="he">הבא</span>)
+viii.xxx	id="viii.xxx-p4.2">ͺνα ποιͺσωσιν αͺτͺν βασιλͺα</span></span>.	id="viii.xxx-p4.2">ἵνα ποιήσωσιν αὐτὸν βασιλέα</span></span>.
+viii.xxx	id="viii.xxx-p33.2">θεωρεͺν</span></span>	id="viii.xxx-p33.2">θεωρεῖν</span></span>
+viii.xxxi	a {hebrew},	a <span lang="he">ציידתה</span>,
+viii.xxxi	Rabbinic {hebrew}	Rabbinic <span lang="he">חוֹל</span>
+viii.xxxi	or {hebrew} (Hebr. {hebrew})	or <span lang="he">חוּלָא</span> (Hebr. <span lang="he">חֹל</span>)
+viii.xxxi	id="viii.xxxi-p66">{hebrew},	id="viii.xxxi-p66"><span lang="he">נטילה</span>,
+viii.xxxi	rarely, {hebrew},	rarely, <span lang="he">טהרת ידים</span>,
+viii.xxxi	not {hebrew},	not <span lang="he">רחיצת</span>,
+viii.xxxi	id="viii.xxxi-p67">{hebrew}(Chull.	id="viii.xxxi-p67"><span lang="he">משא</span>(Chull.
+viii.xxxi	id="viii.xxxi-p70.2">ͺτγͺον</span></span></p>	id="viii.xxxi-p70.2">ἀντγίον</span></span></p>
+viii.xxxi	word {hebrew},	word <span lang="he">פרק</span>,
+viii.xxxi	id="viii.xxxi-p72.2">πυγμͺ</span></span>,	id="viii.xxxi-p72.2">πυγμή</span></span>,
+viii.xxxi	</note> ({hebrew},	</note> (<span lang="he">לַפֶּרֶק</span>,
+viii.xxxi	or {hebrew} -	or <span lang="he">עַד הַפֶּרֶק</span> -
+viii.xxxi	word {hebrew}.	word <span lang="he">פרק</span>.
+viii.xxxi	id="viii.xxxi-p75.2">πυγμͺ</span></span>	id="viii.xxxi-p75.2">πυγμή</span></span>
+viii.xxxi	id="viii.xxxi-p91">{hebrew}</p>	id="viii.xxxi-p91"><span lang="he">הזקן</span></p>
+viii.xxxi	decrees’ {hebrew}	decrees’ <span lang="he">י״ח דברים</span>
+viii.xxxi	hands’ ({hebrew}).	hands’ (<span lang="he">גזירות הספר והידים</span>).
+viii.xxxi	({hebrew}),	(<span lang="he">גזירה חדשה</span>),
+viii.xxxi	({hebrew}).’<note	(<span lang="he">אין מפקפקין בה</span>).’<note
+viii.xxxi	excommunicated ({hebrew},	excommunicated (<span lang="he">שפקפק בטהרת ידים</span>,
+viii.xxxi	term {hebrew},	term <span lang="he">פקפק</span>,
+viii.xxxi	as {hebrew}.	as <span lang="he">זלזל</span>.
+viii.xxxi	loved ({hebrew}).	loved (<span lang="he">איזה מהן חביבין</span>).
+viii.xxxi	({hebrew}).</p>	(<span lang="he">אותן שבפה</span>).</p>
+viii.xxxi	id="viii.xxxi-p136">{hebrew}	id="viii.xxxi-p136"><span lang="he">משם יד לקרב</span>
+viii.xxxi	id="viii.xxxi-p140">{hebrew}</p>	id="viii.xxxi-p140"><span lang="he">שאני אוכל</span></p>
+viii.xxxi	id="viii.xxxi-p141">{hebrew}</p>	id="viii.xxxi-p141"><span lang="he">לא אוכל</span></p>
+viii.xxxi	id="viii.xxxi-p144">{hebrew}	id="viii.xxxi-p144"><span lang="he">פּוֹתְחִין</span>
+viii.xxxi	{hebrew}.</p>	<span lang="he">קרבן</span>.</p>
+viii.xxxi	id="viii.xxxi-p153">{hebrew}</p>	id="viii.xxxi-p153"><span lang="he">כבוד אביו ואמו</span></p>
+viii.xxxi	him ({hebrew}).<note	him (<span lang="he">שֶׁהָיָה אָבִיו מֻדָּר הֵימֶנּוּ הֲנָאָה</span>).<note
+viii.xxxi	Talmud ({hebrew}).<note	Talmud (<span lang="he">קָרְבָּן שֶׁאַתָּה נֶהֱנֶה לִי</span>).<note
+viii.xxxi	id="viii.xxxi-p168.4">βλασφημͺα</span></span>)	id="viii.xxxi-p168.4">βλασφημία</span></span>)
+viii.xxxi	meat’ ({hebrew})	meat’ (<span lang="he">ושט מכנים ומוציא כל מיני מאכל</span>)
+viii.xxxi	(<i>Hemses</i>, {hebrew},	(<i>Hemses</i>, <span lang="he">המסס</span>,
+viii.xxxi	id="viii.xxxi-p171.5">ͺφεδρͺν</span></span>	id="viii.xxxi-p171.5">ἀφεδρών</span></span>
+viii.xxxi	<i>Aphidra</i> ({hebrew})	<i>Aphidra</i> (<span lang="he">אפידרא</span>)
+viii.xxxii	id="viii.xxxii-p19.2">ͺχορτͺσθητε</span></span>.</p>	id="viii.xxxii-p19.2">ἐχορτάσθητε</span></span>.</p>
+viii.xxxii	({hebrew})	(<span lang="he">אמת</span>)
+viii.xxxii	id="viii.xxxii-p47.3">πͺν ͺ</span></span>)	id="viii.xxxii-p47.3">πᾶν ὅ</span></span>)
+viii.xxxii	id="viii.xxxii-p48.2">πͺς</span></span>)	id="viii.xxxii-p48.2">πᾶς</span></span>)
+viii.xxxii	id="viii.xxxii-p49.2">θεωρͺν</span></span>	id="viii.xxxii-p49.2">θεωρῶν</span></span>
+viii.xxxii	id="viii.xxxii-p75.2">θεωρͺτε</span></span>.</p>	id="viii.xxxii-p75.2">θεωρῆτε</span></span>.</p>
+viii.xxxiv	id="viii.xxxiv-p10.2">μογιλͺλος</span></span>	id="viii.xxxiv-p10.2">μογιλάλος</span></span>
+viii.xxxiv	id="viii.xxxiv-p10.4">μογγιλͺλος</span></span>	id="viii.xxxiv-p10.4">μογγιλάλος</span></span>
+viii.xxxiv	id="viii.xxxiv-p13.2">στενͺζω</span></span>	id="viii.xxxiv-p13.2">στενάζω</span></span>
+viii.xxxiv	id="viii.xxxiv-p16.2">Κυλλͺς</span></span>	id="viii.xxxiv-p16.2">Κυλλός</span></span>
+viii.xxxiv	id="viii.xxxiv-p17.2">Κυλλͺς</span></span>	id="viii.xxxiv-p17.2">Κυλλός</span></span>
+viii.xxxiv	id="viii.xxxiv-p22.2">ͺφφαθͺ</span></span>	id="viii.xxxiv-p22.2">ἐφφαθά</span></span>
+viii.xxxiv	{hebrew}</p>	<span lang="he">אֶתְפַּתַּח</span></p>
+viii.xxxiv	id="viii.xxxiv-p40.2">ͺμβριμͺομαι</span></span>	id="viii.xxxiv-p40.2">ἐμβριμάομαι</span></span>
+viii.xxxv	({hebrew}).	(<span lang="he">ספירת העמר</span>).
+viii.xxxv	id="viii.xxxv-p30.2">ͺδͺν, ποιεͺν,</span></span>	id="viii.xxxv-p30.2">ὁδὸν, ποιεῖν,</span></span>
+viii.xxxv	id="viii.xxxv-p30.4">ͺδοποιεͺν</span></span>,	id="viii.xxxv-p30.4">ὁδοποιεῖν</span></span>,
+viii.xxxv	id="viii.xxxv-p32.2">διαπορεͺεσθαι</span></span>.</p>	id="viii.xxxv-p32.2">διαπορεύεσθαι</span></span>.</p>
+viii.xxxvi	id="viii.xxxvi-p8.2">κͺφινος</span></span>	id="viii.xxxvi-p8.2">κόφινος</span></span>
+viii.xxxvi	id="viii.xxxvi-p8.5">σπυρͺς</span></span>	id="viii.xxxvi-p8.5">σπυρίς</span></span>
+viii.xxxvi	id="viii.xxxvi-p14.2">ͺρημια</span></span>	id="viii.xxxvi-p14.2">ἐρημια</span></span>
+viii.xxxvi	({hebrew}, {hebrew}, {hebrew} =	(<span lang="he">למן</span>, <span lang="he">למין</span>, <span lang="he">למינה</span> =
+viii.xxxvi	id="viii.xxxvi-p26.2">λιμͺν</span></span>),	id="viii.xxxvi-p26.2">λιμήν</span></span>),
+viii.xxxvi	be {hebrew}	be <span lang="he">אות</span>
+viii.xxxvi	not {hebrew}	not <span lang="he">סימן</span>
+viii.xxxvi	id="viii.xxxvi-p30.2">σημεͺον</span></span>.	id="viii.xxxvi-p30.2">σημεῖον</span></span>.
+viii.xxxvi	word {hebrew}	word <span lang="he">שאור</span>
+viii.xxxvi	verb {hebrew}	verb <span lang="he">חמץ</span>
+viii.xxxvii	ears ({hebrew}	ears (<span lang="he">אָבִינוּ שֶׁבַּשָּׁמַיִם</span>
+viii.xxxvii	<i>Kepha</i> ({hebrew},	<i>Kepha</i> (<span lang="he">כֵּיפָא</span>,
+viii.xxxvii	or {hebrew}) meaning,	or <span lang="he">כֵּיפָה</span>) meaning,
+viii.xxxvii	Peter ({hebrew}).	Peter (<span lang="he">פייטרם</span>).
+viii.xxxvii	id="viii.xxxvii-p52.2">᾽Ανδρͺας</span></span>	id="viii.xxxvii-p52.2">᾽Ανδρέας</span></span>
+viii.xxxvii	and {hebrew}	and <span lang="he">אנדראי</span>
+viii.xxxvii	(<i>Petra</i>, {hebrew}).	(<i>Petra</i>, <span lang="he">פטרא</span>).
+viii.xxxvii	(Petra, {hebrew})	(Petra, <span lang="he">פטרא</span>)
+viii.xxxvii	(<i>Tsur</i>, {hebrew})	(<i>Tsur</i>, <span lang="he">צור</span>)
+viii.xxxvii	(spelt {hebrew}),	(spelt <span lang="he">קיפא</span>),
+viii.xxxvii	<i>Peter</i> ({hebrew})	<i>Peter</i> (<span lang="he">פיטר</span>)
+viii.xxxvii	({hebrew}).<note	(<span lang="he">שישב שם על האבן</span>).<note
+viii.xxxvii	id="viii.xxxvii-p61.2">ͺκκλησͺα</span></span>),	id="viii.xxxvii-p61.2">ἐκκλησία</span></span>),
+viii.xxxvii	({hebrew}),	(<span lang="he">אָסַר</span>),
+viii.xxxvii	<i>Hittir</i> ({hebrew},	<i>Hittir</i> (<span lang="he">הִתִּיר</span>,
+viii.xxxvii	from {hebrew})	from <span lang="he">נָתַר</span>)
+viii.xxxvii	<i>Sheri</i> ({hebrew},	<i>Sheri</i> (<span lang="he">שְׁרָא</span>,
+viii.xxxvii	or {hebrew}) is	or <span lang="he">שרי</span>) is
+viii.xxxvii	id="viii.xxxvii-p75.2">διεστεͺλατο</span></span>)	id="viii.xxxvii-p75.2">διεστείλατο</span></span>)
+viii.xxxvii	id="viii.xxxvii-p75.4">ͺπετͺμησεν</span></span>)	id="viii.xxxvii-p75.4">ἐπετίμησεν</span></span>)
+viii.xxxvii	id="viii.xxxvii-p75.6">ͺπιτιμͺσας αͺτοͺς παρͺγγειλε</span></span>)	id="viii.xxxvii-p75.6">ἐπιτιμήσας αὐτοῖς παρήγγειλε</span></span>)
+viii.xxxvii	id="viii.xxxvii-p78.2">ͺλεͺς σοι</span></span>	id="viii.xxxvii-p78.2">ἵλεώς σοι</span></span>
+viii.xxxvii	lecha</i> ({hebrew}).	lecha</i> (<span lang="he">חס לך</span>).
+viii.xxxvii	phase {hebrew},	phase <span lang="he">טעם מיתה</span>,
+ix.i	id="ix.i-p27.2">μορφͺ</span></span>	id="ix.i-p27.2">μορφή</span></span>
+ix.i	id="ix.i-p36.2">οͺτινες</span></span>	id="ix.i-p36.2">οἵτινες</span></span>
+ix.i	id="ix.i-p39.2">εͺσοδος,</span></span>	id="ix.i-p39.2">εἴσοδος,</span></span>
+ix.i	id="ix.i-p44.3">ͺκεͺνους</span></span>,	id="ix.i-p44.3">ἐκείνους</span></span>,
+ix.i	id="ix.i-p44.5">αͺτοͺς</span></span>.</p>	id="ix.i-p44.5">αὐτούς</span></span>.</p>
+ix.ii	id="ix.ii-p30.2">τͺ</span></span>	id="ix.ii-p30.2">τό</span></span>
+ix.ii	id="ix.ii-p30.4">πιστεͺσαι</span></span>	id="ix.ii-p30.4">πιστεῦσαι</span></span>
+ix.iii	id="ix.iii-p24.4">κͺνσος</span></span>,	id="ix.iii-p24.4">κῆνσος</span></span>,
+ix.iii	id="ix.iii-p27.2">προφθͺνω</span></span>)	id="ix.iii-p27.2">προφθάνω</span></span>)
+ix.iii	({hebrew}),<note	(<span lang="he">רחיים דידא</span>),<note
+ix.iii	id="ix.iii-p68.3">μͺλος ͺνιλͺς</span></span>),	id="ix.iii-p68.3">μύλος ὀνικός</span></span>),
+ix.iii	({hebrew}).<note	(<span lang="he">חמרי דריחיא</span>).<note
+ix.iii	id="ix.iii-p74.3">τοͺ πυρͺς,</span></span>	id="ix.iii-p74.3">τοῦ πυρός,</span></span>
+ix.iii	id="ix.iii-p86">{hebrew}	id="ix.iii-p86"><span lang="he">מילחא כי סרי׳ במאי מלחי לה</span>
+ix.iv	id="ix.iv-p23.2">ͺνͺληψις</span></span>	id="ix.iv-p23.2">ἀνάληψις</span></span>
+ix.iv	id="ix.iv-p24.2">καͺ</span></span>,	id="ix.iv-p24.2">καί</span></span>,
+ix.iv	{hebrew}.</p>	<span lang="he">ו</span>.</p>
+ix.iv	id="ix.iv-p25.2">πρͺσωπον</span></span>	id="ix.iv-p25.2">πρόσωπον</span></span>
+ix.iv	term {hebrew}	term <span lang="he">פרהסיא</span>
+ix.iv	id="ix.iv-p36.2">θεωρͺω</span></span>.</p>	id="ix.iv-p36.2">θεωρέω</span></span>.</p>
+ix.iv	id="ix.iv-p40.2">καιρͺς</span></span>.</p>	id="ix.iv-p40.2">καιρός</span></span>.</p>
+ix.v	<i>Keroz</i> ({hebrew})	<i>Keroz</i> (<span lang="he">כְּרוֹז</span>)
+ix.v	{hebrew}.</p>	<span lang="he">רצון לפניך</span>.</p>
+ix.v	yoke’ ({hebrew}),	yoke’ (<span lang="he">עול</span>),
+ix.v	yoke’ ({hebrew}) meant	yoke’ (<span lang="he">קבל עול</span>) meant
+ix.v	Laazar ({hebrew}),	Laazar (<span lang="he">לָעָזָר</span>),
+ix.v	({hebrew}).</p>	(<span lang="he">אֶלְעָזָר</span>).</p>
+ix.v	id="ix.v-p98.2">περιεσπͺτο</span></span>.</p>	id="ix.v-p98.2">περιεσπᾶτο</span></span>.</p>
+ix.vi	id="ix.vi-p44.2">ͺληθινͺς</span></span>	id="ix.vi-p44.2">ἀληθινός</span></span>
+ix.vi	id="ix.vi-p44.4">ͺληθͺς</span></span>	id="ix.vi-p44.4">ἀληθής</span></span>
+ix.vi	id="ix.vi-p44.8">ͺληθινͺς</span></span>	id="ix.vi-p44.8">ἀληθινὸς</span></span>
+ix.vi	id="ix.vi-p44.10">ͺληθͺς</span></span>	id="ix.vi-p44.10">ἀληθής</span></span>
+ix.vi	id="ix.vi-p49.2">ͺπͺγω</span></span>)	id="ix.vi-p49.2">ὑπάγω</span></span>)
+ix.vi	id="ix.vi-p49.4">πορεͺομαι</span></span>)	id="ix.vi-p49.4">πορεύομαι</span></span>)
+ix.vi	id="ix.vi-p49.6">ͺπͺρχομαι</span></span>)	id="ix.vi-p49.6">ἀπέρχομαι</span></span>)
+ix.viii	id="ix.viii-p4.2">παλιν</span></span>	id="ix.viii-p4.2">πάλιν</span></span>
+ix.viii	id="ix.viii-p17.2">γυναικωνͺς</span></span>),	id="ix.viii-p17.2">γυναικωνίς</span></span>),
+ix.viii	Hebrew: {hebrew}	Hebrew: <span lang="he">מתחילה הוא שגם דברתי אליכם</span>
+ix.viii	<i>Nasa</i> ({hebrew})	<i>Nasa</i> (<span lang="he">נשא</span>)
+ix.viii	up’ ({hebrew}),	up’ (<span lang="he">שאו את ראשו</span>),
+ix.viii	up ({hebrew}),	up (<span lang="he">תלו את ראשו</span>),
+ix.viii	<i>Zeqaph</i> ({hebrew}),	<i>Zeqaph</i> (<span lang="he">זְקַף</span>),
+ix.viii	<i>Tela</i> ({hebrew}	<i>Tela</i> (<span lang="he">תְּלָא</span>
+ix.viii	or {hebrew}),	or <span lang="he">תְּלָה</span>),
+ix.viii	id="ix.viii-p76.2">ͺντως</span></span>.	id="ix.viii-p76.2">ὄντως</span></span>.
+ix.viii	id="ix.viii-p84.2">λαλιͺ</span></span>.</p>	id="ix.viii-p84.2">λαλιά</span></span>.</p>
+ix.viii	<i>Kuthi</i> ({hebrew}),	<i>Kuthi</i> (<span lang="he">כותי</span>),
+ix.viii	<i>Shomroni</i> ({hebrew}).	<i>Shomroni</i> (<span lang="he">שמרוני</span>).
+ix.viii	id="ix.viii-p102.2">θεͺρεω</span></span>,	id="ix.viii-p102.2">θεώρεω</span></span>,
+ix.viii	word {hebrew}	word <span lang="he">טעם</span>
+ix.viii	id="ix.viii-p106.2">τηρεͺν</span></span>)	id="ix.viii-p106.2">τηρεῖν</span></span>)
+ix.viii	{hebrew},	<span lang="he">פׄזׄרׄ קׄשׄבׄ</span>,
+ix.viii	<i>lot</i> ({hebrew}).	<i>lot</i> (<span lang="he">פׄייס</span>).
+ix.viii	Octave ({hebrew}).	Octave (<span lang="he">זׄמן</span>).
+ix.viii	<i>feast</i> ({hebrew}).	<i>feast</i> (<span lang="he">רׄגל</span>).
+ix.viii	<i>sacrifices</i> ({hebrew}).	<i>sacrifices</i> (<span lang="he">קׄרבן</span>).
+ix.viii	xii.</scripRef> ({hebrew}).	xii.</scripRef> (<span lang="he">שׄיר</span>).
+ix.viii	({hebrew}).</p>	(<span lang="he">בׄרכה</span>).</p>
+ix.ix	id="ix.ix-p45.2">ͺποσυνͺγωγος γͺνεσθαι.</span></span>	id="ix.ix-p45.2">ἀποσυνάγωγος γίνεσθαι.</span></span>
+ix.ix	{hebrew}</p>	<span lang="he">הוא יבדל מקהל</span></p>
+ix.ix	{hebrew},	<span lang="he">שמד</span>,
+ix.ix	id="ix.ix-p74.2">προσεκͺνησεν.</span></span>	id="ix.ix-p74.2">προσεκύνησεν.</span></span>
+ix.x	id="ix.x-p4.2">παροιμͺα</span></span>	id="ix.x-p4.2">παροιμία</span></span>
+ix.x	({hebrew})	(<span lang="he">פרנסין</span>)
+ix.x	id="ix.x-p25.2">ͺγαθͺς</span></span>)	id="ix.x-p25.2">ἀγαθός</span></span>)
+ix.x	id="ix.x-p25.4">καλͺς</span></span>).’</p>	id="ix.x-p25.4">καλός</span></span>).’</p>
+ix.xi	indebtedness ({hebrew}).	indebtedness (<span lang="he">מחוק כל שטרי חובותינו</span>).
+ix.xi	come’ ({hebrew}),	come’ (<span lang="he">עתיד לבוא</span>),
+ix.xi	({hebrew},	(<span lang="he">עולם הבא</span>,
+ix.xi	or, {hebrew}),	or, <span lang="he">עלמא דאתי</span>),
+ix.xi	world ({hebrew}),	world (<span lang="he">עולם הזה</span>),
+ix.xi	({hebrew}).<note	(<span lang="he">ימות המשיח</span>).<note
+ix.xii	id="ix.xii-p12.2">ͺριστον</span></span>	id="ix.xii-p12.2">ἄριστον</span></span>
+ix.xii	id="ix.xii-p12.5">ͺριστον ͺ	id="ix.xii-p12.5">ἄριστον ἢ
+ix.xii	δεͺπνον</span></span>.</p>	δεῖπνον</span></span>.</p>
+ix.xii	id="ix.xii-p13">{hebrew},	id="ix.xii-p13"><span lang="he">פת שחרית</span>,
+ix.xiii	{hebrew}],<note	<span lang="he">בתחלה</span>],<note
+ix.xiii	that {hebrew}	that <span lang="he">חנף</span>
+ix.xiii	and {hebrew}	and <span lang="he">חנופה</span>
+ix.xiii	id="ix.xiii-p13.2">ταμεͺον</span></span>	id="ix.xiii-p13.2">ταμεῖον</span></span>
+ix.xiii	id="ix.xiii-p31.3">μετεωρͺζειν</span></span>)	id="ix.xiii-p31.3">μετεωρίζειν</span></span>)
+ix.xiii	the {hebrew} or	the <span lang="he">הלואי</span> or
+ix.xiii	the {hebrew} of	the <span lang="he">ולואי</span> of
+ix.xiii	{hebrew}),	<span lang="he">איסתניסיה</span>),
+ix.xiv	id="ix.xiv-p13.2">ͺγκαͺνισις</span></span>	id="ix.xiv-p13.2">ἐγκαίνισις</span></span>
+ix.xiv	id="ix.xiv-p13.4">ͺγκαινισμͺς</span></span>	id="ix.xiv-p13.4">ἐγκαινισμός</span></span>
+ix.xiv	id="ix.xiv-p13.6">ͺγκαινͺζω</span></span>),	id="ix.xiv-p13.6">ἐγκαινίζω</span></span>),
+ix.xiv	id="ix.xiv-p42.2">καλͺ ͺργα</span></span>)	id="ix.xiv-p42.2">καλὰ ἔργα</span></span>)
+ix.xiv	({hebrew},	(<span lang="he">אוריאן</span>,
+ix.xv	({hebrew}),	(<span lang="he">מאי קראת</span>),
+ix.xv	Law ({hebrew}).<note	Law (<span lang="he">כלל גדול בתורה</span>).<note
+ix.xv	Hebrew ({hebrew}).	Hebrew (<span lang="he">קדש</span>).
+ix.xv	‘Pharisaism’ ({hebrew}).	‘Pharisaism’ (<span lang="he">פרוש</span>).
+ix.xv	enemy ({hebrew}).<note	enemy (<span lang="he">שונא ישראל ולא שונא א״ה</span>).<note
+ix.xv	id="ix.xv-p32.2">ͺμιθανͺ τυγχͺνοντα</span></span>,	id="ix.xv-p32.2">ἡμιθανῆ τυγχάνοντα</span></span>,
+ix.xv	id="ix.xv-p32.4">συγκυρͺα</span></span>)	id="ix.xv-p32.4">συγκυρία</span></span>)
+ix.xv	term ({hebrew}).	term (<span lang="he">מקרה</span>).
+ix.xv	id="ix.xv-p37.2">πανδοχεͺον</span></span>)	id="ix.xv-p37.2">πανδοχεῖον</span></span>)
+ix.xv	language ({hebrew}).	language (<span lang="he">פונדקא</span>).
+ix.xv	id="ix.xv-p47.2">διͺ γε</span></span>,	id="ix.xv-p47.2">διά γε</span></span>,
+ix.xv	id="ix.xv-p48.2">πͺς</span></span>).	id="ix.xv-p48.2">πᾶς</span></span>).
+ix.xvi	word ({hebrew}),	word (<span lang="he">חלד</span>),
+ix.xvi	tree ({hebrew}),	tree (<span lang="he">מעדרין</span>),
+ix.xvi	it ({hebrew}),	it (<span lang="he">מזבלין</span>),
+ix.xvi	id="ix.xvi-p36.2">καταργεͺ</span></span>.	id="ix.xvi-p36.2">καταργεῖ</span></span>.
+ix.xvi	{hebrew}).	<span lang="he">מחליד את הקרקע</span>).
+ix.xvi	id="ix.xvi-p37.2">εͺς τͺ μͺλλον</span></span>.	id="ix.xvi-p37.2">εἰς τὸ μέλλον</span></span>.
+ix.xvi	id="ix.xvi-p37.4">εͺς	id="ix.xvi-p37.4">εἰς
+ix.xvii	lights ({hebrew})	lights (<span lang="he">מדליק כמה נרות כמה פתילות</span>)
+ix.xvii	({hebrew}),	(<span lang="he">צדיקים גמורים</span>),
+ix.xvii	Him’ ({hebrew})	Him’ (<span lang="he">היתה שמחה לפניו</span>)
+ix.xvii	{hebrew},	<span lang="he">דבק</span>,
+ix.xvii	id="ix.xvii-p43.2">ͺκολλͺθη</span></span>)	id="ix.xvii-p43.2">ἐκολλήθη</span></span>)
+ix.xvii	(the {hebrew}	(the <span lang="he">בכא</span>
+ix.xvii	id="ix.xvii-p52.2">κατεφͺλησεν αͺτͺν</span></span>.</p>	id="ix.xvii-p52.2">κατεφίλησεν αὐτόν</span></span>.</p>
+ix.xviii	id="ix.xviii-p23.2">διασκορπͺζων</span></span>),	id="ix.xviii-p23.2">διασκορπίζων</span></span>),
+ix.xviii	id="ix.xviii-p23.4">διεσκͺρπισε</span></span>)	id="ix.xviii-p23.4">διεσκόρπισε</span></span>)
+ix.xviii	kind ({hebrew},	kind (<span lang="he">מָמוֹן</span>,
+ix.xviii	{hebrew}={hebrew}, {hebrew},	<span lang="he">מון</span>=<span lang="he">מני</span>, <span lang="he">מנה</span>,
+ix.xviii	from {hebrew}, but	from <span lang="he">אמן</span>, but
+ix.xviii	id="ix.xviii-p50.2">πινακͺδιον</span></span>)	id="ix.xviii-p50.2">πινακίδιον</span></span>)
+ix.xviii	id="ix.xviii-p64.3">διͺ μͺλανος καͺ καλͺμου</span></span>)	id="ix.xviii-p64.3">διὰ μέλανος καὶ καλάμου</span></span>)
+ix.xviii	good’ ({hebrew}), <scripRef	good’ (<span lang="he">טוב מאד</span>), <scripRef
+ix.xviii	good’ ({hebrew}), a	good’ (<span lang="he">טוב מות</span>), a
+ix.xviii	the {hebrew},	the <span lang="he">עור</span>,
+ix.xviii	into {hebrew},	into <span lang="he">אור</span>,
+ix.xviii	the {hebrew} from {hebrew}, rendering	the <span lang="he">י</span> from <span lang="he">ובני</span>, rendering
+ix.xviii	11</scripRef>, {hebrew},	11</scripRef>, <span lang="he">משא דומה</span>,
+ix.xviii	<i>Roma</i>, {hebrew}	<i>Roma</i>, <span lang="he">רומי</span>
+ix.xviii	Olar, {hebrew}.	Olar, <span lang="he">אולר</span>.
+ix.xviii	id="ix.xviii-p81.2">γρͺμματα</span></span><note	id="ix.xviii-p81.2">γράμματα</span></span><note
+ix.xviii	({hebrew},<note	(<span lang="he">כתב ידו</span>,<note
+ix.xviii	id="ix.xviii-p94.2">οͺρος</span></span><note	id="ix.xviii-p94.2">οὐρος</span></span><note
+ix.xviii	{hebrew}.</p>	<span lang="he">ממון דרשע</span>.</p>
+ix.xviii	Rabbinic {hebrew}	Rabbinic <span lang="he">נאמן</span>
+ix.xviii	id="ix.xviii-p110.3">πιστͺς</span></span>),	id="ix.xviii-p110.3">πιστός</span></span>),
+ix.xviii	to {hebrew})	to <span lang="he">נאמן</span>)
+ix.xviii	id="ix.xviii-p134.2">ͺβͺβλητο</span></span>)	id="ix.xviii-p134.2">ἐβέβλητο</span></span>)
+ix.xviii	id="ix.xviii-p135.2">ͺπιθυμͺν</span></span>)	id="ix.xviii-p135.2">ἐπιθυμῶν</span></span>)
+ix.xviii	receives ({hebrew})	receives (<span lang="he">מקבל</span>)
+ix.xviii	id="ix.xviii-p153.2">καͺ αͺτος</span></span>),	id="ix.xviii-p153.2">καὶ αὐτος</span></span>),
+ix.xviii	id="ix.xviii-p155.2">ͺπως</span></span>,	id="ix.xviii-p155.2">ὅπως</span></span>,
+ix.xviii	id="ix.xviii-p161.2">πεͺθω</span></span>	id="ix.xviii-p161.2">πείθω</span></span>
+ix.xix	id="ix.xix-p12.2">πρͺς τͺ δεͺν</span></span>)	id="ix.xix-p12.2">πρὸς τὸ δεῖν</span></span>)
+ix.xix	id="ix.xix-p13.2">αͺτοͺς</span></span>	id="ix.xix-p13.2">αὐτούς</span></span>
+ix.xix	id="ix.xix-p15.2">οͺ μͺ</span></span>]	id="ix.xix-p15.2">οὐ μή</span></span>]
+ix.xix	id="ix.xix-p62.2">παͺ ͺκεͺνον</span></span>].	id="ix.xix-p62.2">παρ’ ἐκεῖνον</span></span>].
+ix.xix	id="ix.xix-p81.2">διασαφεͺν</span></span>)	id="ix.xix-p81.2">διασαφεῖν</span></span>)
+ix.xx	id="ix.xx-p23.3">ͺνομͺα</span></span>)	id="ix.xx-p23.3">ἀνομία</span></span>)
+ix.xx	id="ix.xx-p24.2">ͺδικͺα</span></span>).	id="ix.xx-p24.2">ἀδικία</span></span>).
+ix.xx	id="ix.xx-p35.2">πορεͺεσθαι</span></span>,	id="ix.xx-p35.2">πορεύεσθαι</span></span>,
+ix.xx	be {hebrew}.</p>	be <span lang="he">מחרא דמחר</span>.</p>
+ix.xx	Talmud: {hebrew}	Talmud: <span lang="he">במאי מלחי לה</span>
+ix.xx	spoiled] {hebrew}.</p>	spoiled] <span lang="he">מילחא כי סרי׳</span>.</p>
+ix.xxi	regard {hebrew}	regard <span lang="he">בי טמיא</span>
+ix.xxi	{hebrew},	<span lang="he">בי טעמא</span>,
+ix.xxi	id="ix.xxi-p91">{hebrew}.</p>	id="ix.xxi-p91"><span lang="he">דומום</span>.</p>
+ix.xxi	({hebrew})	(<span lang="he">בעל נחמות</span>)
+ix.xxi	like {hebrew}	like <span lang="he">הַבָּא</span>
+ix.xxi	or {hebrew}	or <span lang="he">האתי</span>
+ix.xxi	id="ix.xxi-p120.2">ͺδͺκρυσεν</span></span>),	id="ix.xxi-p120.2">ἐδάκρυσεν</span></span>),
+ix.xxi	id="ix.xxi-p120.4">ͺκλαυσεν</span></span>)	id="ix.xxi-p120.4">ἔκλαυσεν</span></span>)
+ix.xxii	{hebrew}.	<span lang="he">נָכְרִי</span>.
+ix.xxii	({hebrew},	(<span lang="he">הקדיחה תבשילו</span>,
+ix.xxii	public’ ({hebrew})	public’ (<span lang="he">ברבים</span>)
+ix.xxii	{hebrew}]<note	<span lang="he">מרישא</span>]<note
+ix.xxii	({hebrew}),	(<span lang="he">צדוקי גואזא</span>),
+ix.xxiii	({hebrew}).	(<span lang="he">טובו של עולם</span>).
+ix.xxiii	id="ix.xxiii-p11.2">ͺν ͺστͺ τͺ ͺγαθͺν</span></span>	id="ix.xxiii-p11.2">ἓν ἐστὶ τὸ ἀγαθὸν</span></span>
+ix.xxiii	id="ix.xxiii-p11.4">εͺς ͺστͺν ͺ ͺγαθͺς</span></span>	id="ix.xxiii-p11.4">εἵς ἐστὶν ὁ ἀγαθός</span></span>
+ix.xxiii	world ({hebrew})	world (<span lang="he">מחדש את עולמו</span>)
+ix.xxiv	id="ix.xxiv-p20.2">καταλͺω</span></span>,	id="ix.xxiv-p20.2">καταλύω</span></span>,
+ix.xxiv	id="ix.xxiv-p20.5">κατͺλυμα.</span></span></p>	id="ix.xxiv-p20.5">κατάλυμα.</span></span></p>
+ix.xxiv	({hebrew}	(<span lang="he">לִיטְרָא</span>
+ix.xxiv	{hebrew})	<span lang="he">ליטרתא</span>)
+ix.xxiv	id="ix.xxiv-p49.2">πιστικͺ</span></span>	id="ix.xxiv-p49.2">πιστική</span></span>
+ix.xxiv	id="ix.xxiv-p56.2">κατͺχεεν αͺτοͺ</span></span>	id="ix.xxiv-p56.2">κατέχεεν αὐτοῦ</span></span>
+x.i	id="x.i-p33.2">῾Ωσαννͺ</span></span>	id="x.i-p33.2">῾Ωσαννά</span></span>
+x.i	represents {hebrew}	represents <span lang="he">הוֹשִׁיעָה נָּא</span>
+x.i	pronunciation {hebrew}	pronunciation <span lang="he">הוֹשַׁע נָּא</span>
+x.i	{hebrew},	<span lang="he">עלמא</span>,
+x.i	or {hebrew}	or <span lang="he">כולי עלמא</span>
+x.i	id="x.i-p41.2">ͺδͺκρυσεν</span></span>),	id="x.i-p41.2">ἐδάκρυσεν</span></span>),
+x.i	id="x.i-p41.4">ͺκλαυσεν</span></span>).	id="x.i-p41.4">ἔκλαυσεν</span></span>).
+x.ii	id="x.ii-p5.2">πρωͺ</span></span>,	id="x.ii-p5.2">πρωΐ</span></span>,
+x.ii	id="x.ii-p6.2">ͺδͺν συκͺν μιͺν,</span></span>	id="x.ii-p6.2">ἰδὼν συκῆν μιάν,</span></span>
+x.ii	({hebrew});	(<span lang="he">טורי</span>);
+x.ii	latter ({hebrew})	latter (<span lang="he">עוקר הרים</span>)
+x.ii	({hebrew}).	(<span lang="he">משיב דבר מתוך דבר</span>).
+x.iii	id="x.iii-p45.2">ͺξεθαͺμαζον</span></span>,	id="x.iii-p45.2">ἐξεθαύμαζον</span></span>,
+x.iii	id="x.iii-p54.2">βͺος</span></span>),	id="x.iii-p54.2">βίος</span></span>),
+x.iii	({hebrew}).<note	(<span lang="he">סלק מן העולם</span>).<note
+x.iii	{hebrew},	<span lang="he">שעה</span>,
+x.iii	the {hebrew}	the <span lang="he">שר העולם</span>
+x.iii	designation {hebrew}	designation <span lang="he">נער</span>
+x.iv	fate ({hebrew})	fate (<span lang="he">מזל</span>)
+x.iv	id="x.iv-p55.2">ͺφͺμωσε</span></span>	id="x.iv-p55.2">ἐφίμωσε</span></span>
+x.iv	id="x.iv-p62.2">ͺγαπͺσεις</span></span>	id="x.iv-p62.2">ἀγαπήσεις</span></span>
+x.iv	id="x.iv-p62.4">φιλεͺν</span></span>,	id="x.iv-p62.4">φιλεῖν</span></span>,
+x.iv	id="x.iv-p62.6">φιλͺα</span></span>	id="x.iv-p62.6">φιλία</span></span>
+x.iv	id="x.iv-p62.9">φιλεͺν</span></span>	id="x.iv-p62.9">φιλεῖν</span></span>
+x.iv	id="x.iv-p62.11">ψυχͺ</span></span>	id="x.iv-p62.11">ψυχή</span></span>
+x.iv	id="x.iv-p62.14">μͺ φιλεͺν τͺν κͺριο</span></span>	id="x.iv-p62.14">μὴ φιλεῖν τὸν κύριο</span></span>
+x.iv	({hebrew}).	(<span lang="he">תלוין</span>).
+x.iv	id="x.iv-p82.2">δεσμεͺω</span></span>)	id="x.iv-p82.2">δεσμεύω</span></span>)
+x.iv	points’ {hebrew}	points’ <span lang="he">י״ח דבר</span>
+x.iv	{hebrew},	<span lang="he">בָּרוּךְ</span>,
+x.iv	id="x.iv-p152.2">Βαροͺχ</span></span>,	id="x.iv-p152.2">Βαρούχ</span></span>,
+x.iv	and {hebrew}	and <span lang="he">בֶּרֶכְיָה</span>
+x.iv	id="x.iv-p152.4">Βαραχͺας</span></span>.	id="x.iv-p152.4">Βαραχίας</span></span>.
+x.iv	id="x.iv-p152.7">ͺν μͺπͺ</span></span>)	id="x.iv-p152.7">ἐν μέσῳ</span></span>)
+x.v	id="x.v-p12.2">ͺμα πρωͺ</span></span>),	id="x.v-p12.2">ἅμα πρωΐ</span></span>),
+x.v	id="x.v-p20.2">ͺποͺησαν</span></span>,	id="x.v-p20.2">ἐποίησαν</span></span>,
+x.v	id="x.v-p20.4">ͺραν,</span></span>	id="x.v-p20.4">ὥραν,</span></span>
+x.v	Hebrew {hebrew}	Hebrew <span lang="he">עשה</span>
+x.v	id="x.v-p21.2">θͺλω</span></span>)	id="x.v-p21.2">θέλω</span></span>)
+x.v	id="x.v-p42.3">τͺκνον</span></span>)	id="x.v-p42.3">τέκνον</span></span>)
+x.v	nay, {hebrew}	nay, <span lang="he">כשרציתי לא רצית עכשיו שאתה רוצה איני רוצה</span>
+x.v	id="x.v-p51.2">ͺπολͺνιον</span></span>),	id="x.v-p51.2">ὑπολήνιον</span></span>),
+x.v	from {hebrew})	from <span lang="he">חכר</span>)
+x.v	<i>hoc</i>, {hebrew})	<i>hoc</i>, <span lang="he">זֹאת</span>)
+x.v	id="x.v-p68.3">αͺτη</span></span>)	id="x.v-p68.3">αὕτη</span></span>)
+x.v	id="x.v-p86.2">ͺριστον</span></span>,	id="x.v-p86.2">ἄριστον</span></span>,
+x.v	id="x.v-p93.2">ͺνακειμͺνων</span></span>).	id="x.v-p93.2">ἀνακειμένων</span></span>).
+x.v	id="x.v-p94.3">διακͺνοις -</span></span>	id="x.v-p94.3">διακόνοις -</span></span>
+x.v	id="x.v-p94.5">δοͺλοις</span></span>),	id="x.v-p94.5">δούλοις</span></span>),
+x.vi	id="x.vi-p12.2">τͺς συντελεͺας τοͺ αͺωνος.</span></span>	id="x.vi-p12.2">τῆς συντελείας τοῦ αἰωνος.</span></span>
+x.vi	id="x.vi-p12.4">παρουσͺα</span></span>).	id="x.vi-p12.4">παρουσία</span></span>).
+x.vi	({hebrew}).	(<span lang="he">ימות המשיח</span>).
+x.vi	id="x.vi-p125.2">καͺ αͺτͺς βασιλεͺς δͺκαιος διδακτͺς ͺπͺ Θεοͺ ͺπ’ αͺτοͺς</span></span>.</p>	id="x.vi-p125.2">καὶ αὐτὸς βασιλεὺς δίκαιος διδακτὸς ὑπὸ Θεοῦ ἐπ’ αὐτούς</span></span>.</p>
+x.vi	id="x.vi-p142.3">ͺ ͺπͺλεια τοͺ ͺμαρτωλοͺ εͺς τͺν αͺͺνα,</span></span>	id="x.vi-p142.3">ἡ ἀπώλεια τοῦ ἁμαρτωλοῦ εἰς τὸν αἰῶνα,</span></span>
+x.vi	id="x.vi-p142.5">αͺτη μερͺς τͺν ͺμαρτωλͺν εͺς τͺν αͺͺνα</span></span>.	id="x.vi-p142.5">αὕτη μερὶς τῶν ἁμαρτωλῶν εἰς τὸν αἰῶνα</span></span>.
+x.vi	id="x.vi-p142.8">διͺ τοͺτο ͺ κληρονομͺα αͺτων ͺδης καͺ σκͺτος καͺ ͺπͺλεια.</span></span></p>	id="x.vi-p142.8">διὰ τοῦτο ἡ κληρονομία αὐτων ἅδης καὶ σκότος καὶ ἀπώλεια.</span></span></p>
+x.vi	id="x.vi-p152.2">ͺρχͺ ͺδͺνων</span></span>,	id="x.vi-p152.2">ἀρχὴ ὠδίνων</span></span>,
+x.vi	id="x.vi-p165.3">τͺτε</span></span>	id="x.vi-p165.3">τότε</span></span>
+x.vi	id="x.vi-p194.2">θͺρος</span></span>=’harvest’).	id="x.vi-p194.2">θέρος</span></span>=’harvest’).
+x.vi	id="x.vi-p201.2">παραλαμβͺνεται</span></span>,	id="x.vi-p201.2">παραλαμβάνεται</span></span>,
+x.vii	id="x.vii-p13.2">αͺτͺν</span></span>	id="x.vii-p13.2">αὐτῶν</span></span>
+x.vii	id="x.vii-p13.4">ͺαυτͺν</span></span>.</p>	id="x.vii-p13.4">ἑαυτῶν</span></span>.</p>
+x.vii	id="x.vii-p14.2">αͺτͺν</span></span>	id="x.vii-p14.2">αὐτῶν</span></span>
+x.vii	id="x.vii-p16.3">αͺτινες</span></span>]<note	id="x.vii-p16.3">αἵτινες</span></span>]<note
+x.vii	id="x.vii-p21.2">Μͺποτε</span></span>.	id="x.vii-p21.2">Μήποτε</span></span>.
+x.vii	id="x.vii-p22.2">οͺ μͺ</span></span>,	id="x.vii-p22.2">οὐ μή</span></span>,
+x.vii	id="x.vii-p29.2">κατͺ τͺν ͺδͺαν δͺναμιν.</span></span></p>	id="x.vii-p29.2">κατὰ τὴν ἰδίαν δύναμιν.</span></span></p>
+x.vii	id="x.vii-p33.2">ͺκͺρδησεν</span></span>	id="x.vii-p33.2">ἐκέρδησεν</span></span>
+x.vii	id="x.vii-p33.4">ͺποͺησεν</span></span>,	id="x.vii-p33.4">ἐποίησεν</span></span>,
+x.vii	id="x.vii-p33.6">ͺκͺρδησεν</span></span>	id="x.vii-p33.6">ἐκέρδησεν</span></span>
+x.vii	id="x.vii-p35.2">συναͺρει λͺγον</span></span>,	id="x.vii-p35.2">συναίρει λόγον</span></span>,
+x.vii	id="x.vii-p36.2">ͺπ᾽ αͺτοͺς</span></span>	id="x.vii-p36.2">ἐπ᾽ αὐτοῖς</span></span>
+x.vii	id="x.vii-p39.2">διασκορπͺζειν</span></span>	id="x.vii-p39.2">διασκορπίζειν</span></span>
+x.vii	{hebrew}	<span lang="he">זרה</span>
+x.vii	id="x.vii-p42.2">τραπεζͺτης</span></span>).	id="x.vii-p42.2">τραπεζίτης</span></span>).
+x.vii	id="x.vii-p47.2">περισσευθͺσεται.</span></span></p>	id="x.vii-p47.2">περισσευθήσεται.</span></span></p>
+x.vii	id="x.vii-p48.2">τοͺ δͺ μͺ ͺχοντος.</span></span></p>	id="x.vii-p48.2">τοῦ δὲ μὴ ἔχοντος.</span></span></p>
+x.viii	id="x.viii-p26.3">κυβͺρνησις</span></span>).<note	id="x.viii-p26.3">κυβέρνησις</span></span>).<note
+x.ix	id="x.ix-p26.2">τͺν δεͺνα</span></span>).	id="x.ix-p26.2">τὸν δεῖνα</span></span>).
+x.ix	id="x.ix-p33.2">κατͺλυμα</span></span>	id="x.ix-p33.2">κατάλυμα</span></span>
+x.x	id="x.x-p42.2">βͺλλειν</span></span>)	id="x.x-p42.2">βάλλειν</span></span>)
+x.x	id="x.x-p57.2">ͺποδειγμα</span></span>.	id="x.x-p57.2">ὑπόδειγμα</span></span>.
+x.x	id="x.x-p58.2">ͺφεͺλετε</span></span>.</p>	id="x.x-p58.2">ὀφείλετε</span></span>.</p>
+x.x	id="x.x-p59.2">μακͺριοι</span></span>.</p>	id="x.x-p59.2">μακάριοι</span></span>.</p>
+x.x	id="x.x-p64">{hebrew}	id="x.x-p64"><span lang="he">רבי אבי ואדוני</span>
+x.x	{hebrew}.</p>	<span lang="he">רבי ומורי</span>.</p>
+x.x	id="x.x-p73.2">ͺνα</span></span>	id="x.x-p73.2">ἵνα</span></span>
+x.x	id="x.x-p73.4">ͺκβατικͺς</span></span>,	id="x.x-p73.4">ἐκβατικῶς</span></span>,
+x.x	id="x.x-p73.6">ͺνα</span></span>	id="x.x-p73.6">ἵνα</span></span>
+x.x	id="x.x-p73.8">ͺκβατικͺς</span></span>	id="x.x-p73.8">ἐκβατικῶς</span></span>
+x.x	id="x.x-p73.10">τελικͺς</span></span>	id="x.x-p73.10">τελικῶς</span></span>
+x.x	id="x.x-p73.12">ͺνα</span></span>	id="x.x-p73.12">ἵνα</span></span>
+x.xi	id="x.xi-p36.2">καͺ μονͺν παρ’ αͺτͺ ποιησͺμεθα</span></span>.	id="x.xi-p36.2">καὶ μονὴν παρ’ αὐτῶ ποιησόμεθα</span></span>.
+x.xi	id="x.xi-p54.2">αͺρει - καθαͺρει</span></span>:	id="x.xi-p54.2">αἴρει - καθαίρει</span></span>:
+x.xi	id="x.xi-p61.2">ͺν τͺ ͺγͺπͺ τͺ ͺμͺ</span></span>).’	id="x.xi-p61.2">ἐν τῇ ἀγάπῃ τῇ ἐμῇ</span></span>).’
+x.xi	id="x.xi-p63.3">ͺ χαρͺ ͺ ͺμͺ</span></span>)	id="x.xi-p63.3">ἡ χαρὰ ἡ ἐμή</span></span>)
+x.xi	id="x.xi-p88.2">ͺλͺγχω</span></span>	id="x.xi-p88.2">ἐλέγχω</span></span>
+x.xi	id="x.xi-p91.3">οͺκͺτι θεωρεͺτͺ με</span></span>),	id="x.xi-p91.3">οὐκέτι θεωρεῖτέ με</span></span>),
+x.xi	id="x.xi-p91.5">ͺψεσθͺ με</span></span>),	id="x.xi-p91.5">ὄψεσθέ με</span></span>),
+x.xi	id="x.xi-p95.2">ͺμͺ οͺκ ͺρωτͺσετε</span></span>).<note	id="x.xi-p95.2">ἐμὲ οὐκ ἐρωτήσετε</span></span>).<note
+x.xi	id="x.xi-p96.3">αͺτͺσητε</span></span>),	id="x.xi-p96.3">αἰτήσητε</span></span>),
+x.xi	id="x.xi-p98.2">παͺͺησͺα</span></span>)	id="x.xi-p98.2">παῤῥησία</span></span>)
+x.xi	id="x.xi-p98.7">ͺρωτͺσω περͺ ͺμͺν</span></span>).	id="x.xi-p98.7">ἐρωτήσω περὶ ὑμῶν</span></span>).
+x.xi	id="x.xi-p99.2">ͺκ τοͺ πατρͺς</span></span>.	id="x.xi-p99.2">ἐκ τοῦ πατρός</span></span>.
+x.xi	id="x.xi-p102.2">παρͺ</span></span>,	id="x.xi-p102.2">παρά</span></span>,
+x.xi	id="x.xi-p102.4">ͺκ</span></span>,	id="x.xi-p102.4">ἐκ</span></span>,
+x.xi	id="x.xi-p102.6">ͺπͺ</span></span>.</p>	id="x.xi-p102.6">ἀπό</span></span>.</p>
+x.xi	id="x.xi-p115.2">πͺν</span></span>)	id="x.xi-p115.2">πᾶν</span></span>)
+x.xi	id="x.xi-p122.3">ͺν</span></span>),	id="x.xi-p122.3">ἕν</span></span>),
+x.xi	id="x.xi-p123.2">ͺφͺλαξα</span></span>)	id="x.xi-p123.2">ἐφύλαξα</span></span>)
+x.xi	id="x.xi-p124.3">τͺν χαρͺν τͺν ͺμͺν</span></span>),	id="x.xi-p124.3">τὴν χαρὰν τὴν ἐμήν</span></span>),
+x.xi	id="x.xi-p125.2">ͺκ</span></span>].	id="x.xi-p125.2">ἐκ</span></span>].
+x.xi	id="x.xi-p125.4">τηρͺσͺς</span></span>]	id="x.xi-p125.4">τηρήσῃς</span></span>]
+x.xi	id="x.xi-p128.2">ͺ λͺγος ͺ σͺς</span></span>)	id="x.xi-p128.2">ὁ λόγος ὁ σός</span></span>)
+x.xi	id="x.xi-p131.2">ͺν ͺληθεͺα</span></span>).</p>	id="x.xi-p131.2">ἐν ἀληθείᾳ</span></span>).</p>
+x.xii	id="x.xii-p4.2">χωρͺον</span></span>),	id="x.xii-p4.2">χωρίον</span></span>),
+x.xii	id="x.xii-p12.3">ͺξͺτͺσατο</span></span>]	id="x.xii-p12.3">ἐξῃτήσατο</span></span>]
+x.xii	id="x.xii-p34.2">ͺδημονεͺν</span></span>)	id="x.xii-p34.2">ἀδημονεῖν</span></span>)
+x.xii	id="x.xii-p34.4">ψυχͺ</span></span>)	id="x.xii-p34.4">ψυχή</span></span>)
+x.xii	id="x.xii-p36.3">ͺπεσπͺσθη</span></span>),	id="x.xii-p36.3">ἀπεσπάσθη</span></span>),
+x.xii	id="x.xii-p43.2">ͺπͺ τͺς εͺλαβεͺας</span></span>	id="x.xii-p43.2">ἀπὸ τῆς εὐλαβείας</span></span>
+x.xii	id="x.xii-p49.2">πρͺθυμον</span></span>).</p>	id="x.xii-p49.2">πρόθυμον</span></span>).</p>
+x.xii	id="x.xii-p59.2">σπεͺρα</span></span>)	id="x.xii-p59.2">σπεῖρα</span></span>)
+x.xii	{hebrew}	<span lang="he">מלך</span>
+x.xii	id="x.xii-p88.2">σινδͺν.</span></span>	id="x.xii-p88.2">σινδών.</span></span>
+x.xiii	id="x.xiii-p17.3">ͺπͺστειλεν</span></span>	id="x.xiii-p17.3">ἀπέστειλεν</span></span>
+x.xiii	id="x.xiii-p17.5">οͺν</span></span>	id="x.xiii-p17.5">οὖν</span></span>
+x.xiii	id="x.xiii-p17.7">ͺπͺστειλεν</span></span>	id="x.xiii-p17.7">ἀπέστειλεν</span></span>
+x.xiii	id="x.xiii-p17.9">οͺν</span></span>,	id="x.xiii-p17.9">οὖν</span></span>,
+x.xiii	id="x.xiii-p25.2">τͺ κͺσμω</span></span>	id="x.xiii-p25.2">τῶ κόσμω</span></span>
+x.xiii	id="x.xiii-p25.4">παρρησͺα</span></span>	id="x.xiii-p25.4">παρρησία</span></span>
+x.xiii	id="x.xiii-p25.6">τͺ κͺσμω</span></span>	id="x.xiii-p25.6">τῶ κόσμω</span></span>
+x.xiii	id="x.xiii-p96.2">συνͺδριον</span></span>’	id="x.xiii-p96.2">συνέδριον</span></span>’
+x.xiii	id="x.xiii-p104">{hebrew}</p>	id="x.xiii-p104"><span lang="he">סברי מרנן והם אומרים אם לחיים לחיים ואם למיתה למיתה</span></p>
+x.xiv	id="x.xiv-p11.2">φαγεͺν τͺ πͺσχα</span></span>,’	id="x.xiv-p11.2">φαγεῖν τὸ πάσχα</span></span>,’
+x.xiv	id="x.xiv-p20">{hebrew}.	id="x.xiv-p20"><span lang="he">יום טוב הראשון של פסח</span>.
+x.xiv	id="x.xiv-p40.2">ͺνͺπεμψεν</span></span>.	id="x.xiv-p40.2">ἀνέπεμψεν</span></span>.
+x.xiv	id="x.xiv-p49.2">μετανοͺω</span></span>;	id="x.xiv-p49.2">μετανοέω</span></span>;
+x.xiv	id="x.xiv-p49.4">μεταμͺλομαι</span></span>,	id="x.xiv-p49.4">μεταμέλομαι</span></span>,
+x.xiv	id="x.xiv-p51.2">ναͺς</span></span>	id="x.xiv-p51.2">ναός</span></span>
+x.xiv	id="x.xiv-p52.2">ͺͺψας</span></span>	id="x.xiv-p52.2">ῥίψας</span></span>
+x.xiv	id="x.xiv-p54.2">ͺνεχͺρησε</span></span>.</p>	id="x.xiv-p54.2">ἀνεχώρησε</span></span>.</p>
+x.xiv	id="x.xiv-p74.2">ͺθͺος ͺπͺ τοͺ αͺματος</span></span>	id="x.xiv-p74.2">ἀθῶος ἀπὸ τοῦ αἵματος</span></span>
+x.xiv	{hebrew}.</p>	<span lang="he">נָקִי מִדָּם</span>.</p>
+x.xiv	<i>Wünsche</i> ({hebrew})	<i>Wünsche</i> (<span lang="he">גב הבית</span>)
+x.xiv	<i>Gabbath</i> ({hebrew})	<i>Gabbath</i> (<span lang="he">גַּבַּת</span>)
+x.xiv	id="x.xiv-p90.2">παρασκευͺ τοͺ πͺσχα</span></span>	id="x.xiv-p90.2">παρασκευὴ τοῦ πάσχα</span></span>
+x.xiv	id="x.xiv-p90.4">παρασκευͺ</span></span>,	id="x.xiv-p90.4">παρασκευή</span></span>,
+x.xiv	id="x.xiv-p92.2">ͺκͺθισεν</span></span>	id="x.xiv-p92.2">ἐκάθισεν</span></span>
+x.xv	id="x.xv-p39.2">φͺρουσιν</span></span>.</p>	id="x.xv-p39.2">φέρουσιν</span></span>.</p>
+x.xv	id="x.xv-p42.2">ͺκͺπτοντο καͺ ͺθρͺνουν αͺτͺν</span></span>.	id="x.xv-p42.2">ἐκόπτοντο καὶ ἐθρήνουν αὐτόν</span></span>.
+x.xv	id="x.xv-p42.4">κͺπτεσθαι	id="x.xv-p42.4">κόπτεσθαι
+x.xv	id="x.xv-p42.6">θρηνεͺν	id="x.xv-p42.6">θρηνεῖν
+x.xv	<i>Chomets</i> ({hebrew})	<i>Chomets</i> (<span lang="he">חוֹמֶץ</span>)
+x.xv	when {hebrew}	when <span lang="he">לבונה</span>
+x.xv	into {hebrew} -	into <span lang="he">לענה</span> -
+x.xv	the {hebrew}	the <span lang="he">בו</span>
+x.xv	{hebrew}.</p>	<span lang="he">ע</span>.</p>
+x.xv	id="x.xv-p59.2">ͺ βασιλεͺς τͺν ᾽Ιουδαͺων οͺτος</span></span>.</p>	id="x.xv-p59.2">ὁ βασιλεὺς τῶν ᾽Ιουδαίων οὗτος</span></span>.</p>
+x.xv	dihudaey</i> ({hebrew}	dihudaey</i> (<span lang="he">יֵשׁוּ הַנּוֹצְרִי</span>
+x.xv	else {hebrew}	else <span lang="he">ישוע הנצרי</span>
+x.xv	- {hebrew}).	- <span lang="he">מַלְכָּא דִיהוּדָאֵי</span>).
+x.xv	id="x.xv-p101.2">οͺͺ</span></span>	id="x.xv-p101.2">οὐᾶ</span></span>
+x.xv	id="x.xv-p101.4">ͺ καταλͺων</span></span>	id="x.xv-p101.4">ὁ καταλύων</span></span>
+x.xv	id="x.xv-p104.2">στεγανͺς</span></span>,	id="x.xv-p104.2">στεγανός</span></span>,
+x.xv	id="x.xv-p104.4">δυσμͺ</span></span>	id="x.xv-p104.4">δυσμή</span></span>
+x.xv	({hebrew}).	(<span lang="he">פרדס</span>).
+x.xv	<i>Ilpha</i> ({hebrew}),	<i>Ilpha</i> (<span lang="he">אילפא</span>),
+x.xv	<i>Chilphai</i> ({hebrew}),	<i>Chilphai</i> (<span lang="he">חילפיי</span>),
+x.xv	id="x.xv-p143.2">αͺωνͺαν λͺτρωσιν,</span></span>	id="x.xv-p143.2">αἰωνίαν λύτρωσιν,</span></span>
+x.xv	id="x.xv-p144.2">λͺτρον,</span></span>	id="x.xv-p144.2">λύτρον,</span></span>
+x.xv	id="x.xv-p147.2">ͺντͺλυτρον ͺπͺρ πͺντων</span></span>	id="x.xv-p147.2">ἀντίλυτρον ὑπὲρ πάντων</span></span>
+x.xv	id="x.xv-p148.2">ͺπͺρ πͺντων</span></span>,	id="x.xv-p148.2">ὑπὲρ πάντων</span></span>,
+x.xv	id="x.xv-p171.2">τͺ πνεͺμα</span></span>).</p>	id="x.xv-p171.2">τὸ πνεῦμα</span></span>).</p>
+x.xv	id="x.xv-p174.2">παρατͺθημι</span></span>	id="x.xv-p174.2">παρατίθημι</span></span>
+x.xv	id="x.xv-p194.2">ͺρͺτησαν</span></span>,	id="x.xv-p194.2">ἠρώτησαν</span></span>,
+x.xv	id="x.xv-p194.5">σκελοκοπͺα</span></span>)	id="x.xv-p194.5">σκελοκοπία</span></span>)
+x.xv	id="x.xv-p213.2">εͺσχͺμων</span></span>	id="x.xv-p213.2">εὐσχήμων</span></span>
+x.xv	id="x.xv-p215.3">βουλευτͺς</span></span>.	id="x.xv-p215.3">βουλευτής</span></span>.
+x.xv	id="x.xv-p217.2">τολμͺσας.</span></span></p>	id="x.xv-p217.2">τολμήσας.</span></span></p>
+x.xv	id="x.xv-p219.2">ͺμͺρα παρασκευͺς</span></span>	id="x.xv-p219.2">ἡμέρα παρασκευῆς</span></span>
+x.xv	id="x.xv-p231.2">λͺτρας</span></span>),	id="x.xv-p231.2">λίτρας</span></span>),
+x.xvi	id="x.xvi-p24.2">ͺστορͺω</span></span>.</p>	id="x.xvi-p24.2">ἱστορέω</span></span>.</p>
+x.xvii	id="x.xvii-p3.2">ͺψͺ σαββͺτων</span></span>	id="x.xvii-p3.2">ὀψὲ σαββάτων</span></span>
+x.xvii	id="x.xvii-p8.2">μͺασαββͺτων</span></span>,	id="x.xvii-p8.2">μίασαββάτων</span></span>,
+x.xvii	{hebrew}.</p>	<span lang="he">אחד בשבת</span>.</p>
+x.xvii	id="x.xvii-p27.2">(βλͺπει)</span></span>	id="x.xvii-p27.2">(βλέπει)</span></span>
+x.xvii	id="x.xvii-p27.4">θεωρεͺ</span></span>)	id="x.xvii-p27.4">θεωρεῖ</span></span>)
+x.xvii	id="x.xvii-p28.2">θεωρεͺ</span></span>),	id="x.xvii-p28.2">θεωρεῖ</span></span>),
+x.xvii	id="x.xvii-p30.2">θεωρεͺ</span></span>)	id="x.xvii-p30.2">θεωρεῖ</span></span>)
+x.xvii	id="x.xvii-p53.2">ͺς ͺγͺνετο</span></span>	id="x.xvii-p53.2">ὃς ἐγένετο</span></span>
+x.xvii	id="x.xvii-p63.3">θεωρεͺν)</span></span>	id="x.xvii-p63.3">θεωρεῖν)</span></span>
+x.xvii	id="x.xvii-p69.2">ͺπͺσταλκͺν με</span></span>)	id="x.xvii-p69.2">ἀπέσταλκέν με</span></span>)
+x.xvii	id="x.xvii-p69.4">πͺμπω ͺμͺς</span></span>).	id="x.xvii-p69.4">πέμπω ὑμᾶς</span></span>).
+x.xvii	id="x.xvii-p69.6">ͺποστͺλλω</span></span>,	id="x.xvii-p69.6">ἀποστέλλω</span></span>,
+x.xvii	id="x.xvii-p69.8">πͺμπω</span></span>	id="x.xvii-p69.8">πέμπω</span></span>
+x.xvii	id="x.xvii-p104.2">ͺγαπͺς με</span></span>,	id="x.xvii-p104.2">ἀγαπᾷς με</span></span>,
+x.xvii	id="x.xvii-p104.4">σͺ οͺδας ͺτι φλͺ σε</span></span>.</p>	id="x.xvii-p104.4">σὺ οἶδας ὅτι φλῶ σε</span></span>.</p>
+x.xvii	id="x.xvii-p105.2">ποͺμαινε</span></span>]	id="x.xvii-p105.2">ποίμαινε</span></span>]
+x.xvii	id="x.xvii-p106.2">γινͺσκεις</span></span>.</p>	id="x.xvii-p106.2">γινώσκεις</span></span>.</p>
+xi.ii	id="xi.ii-p4.2">Βͺλος Καταλλαγͺς</span></span>	id="xi.ii-p4.2">Βίβλος Καταλλαγῆς</span></span>
+xi.ii	id="xi.ii-p9.2">τοπος,</span></span>	id="xi.ii-p9.2">τόπος,</span></span>
+xi.ii	word {hebrew}.	word <span lang="he">מָקוֹם</span>.
+xi.ii	designated {hebrew}	designated <span lang="he">מָקוֹם</span>
+xi.ii	id="xi.ii-p10.9">τͺς μεγαλοπρεποͺς δͺξης</span></span>)	id="xi.ii-p10.9">τῆς μεγαλοπρεποῦς δόξης</span></span>)
+xi.ii	id="xi.ii-p11.2">δͺξα</span></span>	id="xi.ii-p11.2">δόξα</span></span>
+xi.ii	Testament {hebrew}.	Testament <span lang="he">כבוד יי</span>.
+xi.ii	‘Philoxenus,’ {hebrew}	‘Philoxenus,’ <span lang="he">אהב הגר</span>
+xi.ii	id="xi.ii-p30.2">μͺθησις, ͺσκησις, εͺφυͺα</span></span>)	id="xi.ii-p30.2">μάθησις, ἄσκησις, εὐφυΐα</span></span>)
+xi.ii	id="xi.ii-p30.4">μͺση</span></span>)	id="xi.ii-p30.4">μέση</span></span>)
+xi.ii	id="xi.ii-p30.6">ͺγκͺκλιος παιδεͺα</span></span>).	id="xi.ii-p30.6">ἐγκύκλιος παιδεία</span></span>).
+xi.ii	id="xi.ii-p30.8">φιλοσοφͺα</span></span>)	id="xi.ii-p30.8">φιλοσοφία</span></span>)
+xi.ii	id="xi.ii-p32.2">φρͺνησις</span></span>);	id="xi.ii-p32.2">φρόνησις</span></span>);
+xi.ii	id="xi.ii-p32.4">ͺνδρͺα</span></span>);	id="xi.ii-p32.4">ἀνδρία</span></span>);
+xi.ii	id="xi.ii-p32.6">ͺπιθυμͺα</span></span>),	id="xi.ii-p32.6">ἐπιθυμία</span></span>),
+xi.ii	id="xi.ii-p32.8">δικαιοσͺνη</span></span>).	id="xi.ii-p32.8">δικαιοσύνη</span></span>).
+xi.iv	called {hebrew}	called <span lang="he">משירי כנסת הגדולה</span>
+xi.iv	from {hebrew},	from <span lang="he">מקב</span>,
+xi.iv	Chaldee {hebrew},	Chaldee <span lang="he">מקבא</span>,
+xi.iv	a {hebrew},	a <span lang="he">כ</span>,
+xi.iv	{hebrew}.</p>	<span lang="he">ק</span>.</p>
+xi.iv	id="xi.iv-p24">{hebrew}.	id="xi.iv-p24"><span lang="he">חשמנאים</span>.
+xi.iv	word {hebrew} (‘princes’	word <span lang="he">חשמנים</span> (‘princes’
+xi.iv	word {hebrew} by	word <span lang="he">חבר</span> by
+xi.iv	the {hebrew}	the <span lang="he">רביעית</span>
+xi.iv	id="xi.iv-p68.2">ͺριστοι</span></span>).	id="xi.iv-p68.2">ἄριστοι</span></span>).
+xi.iv	(={hebrew}),	(=<span lang="he">סרבת סרבני אל</span>),
+xi.iv	id="xi.iv-p74.2">σαρβͺδ</span></span>	id="xi.iv-p74.2">σαρβήδ</span></span>
+xi.iv	id="xi.iv-p74.4">σαφαρβͺδ</span></span>,	id="xi.iv-p74.4">σαφαρβήδ</span></span>,
+xi.iv	({hebrew})	(<span lang="he">שר</span>)
+xi.v	been {hebrew}	been <span lang="he">מפי הגבורה</span>
+xi.v	was {hebrew}	was <span lang="he">מפי עצמו</span>
+xi.v	id="xi.v-p34.2">ͺντιλεγͺμενα</span></span>.	id="xi.v-p34.2">ἀντιλεγόμενα</span></span>.
+xi.v	Name</i> {hebrew}	Name</i> <span lang="he">יה״ו</span>
+xi.v	with</i> {hebrew}. <i>Six:	with</i> <span lang="he">יה״ו</span>. <i>Six:
+xi.v	with</i> {hebrew}. <i>Seven:	with</i> <span lang="he">יו״ה</span>. <i>Seven:
+xi.v	with</i> {hebrew}. <i>Eight:	with</i> <span lang="he">הי״ו</span>. <i>Eight:
+xi.v	with</i> {hebrew}. <i>Nine:	with</i> <span lang="he">הו״י</span>. <i>Nine:
+xi.v	with</i> {hebrew}. <i>Ten:	with</i> <span lang="he">וי״ה</span>. <i>Ten:
+xi.v	{hebrew}.</p>	<span lang="he">וה״י</span>.</p>
+xi.v	mothers</i> {hebrew},	mothers</i> <span lang="he">אמש</span>,
+xi.v	places</i>: {hebrew}	places</i>: <span lang="he">אחה״ע</span>
+xi.v	letters), {hebrew}	letters), <span lang="he">בומ״ף</span>
+xi.v	labials), {hebrew}	labials), <span lang="he">גיכ״ק</span>
+xi.v	palatals),{hebrew}	palatals),<span lang="he">דטלנ״ת</span>
+xi.v	linguals), {hebrew}	linguals), <span lang="he">זסשר״ץ</span>
+xi.v	than</i> {hebrew} (oneg),	than</i> <span lang="he">ענג</span> (oneg),
+xi.v	than</i> {hebrew} (negah),	than</i> <span lang="he">נגע</span> (negah),
+xi.v	with</i> {hebrew} <i>with	with</i> <span lang="he">א ב</span> <i>with
+xi.v	with</i> {hebrew}, <i>and	with</i> <span lang="he">ב</span>, <i>and
+xi.v	{hebrew}:	<span lang="he">אמש</span>:
+xi.v	mothers</i> - {hebrew} -	mothers</i> - <span lang="he">אמש</span> -
+xi.v	mothers</i>, {hebrew} <i>their	mothers</i>, <span lang="he">אמש</span> <i>their
+xi.v	two: {hebrew}	two: <span lang="he">א</span>
+xi.v	air, {hebrew}	air, <span lang="he">מ</span>
+xi.v	water, {hebrew}	water, <span lang="he">ש</span>
+xi.v	letters</i>, {hebrew} -	letters</i>, <span lang="he">אמש</span> -
+xi.v	<i>Three mothers</i>, {hebrew} - <i>in	<i>Three mothers</i>, <span lang="he">אמש</span> - <i>in
+xi.v	them. Three mothers</i>, {hebrew} - <i>in	them. Three mothers</i>, <span lang="he">אמש</span> - <i>in
+xi.v	<i>Three mothers</i>, {hebrew} - <i>He	<i>Three mothers</i>, <span lang="he">אמש</span> - <i>He
+xi.v	letter</i> {hebrew}	letter</i> <span lang="he">א</span>
+xi.v	with</i> {hebrew}, <i>the	with</i> <span lang="he">אמש</span>, <i>the
+xi.v	with</i> {hebrew}. {hebrew} <i>He	with</i> <span lang="he">אשם</span>. <span lang="he">מ</span> <i>He
+xi.v	in</i> {hebrew},	in</i> <span lang="he">מאש</span>,
+xi.v	</i>{hebrew}. {hebrew}	</i><span lang="he">משא</span>. <span lang="he">ש</span>
+xi.v	letters</i>, {hebrew} (it	letters</i>, <span lang="he">בגד כפרת</span> (it
+xi.v	pronunciation) {hebrew},	pronunciation) <span lang="he">בב׳ גג׳ דד׳ ככ׳ פפ׳ רר׳ תת׳</span>,
+xi.v	letters</i>, {hebrew};	letters</i>, <span lang="he">בגד כפרת</span>;
+xi.v	duplex</i>, {hebrew};	duplex</i>, <span lang="he">בגד כפרת</span>;
+xi.v	attributes) - {hebrew} -	attributes) - <span lang="he">הוז חטי לן סע צק</span> -
+xi.v	{hebrew}.<i>	<span lang="he">הוז חטי לן סע צק</span>.<i>
+xi.v	water</i>, {hebrew}	water</i>, <span lang="he">מ</span>
+xi.v	silent</i>, {hebrew}	silent</i>, <span lang="he">ש</span>
+xi.v	and</i> {hebrew}	and</i> <span lang="he">א</span>
+xi.viii	({hebrew}.)	(<span lang="he">סמוך לביאה</span>.)
+xi.viii	{hebrew}.</p>	<span lang="he">הביאה</span>.</p>
+xi.ix	- {hebrew}	- <span lang="he">תולדות</span>
+xi.ix	‘generations’ ({hebrew})	‘generations’ (<span lang="he">תולדות</span>)
+xi.ix	the {hebrew} which	the <span lang="he">ו</span> which
+xi.ix	lost {hebrew}	lost <span lang="he">ו</span>
+xi.ix	the {hebrew} is	the <span lang="he">ו</span> is
+xi.ix	in {hebrew},	in <span lang="he">תולדות</span>,
+xi.ix	the {hebrew} reappears	the <span lang="he">ו</span> reappears
+xi.ix	word {hebrew} in	word <span lang="he">תולדות</span> in
+xi.ix	{hebrew}).</p>	<span lang="he">מגלת</span>).</p>
+xi.ix	word {hebrew} is	word <span lang="he">והריחו</span> is
+xi.ix	({hebrew}).	(<span lang="he">כריחיים</span>).
+xi.ix	sinned from {hebrew} to {hebrew},	sinned from <span lang="he">א</span> to <span lang="he">ת</span>,
+xi.ix	them from {hebrew} to {hebrew} (i.e.	them from <span lang="he">א</span> to <span lang="he">ת</span> (i.e.
+xi.xi	read {hebrew}	read <span lang="he">ישעו</span>
+xi.xi	{hebrew},	<span lang="he">יהדו</span>,
+xi.xii	({hebrew}).	(<span lang="he">מלאכי השרת</span>).
+xi.xii	word {hebrew} ‘straight’	word <span lang="he">ישרה</span> ‘straight’
+xi.xii	word {hebrew},	word <span lang="he">אחד</span>,
+xi.xii	a {hebrew},	a <span lang="he">ת</span>,
+xi.xii	two {hebrew}	two <span lang="he">י׳ י׳</span>
+xi.xii	word {hebrew} (‘and	word <span lang="he">וייצר</span> (‘and
+xi.xiv	id="xi.xiv-p14.3">νηστεͺα,</span></span>	id="xi.xiv-p14.3">νηστεία,</span></span>
+xi.xiv	id="xi.xiv-p14.5">ͺορτͺ</span></span>	id="xi.xiv-p14.5">ἑορτή</span></span>
+xi.xv	{hebrew},	<span lang="he">בוערא</span>,
+xi.xvi	place’ ({hebrew}); ‘a	place’ (<span lang="he">רשות היחיד</span>); ‘a
+xi.xvi	public place’ ({hebrew}); ‘	public place’ (<span lang="he">רשות הרבים</span>); ‘
+xi.xvi	place ({hebrew})	place (<span lang="he">מקום פטור</span>)
+xi.xvi	({hebrew}).	(<span lang="he">כרמלית</span>).
+xi.xvi	<i>Lulabh</i> ({hebrew})	<i>Lulabh</i> (<span lang="he">לוּלָב</span>)
+xi.xvi	letter ({hebrew},	letter (<span lang="he">לאה</span>,
+xi.xvi	the {hebrew} must	the <span lang="he">ה</span> must
+xi.xvi	a {hebrew} to	a <span lang="he">ח</span> to
+xi.xvi	the {hebrew} into	the <span lang="he">ה</span> into
+xi.xvi	a {hebrew} for	a <span lang="he">ח</span> for
+xi.xvi	<i>b</i> ({hebrew}	<i>b</i> (<span lang="he">הלולים</span>
+xi.xvi	into {hebrew}	into <span lang="he">חלולים</span>
+xi.xvi	({hebrew}),	(<span lang="he">מוקצה</span>),
+xi.xvi	life,’ ({hebrew}, Yoma vii. 6)	life,’ (<span lang="he">כל ספק נפשות דוחה את השבת</span>, Yoma viii. 6)
+xi.xvi	food ({hebrew})	food (<span lang="he">בולמוס</span>)
+xi.xvi	id="xi.xvi-p46.2">βοͺλιμος</span></span>	id="xi.xvi-p46.2">βούλιμος</span></span>
+xi.xvii	id="xi.xvii-p2">({hebrew})</p>	id="xi.xvii-p2">(<span lang="he">אגדתא דשמעון כיפא</span>)</p>
+xi.xviii	{hebrew};	<span lang="he">נידונין</span>;
+xi.xviii	unrest ({hebrew}),	unrest (<span lang="he">זוממות והולכות</span>),
+xi.xviii	punished ({hebrew}),	punished (<span lang="he">נידונין</span>),
+xi.xviii	id="xi.xviii-p16.2">αͺͺνιος</span></span>	id="xi.xviii-p16.2">αἰώνιος</span></span>
+# Then the English: where both scans' OCR agree against the transcription (three agreeing words on each side), and the
+# words no scan has (scan-words) whose nearest word in the scans is a word, read: words dropped, added and changed, slips,
+# the printing's spellings, and references (with their links).
+ii	to be study of	to be a study of
+iv	Einleitung in dasa Neue Testament	Einleitung in das Neue Testament
+iv	critical and illutrative Notes.</p> <p style="text-align:justify; page-break-after:avoid" id="iv-p390"><i>Taylor	critical and illustrative Notes.</p> <p style="text-align:justify; page-break-after:avoid" id="iv-p390"><i>Taylor
+v	in the Mihnah Roman and	in the Mishnah Roman and
+vi.i	a provision Monothsiem itself could	a provision Monotheism itself could
+vi.i	among those manners and	among those whose manners and
+vi.i	beat in Jerasulem, and thence	beat in Jerusalem, and thence
+vi.i	for the fulfillment of their	for the fulfilment of their
+vi.i	was called, witht the exception	was called, with the exception
+vi.i	we can scarely doubt that	we can scarcely doubt that
+vi.ii	Apocalyptic utterances, address heathenism.</p> <p style="text-align:justify;text-indent:.5in;" id="vi.ii-p7">From	Apocalyptic utterances, addresses heathenism.</p> <p style="text-align:justify;text-indent:.5in;" id="vi.ii-p7">From
+vi.ii	of Demetrius Phalareus, in the	of Demetrius Phalereus, in the
+vi.iii	system of Aristole be found	system of Aristotle be found
+vi.iii	learned from Aristole, but he	learned from Aristotle, but he
+vi.iii	the other philosphers had learned	the other philosophers had learned
+vi.iii	of Jewish-Grecia literature. In	of Jewish-Grecian literature. In
+vi.iii	the ardent aspirataions and the	the ardent aspirations and the
+vi.iv	entreat the Emperior Caligula for	entreat the Emperor Caligula for
+vi.iv	of the sepration between God	of the separation between God
+vi.iv	Stoics as the ‘world	Stoics as of the ‘world
+vi.v	purposes. The priveleges which the	purposes. The privileges which the
+vi.v	of the Alexandria populace against	of the Alexandrian populace against
+vi.v	of his entrials, and burying	of his entrails, and burying
+vi.v	create a distrubance, had (we	create a disturbance, had (we
+vi.vi	to Ephesus, it attractiveness to	to Ephesus, its attractiveness to
+vi.vi	from his brethern, Monotheism, the	from his brethren, Monotheism, the
+vi.vii	heretics was imminent peril	heretics was in imminent peril
+vi.viii	Pharisees - the modern men, who	Pharisees - the moderate men, who
+vi.viii	Maccabees, and Rabbinical celebrities	Maccabees, and the Rabbinical celebrities
+vi.viii	Jesus, its organization will claim	Jesus, its organisation will claim
+vi.viii	its inward direction as life	its inward application as life
+vii.i	from the Xytos. From its	from the Xystos. From its
+vii.i	there. The threatre itself was	there. The theatre itself was
+vii.ii	II. in the possession of	II. in possession of
+vii.ii	Antipater and Hycanus seemed dark	Antipater and Hyrcanus seemed dark
+vii.ii	persuaded to withdrawn from the	persuaded to withdraw from the
+vii.ii	mother of Marimme, Herod’s	mother of Mariamme, Herod’s
+vii.ii	the fate on Antony, and	the fate of Antony, and
+vii.ii	a mock trail. The most	a mock trial. The most
+vii.ii	death of Pheraras, Herod obtained	death of Pheroras, Herod obtained
+vii.ii	of this. Priestly avarice	of this. If priestly avarice
+vii.iii	there is absolutely contrast of	there is absolute contrast of
+vii.iv	which severs Gailee from the	which severs Galilee from the
+vii.iv	set on a hill’), the	set on an hill’), the
+vii.iv	time of incesing, it almost	time of incensing, it almost
+vii.v	The first capitivity passed, why	The first captivity passed, why
+vii.v	face like appearance of	face like the appearance of
+vii.v	of all nation - in short	of all nations - in short
+vii.v	is it contented that, whatever	is it contended that, whatever
+vii.vi	that embraced Behtlehem and the	that embraced Bethlehem and the
+vii.vi	strange. That such slender	strange. That on such slender
+vii.vii	she could scare look upon	she could scarce look upon
+vii.vii	Mission and all the salvation	Mission and the salvation
+vii.vii	the deep siginificance of such	the deep significance of such
+vii.vii	on the eight day, when	on the eighth day, when
+vii.viii	had been auhoritatively directed to	had been authoritatively directed to
+vii.viii	for the orgin of such	for the origin of such
+vii.viii	future, and recognized in events	future, and recognised in events
+vii.ix	charged with error in grammar	charged with errors in grammar
+vii.x	arrangement, in te vain hope	arrangement, in the vain hope
+vii.x	it so sytematically. There was	it so systematically. There was
+vii.x	it, ‘the philosphical party’ - their	it, ‘the philosophical party’ - their
+vii.x	with here are there benches	with here and there benches
+vii.x	terrace than that Court of	terrace than the Court of
+vii.x	poor, whether ontwardly or inwardly	poor, whether outwardly or inwardly
+vii.xi	whom the Santuary is represented	whom the Sanctuary is represented
+vii.xi	of Heaven that it shall be	of Heaven shall be
+vii.xi	the days f the Messiah	the days of the Messiah
+vii.xi	stepping out o the waters	stepping out of the waters
+vii.xii	the deepest earnestess, the most	the deepest earnestness, the most
+vii.xii	doing ‘to fulfill all righteousness	doing ‘to fulfil all righteousness
+vii.xii	fact which underly ‘the record	fact which underlay ‘the record
+vii.xii	Kingdom come! They will be	Kingdom come! Thy will be
+vii.xii	such examination, it careful and	such examination, if careful and
+viii.i	the utter foresakeness, the felt	the utter forsakenness, the felt
+viii.i	of the impossiblity of showing	of the impossibility of showing
+viii.i	we do uot see the	we do not see the
+viii.i	a real assualt by a	a real assault by a
+viii.i	that after Temptation ‘Angels	that after the Temptation ‘Angels
+viii.i	than not succmb: He conquers	than not succumb: He conquers
+viii.i	the good, and true, and	the good, the true, and
+viii.i	have gathered or the edge	have gathered on the edge
+viii.ii	this simple juxtaphysition of two	this simple juxtaposition of two
+viii.ii	been in dispite. According to	been in dispute. According to
+viii.ii	what is know of their	what is known of their
+viii.iii	announcement, made wth the freshness	announcement, made with the freshness
+viii.v	not merely controvesial zeal for	not merely controversial zeal for
+viii.v	of the Priest, and therefore	of the Priests, and therefore
+viii.vi	on the letter graven on	on the letters graven on
+viii.vi	of the subleties of some	of the subtleties of some
+viii.vi	any rate, althogether rash to	any rate, altogether rash to
+viii.vii	on one occassion, a discussion	on one occasion, a discussion
+viii.vii	had even unsurped the one	had even usurped the one
+viii.vii	of Ptolemy, out in 298	of Ptolemy, but in 298
+viii.vii	their mutual jealously. On all	their mutual jealousy. On all
+viii.viii	go to but food, is	go to buy food, is
+viii.viii	the Samaritan women so soon	the Samaritan woman so soon
+viii.viii	very mode for her announcement	very mode of her announcement
+viii.xii	other Gospels has in view	other Gospels had in view
+viii.xii	for help and come to	for help had come to
+viii.xii	without questioning, be obeyed.</p> <p style="text-align:justify;text-indent:.5in;" id="viii.xii-p50">The	without questioning, he obeyed.</p> <p style="text-align:justify;text-indent:.5in;" id="viii.xii-p50">The
+viii.xiv	magical means formulas of	magical means nor formulas of
+viii.xvii	was neither defense nor appeal	was neither defence nor appeal
+viii.xviii	jot or title shall pass	jot or tittle shall pass
+viii.xviii	vain. A sill more close	vain. A still more close
+viii.xix	in such case he	in such a case he
+viii.xix	His help. Quiet consistent with	His help. Quite consistent with
+viii.xix	explained by more detailed	explained by the more detailed
+viii.xix	Israel; and his deep	Israel; and in his deep
+viii.xix	in illustration, required to be	in illustration, require to be
+viii.xix	It was common belief	It was a common belief
+viii.xxi	of whom owned ten times	of whom owed ten times
+viii.xxii	in the grab of poverty	in the garb of poverty
+viii.xxii	form, was not raised against	form, was now raised against
+viii.xxiii	Lake, knows - nor of mingled	Lake, knows - not of mingled
+viii.xxiii	in them bing primary, and	in them being primary, and
+viii.xxvi	time of Jarius’ application to	time of Jairus’ application to
+viii.xxvi	cups, in many matters, when	cups, in money matters, when
+viii.xxvi	hem. To posses only one	hem. To possess only one
+viii.xxvi	the well-know <i>Kethoneth</i> or	the well-known <i>Kethoneth</i> or
+viii.xxvi	on these ‘frings’ was settled	on these ‘fringes’ was settled
+viii.xxvi	Sudar</i> (Sudarium) would into a	Sudar</i> (Sudarium) wound into a
+viii.xxvii	their religious nations, it would	their religious notions, it would
+viii.xxvii	quite other that what they	quite other than what they
+viii.xxvii	of execution of which Naomi	of execution which Naomi
+viii.xxvii	it, that a Obadiah of	it, that the Obadiah of
+viii.xxviii	place, exceedingly strongly by nature	place, exceedingly strong by nature
+viii.xxviii	the time of the disciples	the time to the disciples
+viii.xxviii	do it in in such	do it in such
+viii.xxviii	confirmation of his, and of	confirmation of this, and of
+viii.xxviii	negative criticism, and three narratives	negative criticism, the three narratives
+viii.xxviii	put into a old wine	put into the old wine
+viii.xxviii	he not attempt to lift	he not attempted to lift
+viii.xxviii	alone. It is so with	alone. It was so with
+viii.xxviii	with the aprobation of a	with the approbation of a
+viii.xxix	Gospels, no unbiased historical student	Gospels, no unbiassed historical student
+viii.xxix	children.’ The circumstances that the	children.’ The circumstance that the
+viii.xxix	healing the demonished had been	healing the demonised had been
+viii.xxix	turf. But One Figure	turf. But on One Figure
+viii.xxix	to feed their great multitude	to feed this great multitude
+viii.xxix	bread and ‘savory’ were eaten	bread and ‘savoury’ were eaten
+viii.xxix	bread, the ‘savory’ being merely	bread, the ‘savoury’ being merely
+viii.xxx	that what had just been	that what has just been
+viii.xxx	needed violence of His part	needed violence on His part
+viii.xxx	course, is and inference from	course, is an inference from
+viii.xxx	connected with their ingathering of	connected with the ingathering of
+viii.xxx	as to priest guilty of	as to priests guilty of
+viii.xxx	the leader ot the devotions	the leader of the devotions
+viii.xxxi	Thursday evening; the breaking	Thursday evening; and the breaking
+viii.xxxi	place on Friday in	place on the Friday in
+viii.xxxi	had been split. In general	had been spilt. In general
+viii.xxxi	from the passage supposed to	from the passages supposed to
+viii.xxxii	all who benefitted by it	all who benefited by it
+viii.xxxiii	doest, thou are blessed; but	doest, thou art blessed; but
+viii.xxxiii	not, thou are cursed, and	not, thou art cursed, and
+viii.xxxiii	been so unspeakable terrible, if	been so unspeakably terrible, if
+viii.xxxvii	would not certainly apply them to the	would not entirely limit the reference to the
+viii.xxxvii	unheard, certain nigh-march of	unheard, certain night-march of
+ix.i	as Jesus an the three	as Jesus and the three
+ix.ii	as Jews, the could have	as Jews, they could have
+ix.iii	sorrow; they comprehend it not	sorrow; they comprehended it not
+ix.v	of that to ‘earthly governments	of that of ‘earthly governments
+ix.v	of Thy statues; and it	of Thy statutes; and it
+ix.v	such manner, fulfill her duty	such manner, fulfil her duty
+ix.vii	type yet unfilfilled; the only	type yet unfulfilled; the only
+ix.vii	Holiness on they sons, and	Holiness on thy sons, and
+ix.viii	in all probabilities one of	in all probability one of
+ix.xii	most cherished tradltions of the	most cherished traditions of the
+ix.xiii	your own admisions your practice	your own admissions your practice
+ix.xv	to the maiu object of	to the main object of
+ix.xv	but as the giving	but as to the giving
+ix.xv	will not decieve by the	will not deceive by the
+ix.xvi	recent national occurences, but pointed	recent national occurrences, but pointed
+ix.xvi	to our feast of fellowship	to our feasts of fellowship
+ix.xvii	love of pardoned, but	love of the pardoned, but
+ix.xviii	the administration cf the rich	the administration of the rich
+ix.xviii	were written acknowledgements of debt	were written acknowledgments of debt
+ix.xviii	word, as it had	word, as if it had
+ix.xviii	day in splendor.’ All here	day in splendour.’ All here
+ix.xviii	righteous sitting beautified in <i>Gan	righteous sitting beatified in <i>Gan
+ix.xviii	be needed, their has been	be needed, theirs has been
+ix.xx	the final acknowledgement of Jesus	the final acknowledgment of Jesus
+ix.xxi	of the window’s son	of the widow’s son
+ix.xxi	break up or work. The	break up our work. The
+ix.xxi	yet is not even	yet is it not even
+ix.xxii	St. Mark inform us, Jesus	St. Mark informs us, Jesus
+ix.xxiii	service of a Synagogue. There	service of the Synagogue. There
+ix.xxiii	service; and, whosever would be	service; and, whosoever would be
+ix.xxiv	to be though of as	to be thought of as
+x.ii	with leaves, attacted His attention	with leaves, attracted His attention
+x.iii	He would quickly perished	He would have quickly perished
+x.iii	of Nazareth, expecially as he	of Nazareth, especially as he
+x.iii	words, intended to disarm	words, intended not only to disarm
+x.iii	Alexandrian philosophy moved to many	Alexandrian philosophy proved to many
+x.iii	shock to keep feeling, and	shock to deep feeling, and
+x.iii	and strained references.</p> <p style="text-align:justify;text-indent:.5in;" id="x.iii-p44">It was	and strained inferences.</p> <p style="text-align:justify;text-indent:.5in;" id="x.iii-p44">It was
+x.iii	recalling the circumstances, that, at	recalling the circumstance, that, at
+x.iii	that , if on who is	that , if one who is
+x.iii	event of the day - nay	event of that day - nay
+x.iii	a long weary day	a long and weary day
+x.iii	streaks of light were	streaks of the light were
+x.iii	that terrible, very near, mystery	that terrible, ever near, mystery
+x.iii	the salvation ot the world	the salvation of the world
+x.iii	thereto. Yet was not	thereto. Yet He was not
+x.iii	the same tine the victory	the same time the victory
+x.iii	to have so in	to have done so in
+x.iii	knew not wither he went	knew not whither he went
+x.iii	was the fulfillment of Esaias	was the fulfilment of Esaias
+x.iii	also the judgement of God in accordiance with prophecy	also the judgment of God in accordance with prophecy
+x.iii	light that and risen. But	light that had risen. But
+x.iii	sword of judgement. As regarded	sword of judgment. As regarded
+x.iii	the terrible judgenment of the	the terrible judgment of the
+x.iv	the restoration of life by	the restoration to life by
+x.iv	to its authorieites, and to	to its authorities, and to
+x.iv	people to reisitance thereto. On	people to resistance thereto. On
+x.iv	this respect of twofold charge	this respect a twofold charge
+x.iv	For, although lthe School of	For, although the School of
+x.iv	evidence in our support of	evidence in support of
+x.iv	the garments, we intended ‘<i>for	the garments, was intended ‘<i>for
+x.iv	but at feast the most	but at feasts the most
+x.iv	have led more earnest	have led the more earnest
+x.iv	wholly to aviod what our	wholly to avoid what our
+x.iv	s warning ot His own	s warning to His own
+x.iv	claim among brethen to be	claim among brethren to be
+x.iv	of the Kindgom, as repeatedly	of the Kingdom, as repeatedly
+x.iv	opposite. As regarede aims, they	opposite. As regarded aims, they
+x.iv	to the possesion of knowledge	to the possession of knowledge
+x.iv	in their positions as leaders	in their position as leaders
+x.iv	neither have deserted nor drawn	neither have deserved nor drawn
+x.iv	folly and more blindness.</p> <p style="text-align:justify;text-indent:.5in;page-break-after:avoid" id="x.iv-p143">The	folly and moral blindness.</p> <p style="text-align:justify;text-indent:.5in;page-break-after:avoid" id="x.iv-p143">The
+x.iv	characteristic of Pharasaic piety. We	characteristic of Pharisaic piety. We
+x.iv	the Divine judgement filling up	the Divine judgment filling up
+x.iv	that which greeted His	that which had greeted His
+x.v	lose its rewared, yet, from	lose its reward, yet, from
+x.v	the vineyard; th anxiety of	the vineyard; the anxiety of
+x.v	felt that, owning to the	felt that, owing to the
+x.v	indeed, the whold bearing of	indeed, the whole bearing of
+x.v	opportunity; Whose laboureres we are	opportunity; Whose labourers we are
+x.v	the present instances. To begin	the present instance. To begin
+x.v	Old Testament, necesaary, as identified	Old Testament, necessarily, as identified
+x.v	whom the Vineyeard was ‘let	whom the Vineyard was ‘let
+x.v	received a certaain portion of	received a certain portion of
+x.v	third or fourth of	third or a fourth of
+x.v	treatment from them evil husbandmen	treatment from these evil husbandmen
+x.v	central objects ot our Lord	central objects of our Lord
+x.v	servants still remanied to plead	servants still remained to plead
+x.v	with their things of	with their own things of
+x.v	in quick succesion the command of judgement on the	in quick succession the command of judgment on the
+x.v	one was described without this	one was descried without this
+x.v	King will only generally	King will not only generally
+x.v	it may outwardly accepted	it may be outwardly accepted
+x.vi	the dust of His Shoes	the dust off His Shoes
+x.vi	of marble cloister and on the terrced courts, and	of marble cloisters and on the terraced courts, and
+x.vi	shadows of these gigantic walls	shadows of those gigantic walls
+x.vi	the near desolaateness of that	the near desolateness of that
+x.vi	buildings, or speak of the	buildings, or spake of the
+x.vi	of visible reappearence must also	of visible reappearance must also
+x.vi	dispensation,’ broken and silence of the events	dispensation,’ broken at last by the events
+x.vi	which we posses all date	which we possess all date
+x.vi	refers to desolattion of the	refers to desolation of the
+x.vi	from the hope entertained by	from the hopes entertained by
+x.vi	a Divine, not doubt Messianic	a Divine, no doubt Messianic
+x.vi	tribes. Later Rabibninc writings connect	tribes. Later Rabbinic writings connect
+x.vi	all the sufferngs of the	all the sufferings of the
+x.vi	direction of Jocob and Joseph	direction of Jacob and Joseph
+x.vi	of the Mosiac and Rabbinic	of the Mosaic and Rabbinic
+x.vi	that most accetptable to the	that most acceptable to the
+x.vi	in the furture only these	in the future only these
+x.vi	Day of Atonment, and the	Day of Atonement, and the
+x.vi	received different answeres, as fully	received different answers, as fully
+x.vi	same as the presented by	same as that presented by
+x.vi	sunlight and appearance of	sunlight and the appearance of
+x.vi	and violent distrubances in the	and violent disturbances in the
+x.vi	of these any centuries into	of these many centuries into
+x.vi	these general predicitons, the Lord	these general predictions, the Lord
+x.vi	to the disciplies; nay, application	to the disciples; nay, application
+x.vi	with loins grit for work	with loins girt for work
+x.vi	nerved her courage for	nerved her with courage for
+x.vi	the sudden seperation of those	the sudden separation of those
+x.vi	indicated a greater danger. As	indicated a great danger. As
+x.vi	well as our minds	well as on our minds
+x.vi	hand, belief on the delay	hand, belief in the delay
+x.vi	to neglect to the Master	to neglect of the Master
+x.vii	this final consumation is the	this final consummation is the
+x.vii	of the Parade are the	of the Parable are the
+x.vii	personal, and spirtual preparation. Only	personal, and spiritual preparation. Only
+x.vii	where the bridgegroom, accompanied by	where the bridegroom, accompanied by
+x.vii	in Talmudic wrtings commonly the	in Talmudic writings commonly the
+x.vii	the peculiar circurmstances supposed in	the peculiar circumstances supposed in
+x.vii	it. The Brideggroom far away	it. The Bridegroom far away
+x.vii	they had ommited to bring	they had omitted to bring
+x.vii	but from the wilful neglect	but from wilful neglect
+x.vii	to their conducts, who, belonging	to their conduct, who, belonging
+x.vii	ever and personnally prepared! Christ	ever and personally prepared! Christ
+x.vii	even though the bridal	even though of the bridal
+x.vii	view. It referes generally to	view. It refers generally to
+x.vii	that it as ‘his Lord	that it was ‘his Lord
+x.vii	same frank joyness as he	same frank joyousness as he
+x.vii	words: ‘Thou has been faithful	words: ‘Thou hast been faithful
+x.vii	regards His acknowledgement, but also	regards His acknowledgment, but also
+x.vii	and a medacious pretext. He	and a mendacious pretext. He
+x.vii	took place (especailly in the	took place (especially in the
+x.vii	shall be away from	shall be taken away from
+x.vii	He would, with a few	He would, within a few
+x.viii	passion or self-will	passion or of self-will
+x.viii	more forget out last, almost	more forget our last, almost
+x.viii	and Word, and His look	and Word, in His look
+x.viii	His own brethen had taunted	His own brethren had taunted
+x.viii	such spiritual manifestation, continued and	such spiritual manifestations, continued and
+x.viii	in His disciplies, that He	in His disciples, that He
+x.viii	as heartless, hyprocritical, full of	as heartless, hypocritical, full of
+x.viii	the modern Synagougue, which approves	the modern Synagogue, which approves
+x.ix	entrance into Jersalem they would	entrance into Jerusalem they would
+x.ix	common one, certain not the	common one, certainly not the
+x.ix	arrangement of coches all round	arrangement of couches all round
+x.ix	searched the futher in all	searched the future in all
+x.ix	the officiating Priest stood, up	the officiating Priests stood, up
+x.x	significance as place in connection	significance as placed in connection
+x.x	explains how, Christ whispered	explains how, when Christ whispered
+x.x	yet, from evident connection	yet, from their evident connection
+x.x	there is normal, as well	there is moral, as well
+x.x	His Voluntary Sacrfice, the second	His Voluntary Sacrifice, the second
+x.x	V., the difference suggested are	V., the differences suggested are
+x.x	Paschal Lamb had ceased, it	Paschal Lamb has ceased, it
+x.xi	other Empirics: and experience not	other Empirics: an experience not
+x.xi	privileges. The beliver may, indeed	privileges. The believer may, indeed
+x.xi	Father and Christ. Although	Father and of Christ. Although
+x.xi	given over the Christ - and	given over to Christ - and
+x.xii	the opening chapter of the	the opening chapters of the
+x.xii	at all, has already fallen	at all, had already fallen
+x.xii	in their direction, the springs	in their directions, the springs
+x.xii	more they understood Him	more they only understood Him
+x.xii	the deepest humilition, and paying	the deepest humiliation, and paying
+x.xiii	Romans he owned to the	Romans he owed to the
+x.xiii	fanaticism, and unscruplous Eastern exaggeration	fanaticism, and unscrupulous Eastern exaggeration
+x.xiii	it was altogather too hasty	it was altogether too hasty
+x.xiii	to His acknowledgement or to	to His acknowledgment or to
+x.xiv	in Jewish casuitry absolved from	in Jewish casuistry absolved from
+x.xiv	according to the Jewish Law	according to Jewish Law
+x.xiv	explain his relutance to condemn	explain his reluctance to condemn
+x.xiv	peculiar thoughts of Pilate. He	peculiar thoughts to Pilate. He
+x.xiv	merely the repeitition of what	merely the repetition of what
+x.xiv	and its leader had handed	and its leaders had handed
+x.xiv	almost ostentatious acknowledgement of the	almost ostentatious acknowledgment of the
+x.xiv	of money. Thier unscrupulous scrupulosity	of money. Their unscrupulous scrupulosity
+x.xiv	it the prophectic description furnished	it the prophetic description furnished
+x.xv	similarity of words and	similarity of the words and
+x.xv	of the orginal, or Aramæan	of the original, or Aramæan
+x.xv	At the begining of His	At the beginning of His
+x.xv	can scarcely beleive, that at	can scarcely believe, that at
+x.xv	more fully thatn could otherwise	more fully than could otherwise
+x.xv	do not posses the special	do not possess the special
+x.xv	in its indissolube connection with	in its indissoluble connection with
+x.xv	forsakenness and His own	forsakenness and of His own
+x.xv	in the surpreme moment of	in the supreme moment of
+x.xv	burial and high Sabbath	burial and the high Sabbath
+x.xv	alone reports circumstance. Perhaps	alone reports the circumstance. Perhaps
+x.xv	were fulfilled of Him.</p> <p style="text-align:justify;text-indent:.5in;" id="x.xv-p199">Not	were fulfilled in Him.</p> <p style="text-align:justify;text-indent:.5in;" id="x.xv-p199">Not
+x.xv	and yet proclaimed and realising	and yet proclaiming and realising
+x.xv	strange historical occurence at His	strange historical occurrence at His
+x.xv	to its external expression in	to its eternal expression in
+x.xv	unlikely and unfavorable, were his	unlikely and unfavourable, were his
+x.xv	Body. Pilate give it to	Body. Pilate gave it to
+x.xv	wholly surrender overselves to the	wholly surrender ourselves to the
+x.xv	ground; the curel nails drawn	ground; the cruel nails drawn
+x.xv	square, where ordinarly the bier	square, where ordinarily the bier
+x.xv	now another, kindered to Joseph	now another, kindred to Joseph
+x.xv	as to warran any reasonable	as to warrant any reasonable
+x.xv	deceiver said, which He was	deceiver said, while He was
+x.xv	that the sephulchre be made	that the sepulchre be made
+x.xvi	this is owning to the	this is owing to the
+x.xvi	of the Apostle, in the	of the Apostles, in the
+x.xvi	often repeated prediciton. Nor can	often repeated prediction. Nor can
+x.xvi	them the act of His	them the fact of His
+x.xvi	of such terrestial intercourse as	of such terrestrial intercourse as
+x.xvi	to the Resurrecton as it	to the Resurrection as it
+x.xvi	basis and substances of all	basis and substance of all
+x.xvi	Resurrection, but the mere visions	Resurrection, but that mere visions
+x.xvi	connection with Risen One	connection with the Risen One
+x.xvi	many other occasion, is here	many other occasions, is here
+x.xvi	then the Apostle, and so	then the Apostles, and so
+x.xvi	of the Chruch, the inscription	of the Church, the inscription
+x.xvii	history of Christ and	history of the Christ and
+x.xvii	But, as often, the	But, as so often, the
+x.xvii	with the announcements to the	with the announcement to the
+x.xvii	morning’s event into one	morning’s events into one
+x.xvii	the other disciples’ followed Peter	the other disciple’ followed Peter
+x.xvii	she gave away the agony	she gave way to the agony
+x.xvii	tears, she stopped to take	tears, she stooped to take
+x.xvii	not know at first	not know Him at first
+x.xvii	gesture of generation, the beginning	gesture of veneration, the beginning
+x.xvii	as they, or had	as they had, or had
+x.xvii	colony of soldiers. There	colony of his soldiers. There
+x.xvii	read in Mishnah (Sukk	read in the Mishnah (Sukk
+x.xvii	in the Mishanah must lead	in the Mishnah must lead
+x.xvii	which was ‘Colonia,’ blunderingly	which was a ‘Colonia,’ blunderingly
+x.xvii	scent of mountains, or even	scent of mountain, or even
+x.xvii	though in silence of	though in the silence of
+x.xvii	them. What rush of	them. What a rush of
+x.xvii	to realise time, scenes, circumstances	to realise times, scenes, circumstances
+x.xvii	learned to full the	learned to the full the
+x.xvii	disciples in Jersalem that forenoon	disciples in Jerusalem that forenoon
+x.xvii	they from Emmanus told their	they from Emmaus told their
+x.xvii	understood His Ressurection; to have	understood His Resurrection; to have
+x.xvii	made manifestation, that as the	made manifestation, than as the
+x.xvii	not daring ot believe all	not daring to believe all
+x.xvii	us, that the Rabbis	us, that what the Rabbis
+x.xvii	personal and sensous evidence of	personal and sensuous evidence of
+x.xvii	form the Apostlic Circle, or	form the Apostolic Circle, or
+x.xvii	Apostles still remain in Jerusalem	Apostles still remained in Jerusalem
+x.xvii	is the pecuilar hertiage of the	is the peculiar heritage of the
+x.xvii	in the Aspostic Circle, had	in the Apostolic Circle, had
+x.xvii	Church, that Disciple whom	Church, that the Disciple whom
+x.xvii	of Appendix, and account of	of Appendix, an account of
+x.xvii	all the circumstance?</p> <p style="text-align:justify;text-indent:.5in;" id="x.xvii-p87">The history	all the circumstances?</p> <p style="text-align:justify;text-indent:.5in;" id="x.xvii-p87">The history
+x.xvii	to them for former event	to them the former event
+x.xvii	to be Aspostles, and did	to be Apostles, and did
+x.xvii	only they notice, that some	only they noticed, that some
+x.xvii	up the weight net, it	up the weighted net, it
+x.xvii	more even that that to	more even than that to
+x.xvii	threefold question to the Risen	threefold question of the Risen
+x.xvii	allusion to be danger of	allusion to the danger of
+x.xvii	a fresh Apostle commission; but	a fresh Apostolic commission; but
+x.xvii	deep of this heart: ‘Lord	deep of his heart: ‘Lord
+x.xvii	sheep.’ His Lamb, His Sheep	sheep.’ His Lambs, His Sheep
+x.xvii	and the encourgement of being	and the encouragement of being
+x.xvii	whom Jesus loves, and he	whom Jesus loved, and he
+x.xvii	was the warrent of their	was the warrant of their
+x.xvii	more in Jersualem, whither He	more in Jerusalem, whither He
+x.xvii	Entry into Jersualem before His	Entry into Jerusalem before His
+x.xvii	make His truimphant Entry visibly	make His triumphant Entry visibly
+x.xvii	spake, He lifed His Hands	spake, He lifted His Hands
+x.xvii	returned to Jersualem. So it	returned to Jerusalem. So it
+x.xvii	the utmost bound of earth	the utmost bounds of earth
+x.xvii	work for Risen Christ	work for the Risen Christ
+x.xvii	This Jesus, When was received	This Jesus, Which was received
+xi.i	Christian heretical authroship. It exists	Christian heretical authorship. It exists
+xi.i	The book had been divided	The book has been divided
+xi.i	seems to use, as if	seems to us, as if
+xi.ii	it were, falls down to	it were, flows down to
+xi.ii	in which application is	in which such application is
+xi.ii	a preparatory state in each	a preparatory stage in each
+xi.ii	all was the spiritual life	all was that spiritual life
+xi.ii	a good disposition. Here	a good natural disposition. Here
+xi.iii	it might possible serve as	it might possibly serve as
+xi.iii	to the soul! (Ab. Z	to the soil! (Ab. Z
+xi.iv	into the world of	into the old world of
+xi.iv	which the county must have	which the country must have
+xi.iv	3), whichever partly gained, Palestine	3), whichever party gained, Palestine
+xi.iv	one of the comparative independence	one of comparative independence
+xi.iv	itself has computed at	itself has been computed at
+xi.iv	reign of Antiochis III. the	reign of Antiochus III. the
+xi.iv	prominently his characterisitics as revengefulness	prominently his characteristics as revengefulness
+xi.iv	But the favor which Antiochus	But the favour which Antiochus
+xi.iv	Jason with Antichus by a	Jason with Antiochus by a
+xi.iv	in addition tho the tribute	in addition to the tribute
+xi.iv	or else seems to allude	or else seem to allude
+xi.iv	and the Saducees henceforth represented	and the Sadducees henceforth represented
+xi.iv	Pharisees and Saducees in the	Pharisees and Sadducees in the
+xi.iv	of the Saducees to the	of the Sadducees to the
+xi.iv	first the Chasidin were disposed	first the Chasidim were disposed
+xi.iv	intruder and the allies. At	intruder and his allies. At
+xi.iv	in the circumstances that after	in the circumstance that after
+xi.iv	times, have developed upon one	times, have devolved upon one
+xi.iv	he took part of	he took the part of
+xi.iv	seemed to culimnate in an	seemed to culminate in an
+xi.iv	and the Saducees, and also	and the Sadducees, and also
+xi.iv	better to devote the responsibility	better to devolve the responsibility
+xi.iv	terrible vengeance of his opponents	terrible vengeance on his opponents
+xi.iv	their recall - notable of Simeon	their recall - notably of Simeon
+xi.iv	mere pretext intrigue: ‘Be	mere pretext for intrigue: ‘Be
+xi.iv	Zimri, and seek the	Zimri, and who seek the
+xi.iv	of Sadducean leaning were removed	of Sadducean leanings were removed
+xi.iv	son of Arisobulus married Alexandra	son of Aristobulus married Alexandra
+xi.iv	daughter of Hycranus. They little	daughter of Hyrcanus. They little
+xi.iv	both parties appeal to him	both parties appealed to him
+xi.iv	discovered that Hycranus might, under	discovered that Hyrcanus might, under
+xi.iv	left the treasure of the	left the treasures of the
+xi.iv	vengeance on Hycranus and the	vengeance on Hyrcanus and the
+xi.iv	government of Asis devolved. The	government of Asia devolved. The
+xi.iv	by Jewish deputation had no	by Jewish deputations had no
+xi.iv	Phasael and Hycranus were lured	Phasael and Hyrcanus were lured
+xi.iv	himself in prison. Antigonus	himself in his prison. Antigonus
+xi.iv	ambition which characterized them, and	ambition which characterised them, and
+xi.v	some are titual. Three of	some are ritual. Three of
+xi.v	two, intended render all	two, intended to render all
+xi.v	matter of despute whether he	matter of dispute whether he
+xi.v	is, even of the <i>latest	is, even on the <i>latest
+xi.v	less, interpolations on the Book	less, interpolations in the Book
+xi.v	and critically no unwarranted proposition	and critically not unwarranted proposition
+xi.v	moderately, not all unusual	moderately, not at all unusual
+xi.v	among the Appocrypha, it was	among the Apocrypha, it was
+xi.v	canonicity apply exculsively to the	canonicity apply exclusively to the
+xi.v	of Ecclesiastes continue so late	of Ecclesiastes continued so late
+xi.v	additions (as Daniel) were	additions (as in Daniel) were
+xi.v	although later Rabbinsim laid down	although later Rabbinism laid down
+xi.v	for Haggadic puroposes, alter letters	for Haggadic purposes, alter letters
+xi.v	have been certain portions	have been that certain portions
+xi.v	are respectively designed by the	are respectively designated by the
+xi.v	1</scripRef>), we scarely required the frequent	1</scripRef>), we scarcely require the frequent
+xi.v	Canon as their time	Canon as at their time
+xi.v	is fully confirmated by what	is fully confirmed by what
+xi.v	up to time of	up to the time of
+xi.v	the Old Testement, reference may	the Old Testament, reference may
+xi.v	fully and cirtically given. The various passage are also	fully and critically given. The various passages are also
+xi.v	triads, each tirad consisting of	triads, each triad consisting of
+xi.v	that of prefection. Each of	that of perfection. Each of
+xi.v	while still other see in	while still others see in
+xi.v	are, or where in Hebrew	are, or were in Hebrew
+xi.v	and before him what countest	and before One what countest
+xi.v	mouth, that is speak not	mouth, that it speak not
+xi.v	letters are capbale of forming	letters are capable of forming
+xi.v	year, and three mothers	year, and the three mothers
+xi.v	will here he noted), <i>and	will here be noted), <i>and
+xi.v	them, and from them	them, and formed from them
+xi.v	are the in the	are the stars in the
+xi.v	that is delight under	that is of delight under
+xi.v	sleep. Their measurement twelve boundaries	sleep. Their measurements twelve boundaries
+xi.v	and they extended and go	and they extend and go
+xi.v	the living God of	the living God, the God of
+xi.v	proof of matter: faithful	proof of the matter: faithful
+xi.v	Roll of Fast;' rather, a	Roll of Fasts;' rather, a
+xi.v	of the little (the	of the sacrifice of the little (the
+xi.v	the historical notes in Appendix	the historical notices in Appendix
+xi.v	Jews, the statute of the	Jews, the statue of the
+xi.v	the building the wall	the building of the wall
+xi.vii	of his annunication to his	of his annunciation to his
+xi.vii	Temple as on of ‘the	Temple as one of ‘the
+xi.viii	the New Testaments, we subjoin	the New Testament, we subjoin
+xi.viii	in the furture ‘wars of	in the future ‘wars of
+xi.viii	go to Pharoah, he pleaded	go to Pharaoh, he pleaded
+xi.viii	been created with the	been created not with the
+xi.viii	Considering this paralelism between them	Considering this parallelism between them
+xi.viii	seal it (Midrast on <scripRef passage="Ruth ii. 14" id="xi.viii-p10.1" parsed="|Ruth|2|14|0|0" osisRef="Bible:Ruth.2.14">Ruth	seal it (Midrash on <scripRef passage="Ruth ii. 14" id="xi.viii-p10.1" parsed="|Ruth|2|14|0|0" osisRef="Bible:Ruth.2.14">Ruth
+xi.viii	covenant, in acknowledgement of his	covenant, in acknowledgment of his
+xi.viii	the adviser an friend of	the adviser and friend of
+xi.viii	it is usesless to do	it is useless to do
+xi.viii	that of that Messiah (Yalkut	that of the Messiah (Yalkut
+xi.viii	other traditions, Noses had been	other traditions, Moses had been
+xi.ix	from the Hagiorgrapha, and supported	from the Hagiographa, and supported
+xi.ix	us have occassionally been tampered	us have occasionally been tampered
+xi.ix	curious Messianic interperations in Ber	curious Messianic interpretations in Ber
+xi.ix	to be rstored to man	to be restored to man
+xi.ix	Sabbath, the heavely lights were	Sabbath, the heavenly lights were
+xi.ix	saw the darknes, it is	saw the darkness, it is
+xi.ix	me.’ This courious extract at	me.’ This curious extract at
+xi.ix	32 is interperted (Ber. R	32 is interpreted (Ber. R
+xi.ix	which the Messhah would come	which the Messiah would come
+xi.ix	ii. 9</scripRef>. This expression ‘Shiloh	ii. 9</scripRef>. The expression ‘Shiloh
+xi.ix	Messiah; the Midrah Ber. R	Messiah; the Midrash Ber. R
+xi.ix	that, according popular opinion	that, according to popular opinion
+xi.ix	22 is reffered to the	22 is referred to the
+xi.ix	of Rome.</p> <p style="text-align:justify;text-indent:.5in;" id="xi.ix-p31">On <i>Exod</i>. <i>xv	of Rome.</p> <p style="text-align:justify;text-indent:.5in;" id="xi.ix-p31"><i>Exod</i>. <i>xv
+xi.ix	with far wide reach, as	with far wider reach, as
+xi.ix	the Targum Pessudo-Jonathan, as	the Targum Pseudo-Jonathan, as
+xi.ix	Messiah in Sphré, 67 <i>a	Messiah in Siphre, 67 <i>a
+xi.ix	allusions to Mesianic days.</p> <p style="text-align:justify;text-indent:.5in;" id="xi.ix-p47"><i>Deut	allusions to Messianic days.</p> <p style="text-align:justify;text-indent:.5in;" id="xi.ix-p47"><i>Deut
+xi.ix	Messiah, in Spihré, Par. 130	Messiah, in Siphre, Par. 130
+xi.ix	were in terrtiory never possessed	were in territory never possessed
+xi.ix	for the furture world, and	for the future world, and
+xi.ix	for our transgression.’ ‘And she	for our transgressions.’ ‘And she
+xi.ix	in the further be put	in the future be put
+xi.ix	As the firrst Redeemer (Moses	As the first Redeemer (Moses
+xi.ix	and also is some of the Medrashim) as applying	and also in some of the Midrashim) as applying
+xi.ix	punctuated) in <scripRef passage="Deut. vii. 13" id="xi.ix-p69.1" parsed="|Deut|7|13|0|0" osisRef="Bible:Deut.7.13">Deut. vii. 13	punctuated) in <scripRef passage="Deut. vii. 13" id="xi.ix-p69.1" parsed="|Deut|7|13|0|0" osisRef="Bible:Deut.7.13">Dan. vii. 13
+xi.ix	for our trangression.’ They say	for our transgressions.’ They say
+xi.ix	passage quoted in Exod. iv	passage quoted is Exod. iv
+xi.ix	Behold My servants shall deal	Behold My servant shall deal
+xi.ix	1</scripRef>: ‘Behold My My servant	1</scripRef>: ‘Behold My servant
+xi.ix	in the orginal, ‘the cup	in the original, ‘the cup
+xi.ix	as implying on one for	as implying one for
+xi.ix	in the furture shall come	in the future shall come
+xi.ix	referred in Jer. Talmud	referred in the Jer. Talmud
+xi.ix	the passage idenfies him with	the passage identifies him with
+xi.ix	Isaiah above qutoed, adding that	Isaiah above quoted, adding that
+xi.ix	gives to the King Messiah	gives to King Messiah
+xi.ix	of this vese to the	of this verse to the
+xi.ix	also the expression ‘Jehovah is	also the expressions ‘Jehovah is
+xi.ix	referred in Benid. R. 21	referred in Bemid. R. 21
+xi.ix	part of his book, while	part of this book, while
+xi.ix	curious Haggadic discussion on this	curious Haggadic discussions on this
+xi.ix	930 years, this is, 70	930 years, that is, 70
+xi.ix	carriages and wagons shall come	carriages and waggons shall come
+xi.ix	a counterpart to the Saviour	a counterpart of the Saviour
+xi.ix	of the Messaih also appear	of the Messiah also appear
+xi.ix	people from capitivity, then shall	people from captivity, then shall
+xi.ix	at that shall the	at that time shall the
+xi.ix	to the congragation of Israel	to the congregation of Israel
+xi.ix	and be a brother	and be as a brother
+xi.ix	rendered, and suggest that this	rendered, and suggests that this
+xi.ix	in Yalkut (vlo. i. p	in Yalkut (vol. i. p
+xi.ix	23 first speak of the	23 first speaks of the
+xi.ix	intended by his Holy Ghost	intended by the Holy Ghost
+xi.ix	see our remarkes on <scripRef passage="Gen. ii. 4" id="xi.ix-p197.1" parsed="|Gen|2|4|0|0" osisRef="Bible:Gen.2.4">Gen	see our remarks on <scripRef passage="Gen. ii. 4" id="xi.ix-p197.1" parsed="|Gen|2|4|0|0" osisRef="Bible:Gen.2.4">Gen
+xi.ix	the three passage in which	the three passages in which
+xi.ix	the ass, accordingly to <scripRef passage="Zech. ix. 9" id="xi.ix-p199.1" parsed="|Zech|9|9|0|0" osisRef="Bible:Zech.9.9">Zech	the ass, according to <scripRef passage="Zech. ix. 9" id="xi.ix-p199.1" parsed="|Zech|9|9|0|0" osisRef="Bible:Zech.9.9">Zech
+xi.ix	9</scripRef>; and similary the verse	9</scripRef>; and similarly the verse
+xi.ix	and in Midrash on	and in the Midrash on
+xi.ix	the Midrash or <scripRef passage="Ps. ii." id="xi.ix-p211.1" parsed="|Ps|2|0|0|0" osisRef="Bible:Ps.2">Ps. ii	the Midrash on <scripRef passage="Ps. ii." id="xi.ix-p211.1" parsed="|Ps|2|0|0|0" osisRef="Bible:Ps.2">Ps. ii
+xi.ix	in our remarked on <scripRef passage="Ex. xii. 2" id="xi.ix-p217.1" parsed="|Exod|12|2|0|0" osisRef="Bible:Exod.12.2">Ex	in our remarks on <scripRef passage="Ex. xii. 2" id="xi.ix-p217.1" parsed="|Exod|12|2|0|0" osisRef="Bible:Exod.12.2">Ex
+xi.ix	the same passsage also occurs	the same passage also occurs
+xi.ix	the terrible judgements.</p> <p style="text-align:justify;text-indent:.5in;" id="xi.ix-p224"><i>Verse</i> 26	the terrible judgments.</p> <p style="text-align:justify;text-indent:.5in;" id="xi.ix-p224"><i>Verse</i> 26
+xi.ix	in the Midrash of Lamentations, quoted in	in the Midrash on Lamentations, quoted in
+xi.ix	our comments in <scripRef passage="Is. xi. 12" id="xi.ix-p225.2" parsed="|Isa|11|12|0|0" osisRef="Bible:Isa.11.12">Is. xi	our comments on <scripRef passage="Is. xi. 12" id="xi.ix-p225.2" parsed="|Isa|11|12|0|0" osisRef="Bible:Isa.11.12">Is. xi
+xi.ix	to be fulfulled in Messianic	to be fulfilled in Messianic
+xi.ix	and say befire God: Who	and say before God: Who
+xi.ix	it will scarecely be necessary	it will scarcely be necessary
+xi.ix	joy, joy unpon joy. So	joy, joy upon joy. So
+xi.ix	might be worthly of the	might be worthy of the
+xi.ix	the Holy replies that	the Holy One replies that
+xi.ix	and not those, but	and not only those, but
+xi.ix	born. And only these	born. And not only these
+xi.ix	In that honor David (the	In that hour David (the
+xi.ix	burned My Sancturary, and I	burned My Sanctuary, and I
+xi.ix	his Master (his reminding us	his Master (this reminding us
+xi.ix	like a postsherd. And all	like a potsherd. And all
+xi.ix	I have done for	I have only done for
+xi.ix	of Pasi, In that	of Pasi, said: In that
+xi.ix	had been multipled on Thee	had been multiplied on Thee
+xi.ix	one kingdom, not two, came	one kingdom, nor two, came
+xi.ix	tenfold gathering of Israel	tenfold gathering together of Israel
+xi.ix	a</i>), as our in the	a</i>), as also in the
+xi.ix	divided into thirteenth tribes, the	divided into thirteen tribes, the
+xi.ix	The well-know passage, <i>Micah	The well-known passage, <i>Micah
+xi.ix	to 30 percepts, which the	to 30 precepts, which the
+xi.ix	of opinion whetherthe mouring is caused	of opinion whether the mourning is caused
+xi.ix	indeed, with Scriptual views, that	indeed, with Scriptural views, that
+xi.ix	be the time of the	be the times of the
+xi.ix	of Rabbi Chaina, said that	of Rabbi Chanina, said that
+xi.ix	the sick and stricken. And	the sick the stricken. And
+xi.ix	is no Messiah for	is no more Messiah for
+xi.ix	son of Hezikah, according to	son of Hezekiah, according to
+xi.ix	for they had him	for they have had him
+xi.ix	in regard of the days	in regard to the days
+xi.ix	was no differences between this	was no difference between this
+xi.ix	the infinite differences between the	the infinite difference between the
+xi.x	the <i>Chel</i> of Terrace of	the <i>Chel</i> or Terrace of
+xi.x	as in Talmud itself	as in the Talmud itself
+xi.x	Beth ha-Midrahs’ must be	Beth ha-Midrash’ must be
+xi.x	arguments in favor of this	arguments in favour of this
+xi.x	Sacrifice, thence of the Synagogue	Sacrifice, thence to the Synagogue
+xi.xi	change of ‘paths of	change of ‘the paths of
+xi.xi	that the Synopists so understood	that the Synoptists so understood
+xi.xi	Evangelists as fulfiled, when John	Evangelists as fulfilled, when John
+xi.xii	of the gates is doubtful	of the gate is doubtful
+xi.xii	what were ‘the fathers	what were designated ‘the fathers
+xi.xii	children of preselytes opinions differed	children of proselytes opinions differed
+xi.xii	friends, and relation were all	friends, and relations were all
+xi.xii	a curious circumstances that marriage	a curious circumstance that marriage
+xi.xii	its supposed anitquity. Tradition traced	its supposed antiquity. Tradition traced
+xi.xii	baptism of Pharoah’s daughter	baptism of Pharaoh’s daughter
+xi.xii	from the circumstances that his	from the circumstance that his
+xi.xii	name when became a	name when he became a
+xi.xii	bottom). But is is said	bottom). But it is said
+xi.xii	offered. The conversy, which owed	offered. The controversy, which owed
+xi.xii	be difficult account for	be difficult to account for
+xi.xii	defiled, required imersion, it is	defiled, required immersion, it is
+xi.xii	have been admittd to all	have been admitted to all
+xi.xii	regarded as providing that at	regarded as proving that at
+xi.xii	we have comparitively little of the Bibical in its	we have comparatively little of the Biblical in its
+xi.xii	of foreign, especailly Persian, elements	of foreign, especially Persian, elements
+xi.xii	were brought form Babylon ‘ (Jer	were brought from Babylon ‘ (Jer
+xi.xii	deny that mush of the	deny that much of the
+xi.xii	convey is s singularly beautiful	convey is singularly beautiful
+xi.xii	as being ‘spirit,’ ‘winds’ (<scripRef passage="Ps. civ. 4" id="xi.xii-p17.1" parsed="|Ps|104|4|0|0" osisRef="Bible:Ps.104.4">Ps	as being ‘spirits,’ ‘winds’ (<scripRef passage="Ps. civ. 4" id="xi.xii-p17.1" parsed="|Ps|104|4|0|0" osisRef="Bible:Ps.104.4">Ps
+xi.xii	with the words of Creation	with the works of Creation
+xi.xii	to execute to every behest	to execute every behest
+xi.xii	the Altar, and in	the Altar are, and in
+xi.xii	chamber of wind, and	chamber of the wind, and
+xi.xii	Blessing, the soul of the	Blessing, the souls of the
+xi.xii	and the spirtis and souls	and the spirits and souls
+xi.xii	power and phenomeon in Nature	power and phenomenon in Nature
+xi.xii	similarly, every occurence, such as	similarly, every occurrence, such as
+xi.xii	is not stalk of	is not a stalk of
+xi.xii	has its Angels in heaven	has its Angel in heaven
+xi.xii	So also, prehaps, the idea	So also, perhaps, the idea
+xi.xii	that certain Bibical heroes became	that certain Biblical heroes became
+xi.xii	whom four surrounded the Throne	whom four surround the Throne
+xi.xii	commands or councels outside this	commands or counsels outside this
+xi.xii	to others, form Istalganith (another	to others, from Istalganith (another
+xi.xii	the five pricipal Angel-chiefs	the five principal Angel-chiefs
+xi.xii	starting a controvesy on this	starting a controversy on this
+xi.xii	of this conversy we are told (Chang. 15 <i>a	of this controversy we are told (Chag. 15 <i>a
+xi.xii	would have interferred from it	would have inferred from it
+xi.xii	assent. We hestitate to quote	assent. We hesitate to quote
+xi.xii	some, the soul of the	some, the souls of the
+xi.xii	of his inefectual advocacy for	of his ineffectual advocacy for
+xi.xii	and God comfirmed it. Michael	and God confirmed it. Michael
+xi.xii	to come Micheal would pronounce	to come Michael would pronounce
+xi.xii	in one fight, Gabriel in	in one flight, Gabriel in
+xi.xii	when Solomon maried the daughter	when Solomon married the daughter
+xi.xii	this site imperal Rome was	this site imperial Rome was
+xi.xii	of the prayer of Israel	of the prayers of Israel
+xi.xii	special commission entrused to them	special commission entrusted to them
+xi.xii	from the Synagouge, and that	from the Synagogue, and that
+xi.xii	to our limitatious as to	to our limitations as to
+xi.xii	in eating (Bar. R. 48	in eating (Ber. R. 48
+xi.xii	do two messaages at the	do two messages at the
+xi.xii	all the ministerng Angels in	all the ministering Angels in
+xi.xii	by the circumstances that all	by the circumstance that all
+xi.xii	execute the behest of their	execute the behests of their
+xi.xii	had their jealous and envy	had their jealousy and envy
+xi.xii	of how Mosses pacified the	of how Moses pacified the
+xi.xii	were not subjeect to sinful	were not subject to sinful
+xi.xii	to the Angel names different	to the Angels names different
+xi.xii	grossly materialistic superstitious and profane	grossly materialistic superstitions and profane
+xi.xii	teaching of Rabbic writings about	teaching of Rabbinic writings about
+xi.xii	propounded in Rabbic Academies. All	propounded in Rabbinic Academies. All
+xi.xii	testimony against Rabbic teaching. And	testimony against Rabbinic teaching. And
+xi.xii	must be preceived to be	must be perceived to be
+xi.xii	in Rabbinic writing. More important	in Rabbinic writings. More important
+xi.xii	power of the evil is	power of evil is
+xi.xii	armed,’ and taken from him	armed,’ and taketh from him
+xi.xii	internally, and substitution of	internally, and the substitution of
+xi.xii	it was jealously and envy	it was jealousy and envy
+xi.xii	man, and addressed the	man, and then addressed the
+xi.xii	connected with fall of	connected with the fall of
+xi.xii	and in Tacchuma (ed. Warsh	and in Tanchuma (ed. Warsh
+xi.xii	the Almighty and pointed when	the Almighty had pointed when
+xi.xii	of man</i>. This statement in	of man</i>. The statement in
+xi.xii	be regarded are a rationalistic	be regarded as a rationalistic
+xi.xii	nature was infinite comfort	nature was of infinite comfort
+xi.xii	To hold perversions of	To hold such perversions of
+xi.xii	the motives of lives of the heros of old	the motives and lives of the heroes of old
+xi.xii	and His Aspostles, were to	and His Apostles, were to
+xi.xii	hurt and destory him; and	hurt and destroy him; and
+xi.xii	temporary expression, supersititous fears may	temporary expression, superstitious fears may
+xi.xii	described as absolutley evil. Indeed	described as absolutely evil. Indeed
+xi.xii	are identified wth dirty places	are identified with dirty places
+xi.xii	were the days of Wednesday	were the eves of Wednesday
+xi.xii	fully present hurtful aspect	fully present the hurtful aspect
+xi.xii	at his biding they executed	at his bidding they executed
+xi.xii	such as lead the	such as to lead the
+xi.xii	sight of the signet. [Possibly	sight of his signet. [Possibly
+xi.xii	Parsee elements. Lillith is ‘the	Parsee elements. Lilith is ‘the
+xi.xii	being ‘Sheba.’ Lillith is described	being ‘Sheba.’ Lilith is described
+xi.xii	which the Rabi would have	which the Rabbi would have
+xi.xii	ascribed to thir agency, there	ascribed to their agency, there
+xi.xii	little knowledge of of the	little knowledge of the
+xi.xii	error or falling on the	error or failing on the
+xi.xiii	denied the possibilty of any	denied the possibility of any
+xi.xiii	but in Gehinnon, which leads	but in Gehinnom, which leads
+xi.xiii	less need for apology for	less need of apology for
+xi.xiii	and its fulfillment in Christ	and its fulfilment in Christ
+xi.xiii	Further, the favorite modern theory	Further, the favourite modern theory
+xi.xiv	of such as alteration of	of such an alteration of
+xi.xiv	distinct from Schechem, but in	distinct from Shechem, but in
+xi.xiv	Conder (Tent-Worker in Palestine	Conder (Tent-Work in Palestine
+xi.xiv	although the later writer, who	although the latter writer, who
+xi.xiv	assist our inquires.</p> <p style="text-align:justify;text-indent:.5in;" id="xi.xiv-p8">1. Jesus	assist our inquiries.</p> <p style="text-align:justify;text-indent:.5in;" id="xi.xiv-p8">1. Jesus
+xi.xiv	found most favor. The reasons	found most favour. The reasons
+xi.xiv	to me irrestible. Canon Westcott	to me irresistible. Canon Westcott
+xi.xiv	Trumpets, or Day of	Trumpets, or the Day of
+xi.xiv	the very begining of autumn	the very beginning of autumn
+xi.xiv	had taken palce in early	had taken place in early
+xi.xiv	s stay in Jerusalem during	s stay at Jerusalem during
+xi.xiv	Feast of Trumphets, and the	Feast of Trumpets, and the
+xi.xiv	last of those could not	last of these could not
+xi.xiv	it is disignated, not only	it is designated, not only
+xi.xiv	Feast of Trumphets was not	Feast of Trumpets was not
+xi.xiv	popular and joyus festival, when	popular and joyous festival, when
+xi.xiv	undecided, only noticing that barely	undecided, only noting that barely
+xi.xv	preliminary strictures were, however, necessary	preliminary strictures are, however, necessary
+xi.xv	have too implictly relied. I	have too implicitly relied. I
+xi.xv	but which critical inquiries	but which the critical inquiries
+xi.xv	no value on the argument	no value in the argument
+xi.xv	quotes from Kabalistic works which	quotes from Kabbalistic works which
+xi.xv	he mixes with quotations	he mixes up with quotations
+xi.xv	from the Mishah (Erub. iv	from the Mishnah (Erub. iv
+xi.xv	spirit of uncleaness; but he	spirit of uncleanness; but he
+xi.xv	made to certian moral, not	made to certain moral, not
+xi.xv	disorder to demonic influence, which	disorder to demoniac influence, which
+xi.xv	stay in Eqypt having taken	stay in Egypt having taken
+xi.xv	of the later. Though he	of the latter. Though he
+xi.xv	punishment in Gehinnon (Rosh. haSh	punishment in Gehinnom (Rosh. haSh
+xi.xv	Talmudic writings distinguishing several classes	Talmudic writings distinguish several classes
+xi.xv	great and small Chabar	great and a small Chabar
+xi.xv	through him. Arrival in Rome	through him. Arrived in Rome
+xi.xv	or curative or disease - or	or curative of disease - or
+xi.xv	to the Savior’s mode	to the Saviour’s mode
+xi.xv	as regards incanation and exorcism	as regards incantation and exorcism
+xi.xv	are not favorable to me	are not favourable to me
+xi.xv	collecting these unsavory notices will	collecting these unsavoury notices will
+xi.xvi	which together from the second	which together form the second
+xi.xvi	to carry anthing from one	to carry anything from one
+xi.xvi	the various house, which makes	the various houses, which makes
+xi.xvi	streets and alleyways. This, by	streets and alleys. This, by
+xi.xvi	prevent the possiblity of infringing	prevent the possibility of infringing
+xi.xvi	special individual or to a	special individual nor to a
+xi.xvi	a man swallowed forbidden	a man had swallowed forbidden
+xi.xvi	to the reverse. Whether, if an object	to the guilt in case an object
+xi.xvi	same hand which it	same hand with which it
+xi.xvi	to continue to analysis of	to continue the analysis of
+xi.xvi	casuistry. All discussions to	casuistry. All the discussions to
+xi.xvi	to avoid commiting grevious sin. In	to avoid committing grievous sin. In
+xi.xvi	pupils were supposed to	pupils were not supposed to
+xi.xvi	Thus, Rabbi Gamialiel was careful	Thus, Rabbi Gamaliel was careful
+xi.xvi	days before Sabbath. But	days before the Sabbath. But
+xi.xvi	not only a Friday	not only on a Friday
+xi.xvi	always that oil which	always that the oil which
+xi.xvi	in a seperate vessel, since	in a separate vessel, since
+xi.xvi	temptation to attened to the	temptation to attend to the
+xi.xvi	taken that neighbours do	taken that the neighbours do
+xi.xvi	a rut of cavity, although	a rut or cavity, although
+xi.xvi	ornament which be might put	ornament which he might put
+xi.xvi	in the streets, with false	in the street, with false
+xi.xvi	might be contiinued. Again, as	might be continued. Again, as
+xi.xvi	and the wearee might then	and the wearer might then
+xi.xvi	for; but he has	for; but if he has
+xi.xvi	in the Bibical text, and	in the Biblical text, and
+xi.xvi	up a cold of earth	up a clod of earth
+xi.xvi	would be twofold sin	would be a twofold sin
+xi.xvi	all work conected with food	all work connected with food
+xi.xvi	take away this husks, she	take away the husks, she
+xi.xvi	be guilty fo grinding. If	be guilty of grinding. If
+xi.xvi	not wrung; other, to be	not wrung; others, to be
+xi.xvi	subject, the Mishanah lays it	subject, the Mishnah lays it
+xi.xvi	carry is caried by two	carry is carried by two
+xi.xvi	hair involves moral sin, but	hair involves mortal sin, but
+xi.xvi	A very intersting notice in	A very interesting notice in
+xi.xvi	like the kind of labour	like the kinds of labour
+xi.xvi	might be resuced; but if	might be rescued; but if
+xi.xvi	in a cupbord or basket	in a cupboard or basket
+xi.xvi	save it, to go back	save it, go back
+xi.xvi	or of hertics, might not	or of heretics, might not
+xi.xvi	into an indolatrous temple than	into an idolatrous temple than
+xi.xvi	into a Christain church: ‘for	into a Christian church: ‘for
+xi.xvi	woman in childbrith, for whose	woman in childbirth, for whose
+xi.xvi	the manger, unles it is	the manger, unless it is
+xi.xvi	turned with hand, but	turned with the hand, but
+xi.xvi	with other part of the	with other parts of the
+xi.xvi	however, of interst to general	however, of interest to general
+xi.xvi	or making preparation for a	or making preparations for a
+xi.xvi	such objects are are allowed	such objects as are allowed
+xi.xvi	attend to similiar religious calls	attend to similar religious calls
+xi.xvi	any means exhusted the subject	any means exhausted the subject
+xi.xvii	of these, reproduce by Jellinek	of these, reproduced by Jellinek
+xi.xvii	the close that blasphemous	the close of that blasphemous
+xi.xvii	text of Waggenseil, which seems	text of Wagenseil, which seems
+xi.xvii	prevented the Jew from going	prevented the Jews from going
+xi.xvii	Jerusalem. And distress was	Jerusalem. And the distress was
+xi.xvii	prophesied false phophecies in the	prophesied false prophecies in the
+xi.xvii	you from Gehemma. And now	you from Gehenna. And now
+xi.xvii	if a Jews says to	if a Jew says to
+xi.xvii	the left check, let him	the left cheek, let him
+xi.xvii	Pentecost observe the forty days	Pentecost observe forty days
+xi.xvii	which form apart of the	which form part of the
+xi.xvii	to them Simon had	to them that Simon had
+xi.xvii	of his own mouth when	of his mouth when
+xi.xvii	But the occurence of certain	But the occurrence of certain
+xi.xvii	matter of influences. This attempt	matter of indifference. This attempt
+xi.xviii	its realisation to Him to	its realisation of Him to
+xi.xviii	work and acknowledgement where they	work and acknowledgment where they
+xi.xviii	of the indentification of Christ	of the identification of Christ
+xi.xviii	inner direction if Christward, so	inner direction is Christward, so
+xi.xviii	the Synagogue throuthout the whole	the Synagogue throughout the whole
+xi.xviii	with those Shammai and	with those of Shammai and
+xi.xviii	of his matter from Gehenna	of his master from Gehenna
+xi.xviii	of internal conflaragation.</p> <p style="text-align:justify;text-indent:.5in;" id="xi.xviii-p12">In the	of internal conflagration.</p> <p style="text-align:justify;text-indent:.5in;" id="xi.xviii-p12">In the
+xi.xviii	meet the righteousness, each with	meet the righteous, each with
+xi.xviii	restoration seems implies in the	restoration seems implied in the
+xi.xviii	to the passage quoted by	to the passages quoted by
+xi.xviii	Great Schools, in which Rabbinic	Great Schools, into which Rabbinic
+xi.xviii	it be all realised	it be at all realised
+xi.xviii	For might nor our Lord	For might not our Lord
+xi.xviii	we are practially shut up	we are practically shut up
+xi.xviii	the metaphysical difficultties of the	the metaphysical difficulties of the
+xi.xviii	it seems least an	it seems at least an
+xi.xviii	connection with blessed fact	connection with the blessed fact
+xi.xviii	eternity of punishement; and further	eternity of punishment; and further
+xii	i. 128</p> <p style="text-align:justify" id="xii-p5"><i>Academics</i>, subjects of	i. 128</p> <p style="text-align:justify" id="xii-p5"><i>Academies</i>, subjects of
+xii	Akylas</i>, or Aquilla, version of	Akylas</i>, or Aquila, version of
+xii	34;</p> <p style="text-align:justify;text-indent:.5in" id="xii-p470">modes on interpreting Scripture	34;</p> <p style="text-align:justify;text-indent:.5in" id="xii-p470">modes of interpreting Scripture
+xii	124-126</p> <p style="text-align:justify" id="xii-p923"><i>Mamage</i> and betrothal	124-126</p> <p style="text-align:justify" id="xii-p923"><i>Marriage</i> and betrothal
+xii	and contents off i. 81	and contents of i. 81
+v	by an alphabeticallist of the	by an alphabetical list of the
+vi.viii	courses (that intosixteen to Samuel	courses (that into sixteen to Samuel
+viii.ii	also ‘houses’ inmost, if not	also ‘houses’ in most, if not
+ix.viii	the moral evilof Satan, as	the moral evil of Satan, as
+ix.xxii	or of disrespectfullyspeaking of her	or of disrespectfully speaking of her
+x.v	and so thevineyard become in	and so the vineyard become in
+x.vii	as 4 percent; during the	as 4 per cent; during the
+x.xv	deepest significance, thatHe was so	deepest significance, that He was so
+x.xvii	speaking to anyone, to carry	speaking to any one, to carry
+xi.v	authorship dated fromso late a	authorship dated from so late a
+xi.v	But for aknowledge of the	But for a knowledge of the
+xi.v	exposition of theCreation, attempted by	exposition of the Creation, attempted by
+xi.ix	referred to theMessiah in the	referred to the Messiah in the
+xi.ix	verse the Midrashon <scripRef passage="Ps. ii." id="xi.ix-p70.3" parsed="|Ps|2|0|0|0" osisRef="Bible:Ps.2">Ps. ii	verse the Midrash on <scripRef passage="Ps. ii." id="xi.ix-p70.3" parsed="|Ps|2|0|0|0" osisRef="Bible:Ps.2">Ps. ii
+xi.ix	lights in theSanctuary, so would	lights in the Sanctuary, so would
+xi.ix	thing which Godhad displayed to	thing which God had displayed to
+xi.ix	Rabbi Simon benLakish: To My	Rabbi Simon ben Lakish: To My
+xi.xii	was carried outwith such pitiless	was carried out with such pitiless
+xi.xvi	lid, may beregarded as furniture	lid, may be regarded as furniture
+xi.xvii	multitudes required thathe should prove	multitudes required that he should prove
+xi.xviii	on the partof the School	on the part of the School
+xi.xviii	of the TenVirgins. But we	of the Ten • ,^ -^- Virgins. But we
+xi.xviii	the Divine foreknowledgeand its compatibility	the Divine foreknowledge, and its compatibility
+vii.viii	21, 30</scripRef>; i Sam. x	21, 30</scripRef>; 1 Sam. x
+viii.xviii	<scripRef passage="Ps. 1" id="viii.xviii-p51.1" parsed="|Ps|1|0|0|0" osisRef="Bible:Ps.1">Ps. 1</scripRef>xxvi. 8,	<scripRef passage="Ps. lxxvi. 8" id="viii.xviii-p51.1" parsed="|Ps|76|8|0|0" osisRef="Bible:Ps.76.8">Ps. lxxvi. 8</scripRef>,
+xi.i	xx.; xxi.-xxxxiv.; xxxv.-xlvi	xx.; xxi.-xxxiv.; xxxv.-xlvi
+xi.ii	27, 68; xxxiii. 15, 39	27, 68; xxxii. 15, 39
+xi.ii	26; xvii. 19; xix. 3	26; xvii. 16; xix. 3
+xi.ix	<scripRef passage="Ps. xlvii. 13" id="xi.ix-p252.1" parsed="|Ps|47|13|0|0" osisRef="Bible:Ps.47.13">Ps. xlvii. 13</scripRef>	<scripRef passage="Ps. xlviii. 13" id="xi.ix-p252.1" parsed="|Ps|48|13|0|0" osisRef="Bible:Ps.48.13">Ps. xlviii. 13</scripRef>
+xi.ix	<scripRef passage="Zech. xi. 9" id="xi.ix-p370.16" parsed="|Zech|11|9|0|0" osisRef="Bible:Zech.11.9">Zech. xi. 9</scripRef>	<scripRef passage="Zech. ix. 9" id="xi.ix-p370.16" parsed="|Zech|9|9|0|0" osisRef="Bible:Zech.9.9">Zech. ix. 9</scripRef>
+xi.x	i. Book 11. ch. x	i. Book II. ch. x
+xii	born blind, 117-187;</p> <p style="text-align:justify;text-indent:.5in" id="xii-p1035">heals	born blind, 177-187;</p> <p style="text-align:justify;text-indent:.5in" id="xii-p1035">heals
+vii.v	earth would abide on the and only	earth would be removed and only
+xi.v	substance of word; we may	substance of the world; we may
+xi.iv	<scripRef passage="Jer. vii. 2" id="xi.iv-p50.1" parsed="|Jer|7|2|0|0" osisRef="Bible:Jer.7.2">Jer. vii. 2</scripRef>	Jer. Ber. vii. 2
+x.xvii	similar circumstances, Nathnael had been	similar circumstances, Nathanael had been
+xi.xii	properly an Isaelite till he	properly an Israelite till he
+vi.i	their persistent apostasy from the	their persistent apostacy from the
+vii.xi	conscience occasionally misgrave, if it	conscience occasionally misgave, if it
+viii.v	ascertained, these ‘despiser behold, and	ascertained, these ‘despisers behold, and
+viii.xix	ponderis cum aliqo, pretio aequans	ponderis cum aliquo, pretio aequans
+viii.xxviii	to have slip from the	to have slipt from the
+x.xvii	His Church: ‘Whosesover sins ye	His Church: ‘Whosesoever sins ye
+xi.i	in omnibus suiset onmi hora diei	in omnibus suis et omni hora diei
+xi.i	discubitiones et luxurian edentes et	discubitiones et luxuriam edentes et
+xi.ix	healed.’ R. Huma says, in	healed.’ R. Huna says, in
+xi.ix	c. 40; Debarm R. 3	c. 40; Debarim R. 3
+xi.ix	of R. Kattian was however	of R. Kattina was however
+xi.xii	emanation,’ is Biblical supported by	emanation,’ is Biblically supported by
+xi.xii	heavens: the <i>Vdon</i>, in which	heavens: the <i>Vilon</i>, in which
+xi.xii	names, when Chananee, unable any	names, when Chananeel, unable any
+xi.xii	noticed that Ryda means both	noticed that Ridya means both
+xi.xviii	the due need. And in	the due meed. And in
+viii.iv	been the practiceto set apart	been the practice to set apart
+ix.iii	be quoted bearingon the duty	be quoted bearing on the duty
+x.iv	binding.<note place="foot" n="5275" id="x.iv-p141.1"> <p id="x.iv-p142">Shebh. iv. 13 and 35 <i>b</i>, 36 <i>a</i>.</p> </note> But itseems more likely	binding.<note place="foot" n="5275" id="x.iv-p141.1"> <p id="x.iv-p142">Shebh. iv. 13 and 35 <i>b</i>, 36 <i>a</i>.</p> </note> But it seems more likely
+xi.v	the soul ofeverything that has	the soul of everything that has
+xi.xii	limitation, as toduration or otherwise	limitation, as to duration or otherwise
+xi.iv	by his Onias<note place="foot" n="6333" id="xi.iv-p13.1"> <p id="xi.iv-p14">Or as he is designated in the Talmud; Chonyi, Nechunyah, and even Nechunyon. Onias is a Grecianised form - itself a significant fact.</p> </note> who	by his son Onias<note place="foot" n="6333" id="xi.iv-p13.1"> <p id="xi.iv-p14">Or as he is designated in the Talmud; Chonyi, Nechunyah, and even Nechunyon. Onias is a Grecianised form - itself a significant fact.</p> </note> who
+xi.iv	of the Maccabbes.</p> <p style="text-align:justify;text-indent:.5in;" id="xi.iv-p45">Hycranus left five	of the Maccabees.</p> <p style="text-align:justify;text-indent:.5in;" id="xi.iv-p45">Hyrcanus left five
+viii.xxi	hall - the <i>Teraglin</i> (<i>triclinium</i>) of	hall - the <i>Teraqlin</i> (<i>triclinium</i>) of
+xi.iv	names: Jeshua. Joiakin, Eliashib, Joiada	names: Jeshua. Joiakim, Eliashib, Joiada
+vi.i	of David, expect so far	of David, except so far
+vi.i	the action on Ezra<note place="foot" n="48" id="vi.i-p56.2"> <p id="vi.i-p57">Chs. ix. x.</p> </note> in	the action of Ezra<note place="foot" n="48" id="vi.i-p56.2"> <p id="vi.i-p57">Chs. ix. x.</p> </note> in
+vi.ii	of the tex into the	of the text into the
+vi.iv	whom He reveled Himself.<note place="foot" n="197" id="vi.iv-p36.19"> <p id="vi.iv-p37">At the same time there is a remarkable difference here between Philo and Rabbinism. Philo holds that the creation of the world was brought about by the <i>Potencies</i>, but the Law was given directly through Moses, and <i>not</i> by the <i>mediation of angels</i>. But this latter was certainly the view generally entertained in Palestine as expressed in the LXX. rendering of <scripRef passage="Deut. xxxii. 2" id="vi.iv-p37.1" parsed="|Deut|32|2|0|0" osisRef="Bible:Deut.32.2">Deut. xxxii. 2</scripRef>, in the Targumim on that passage, and more fully still in <i>Jos</i>. Ant. xv. 5. 3, in the Midrashim and in the Talmud, where we are told (Macc. 24 a) that only the opening words, ‘I am the Lord thy God, thou shalt have no other gods but Me,’ were spoken by God Himself. Comp. also <scripRef passage="Acts vii. 38, 53" id="vi.iv-p37.2" parsed="|Acts|7|38|0|0;|Acts|7|53|0|0" osisRef="Bible:Acts.7.38 Bible:Acts.7.53">Acts vii. 38, 53</scripRef>; <scripRef passage="Gal. iii. 19" id="vi.iv-p37.3" parsed="|Gal|3|19|0|0" osisRef="Bible:Gal.3.19">Gal. iii. 19</scripRef>; <scripRef passage="Heb. ii. 2" id="vi.iv-p37.4" parsed="|Heb|2|2|0|0" osisRef="Bible:Heb.2.2">Heb. ii. 2</scripRef>.</p> </note></p> <p style="text-align:justify;text-indent:.5in;" id="vi.iv-p38">3	whom He revealed Himself.<note place="foot" n="197" id="vi.iv-p36.19"> <p id="vi.iv-p37">At the same time there is a remarkable difference here between Philo and Rabbinism. Philo holds that the creation of the world was brought about by the <i>Potencies</i>, but the Law was given directly through Moses, and <i>not</i> by the <i>mediation of angels</i>. But this latter was certainly the view generally entertained in Palestine as expressed in the LXX. rendering of <scripRef passage="Deut. xxxii. 2" id="vi.iv-p37.1" parsed="|Deut|32|2|0|0" osisRef="Bible:Deut.32.2">Deut. xxxii. 2</scripRef>, in the Targumim on that passage, and more fully still in <i>Jos</i>. Ant. xv. 5. 3, in the Midrashim and in the Talmud, where we are told (Macc. 24 a) that only the opening words, ‘I am the Lord thy God, thou shalt have no other gods but Me,’ were spoken by God Himself. Comp. also <scripRef passage="Acts vii. 38, 53" id="vi.iv-p37.2" parsed="|Acts|7|38|0|0;|Acts|7|53|0|0" osisRef="Bible:Acts.7.38 Bible:Acts.7.53">Acts vii. 38, 53</scripRef>; <scripRef passage="Gal. iii. 19" id="vi.iv-p37.3" parsed="|Gal|3|19|0|0" osisRef="Bible:Gal.3.19">Gal. iii. 19</scripRef>; <scripRef passage="Heb. ii. 2" id="vi.iv-p37.4" parsed="|Heb|2|2|0|0" osisRef="Bible:Heb.2.2">Heb. ii. 2</scripRef>.</p> </note></p> <p style="text-align:justify;text-indent:.5in;" id="vi.iv-p38">3
+vi.iv	by certain warning given by	by certain warnings given by
+vi.iv	entire and helplesss corruption of	entire and helpless corruption of
+vi.vii	But on wordly grounds also	But on worldly grounds also
+vi.viii	in the eccesiastical tribunals, whether	in the ecclesiastical tribunals, whether
+vi.viii	last of five couples	last of the five couples
+vii.i	fields and the gleaners	fields and to the gleaners
+vii.iv	the petty interest and jealousies	the petty interests and jealousies
+vii.v	wide-reaching utterance: ‘We prophesy	wide-reaching utterances: ‘We prophesy
+vii.vi	the people, of Census; and	the people, or Census; and
+vii.x	first ripe barely reaped and	first ripe barley reaped and
+vii.xi	of his bearers, John warned	of his hearers, John warned
+vii.xii	the winding Jordon which cleft	the winding Jordan which cleft
+viii.ii	Pharisees and Sadducess were not	Pharisees and Sadducees were not
+viii.ii	Essenism.<note place="foot" n="1597" id="viii.ii-p140.1"> <p id="viii.ii-p141">This point is conclusively disposed of by Bishop <i>Lightfoot</i> in the third Dissertation appended to his Commentary on the Colossians (pp. 397-419). In general, the masterly discussion of the whole subject by Bishop <i>Lightfoot</i>, alike in the body of the Commentary and in the three Dissertations appended, may be said to form a new era in the treatment of the whole question, the points on which we would venture to express dissent being few and unimportant. The reader who wishes to see a statement of the supposed analogy between Essenism and the teaching of Christ will find it in Dr. <i>Ginsburg’s</i> Article ‘Essenes,’ in <i>Smith</i> and <i>Wace’s</i> Dictionary of Christian Biography. The same line of argument has been followed by <i>Frankel</i> and <i>Gärtz</i>. The reasons for the opposite view are set forth in the text.</p> </note></p> <p style="text-align:justify;text-indent:.5in;" id="viii.ii-p142">We posses no <i>data	Essenism.<note place="foot" n="1597" id="viii.ii-p140.1"> <p id="viii.ii-p141">This point is conclusively disposed of by Bishop <i>Lightfoot</i> in the third Dissertation appended to his Commentary on the Colossians (pp. 397-419). In general, the masterly discussion of the whole subject by Bishop <i>Lightfoot</i>, alike in the body of the Commentary and in the three Dissertations appended, may be said to form a new era in the treatment of the whole question, the points on which we would venture to express dissent being few and unimportant. The reader who wishes to see a statement of the supposed analogy between Essenism and the teaching of Christ will find it in Dr. <i>Ginsburg’s</i> Article ‘Essenes,’ in <i>Smith</i> and <i>Wace’s</i> Dictionary of Christian Biography. The same line of argument has been followed by <i>Frankel</i> and <i>Gärtz</i>. The reasons for the opposite view are set forth in the text.</p> </note></p> <p style="text-align:justify;text-indent:.5in;" id="viii.ii-p142">We possess no <i>data
+viii.ii	the first Essence in the	the first Essene in the
+viii.ii	themselves.<note place="foot" n="1611" id="viii.ii-p156.1"> <p id="viii.ii-p157"><i>Jos</i>. War ii. 8. 5; Ant. xviii. 1. 5.</p> </note> The sacraficial meal was	themselves.<note place="foot" n="1611" id="viii.ii-p156.1"> <p id="viii.ii-p157"><i>Jos</i>. War ii. 8. 5; Ant. xviii. 1. 5.</p> </note> The sacrificial meal was
+viii.ii	noticed.<note place="foot" n="1640" id="viii.ii-p193.1"> <p id="viii.ii-p194">Meg. 24 <i>b</i>.</p> </note> For, immediatley after consigning	noticed.<note place="foot" n="1640" id="viii.ii-p193.1"> <p id="viii.ii-p194">Meg. 24 <i>b</i>.</p> </note> For, immediately after consigning
+viii.iii	s words gives significant hints	s words give significant hints
+viii.vi	never descended the standpoint	never descended to the standpoint
+viii.vii	seat of Hearod Antipas, into	seat of Herod Antipas, into
+viii.viii	Jacob had brought from the	Jacob had bought from the
+viii.viii	from out of the Jews	from out the Jews
+viii.xvii	from a defenseless person his	from a defenceless person his
+viii.xx	the ends of handles were	the ends or handles were
+viii.xxvi	gloves<note place="foot" n="2946" id="viii.xxvi-p36.1"> <p id="viii.xxvi-p37">So <i>Landau</i> renders one of the words in Shabb. 120 <i>a</i>. I need scarcely say that the rendering is very doubtful.</p> </note> on the hands. Unfortunately	gloves<note place="foot" n="2946" id="viii.xxvi-p36.1"> <p id="viii.xxvi-p37">So <i>Landau</i> renders one of the words in Shabb. 120 <i>a</i>. I need scarcely say that the rendering is very doubtful.</p> </note> on their hands. Unfortunately
+viii.xxvi	to the Apostle not to	to the Apostles not to
+viii.xxvii	the Gospel-tiding farther and	the Gospel-tidings farther and
+viii.xxviii	festivity.<note place="foot" n="3161" id="viii.xxviii-p68.2"> <p id="viii.xxviii-p69">Ber. 6 <i>b</i>.</p> </note> Even in the Day	festivity.<note place="foot" n="3161" id="viii.xxviii-p68.2"> <p id="viii.xxviii-p69">Ber. 6 <i>b</i>.</p> </note> Even on the Day
+viii.xxviii	and the judgement to come	and the judgment to come
+viii.xxviii	up to king: ‘I	up to the king: ‘I
+viii.xxxii	him who see ate it	him who ate it
+ix.xiii	This rendering the Greek	This rendering of the Greek
+ix.xv	needs, he ‘ask;’ though he	needs, he ‘asks;’ though he
+x.iii	his sway of the whole	his sway the whole
+x.iii	very real rather, when pointing	very real answer, when pointing
+x.iii	His view judgement had already	His view judgment had already
+x.iii	shameful death to the cross	shameful death of the cross
+x.iv	make final denunication of Pharisaism	make final denunciation of Pharisaism
+x.v	Publicans, or th elder son	Publicans, or the elder son
+x.v	Not <i>all</i>, not yet always	Not <i>all</i>, nor yet always
+x.v	was the ordianry wages for	was the ordinary wages for
+x.v	state up the time	state up to the time
+x.vi	on such as subject, even	on such a subject, even
+x.vi	generally be characteristed as marking	generally be characterised as marking
+x.vi	In the fullness discussion on	In the fullest discussion on
+x.vi	period at form forty to	period at from forty to
+x.vi	even seven thousands years, according	even seven thousand years, according
+x.vi	till they reach the sacred	till they reached the sacred
+x.vi	these facts, and intended to	these facts, had intended to
+x.vi	came, as certianly he would	came, as certainly He would
+x.vii	Lampadas</i>. <note place="foot" n="5523" id="x.vii-p8.1"> <p id="x.vii-p9">Jer. Yoma 41 <i>a</i>, line 24 from top.</p> </note> The lamp consisted of	Lampadas</i>. <note place="foot" n="5523" id="x.vii-p8.1"> <p id="x.vii-p9">Jer. Yoma 41 <i>a</i>, line 24 from top.</p> </note> The lamps consisted of
+x.vii	Parable turns to this. We	Parable turns on this. We
+x.vii	wise reproved of it. True	wise reproved for it. True
+x.vii	only in punishement, but in	only in punishment, but in
+x.vii	He deemed severally qualified	He deemed them severally qualified
+x.viii	far more the agony	far more than the agony
+x.viii	Person, and love which	Person, and a love which
+x.viii	on that Wednessday it was	on that Wednesday it was
+x.ix	Paschal Supper form Thursday evening	Paschal Supper from Thursday evening
+x.x	manifested, their acknowledgement would also	manifested, their acknowledgment would also
+x.x	John could scarely have understood	John could scarcely have understood
+x.x	this voluntary sacrifical aspect is	this voluntary sacrificial aspect is
+x.xii	protested against of any	protested against the possibility of any
+x.xii	the entrance of Gethsemane. It	the entrance to Gethsemane. It
+x.xiv	Passover sacrifices, especailly to what	Passover sacrifices, especially to what
+x.xiv	and an atempt at evasion	and an attempt at evasion
+x.xiv	of guilt, priest responded with	of guilt, priests responded with
+x.xv	a third phenonmenon was associated	a third phenomenon was associated
+x.xv	in the inche of the	in the niche of the
+x.xvi	fact) had wrough themselves first	fact) had wrought themselves first
+x.xvi	assume that thes visions had	assume that these visions had
+x.xvii	as these traced in	as these are traced in
+x.xvii	gloom-capped trying-place of	gloom-capped trysting-place of
+x.xvii	Church, and excercised by her	Church, and exercised by her
+x.xvii	of the sense or of	of the senses or of
+x.xvii	saying went aboard among the	saying went abroad among the
+xi.i	Though somewhat Hellenisttic in its	Though somewhat Hellenistic in its
+xi.ii	each passage had been carefully	each passage has been carefully
+xi.iv	to have connected with the	to have commenced with the
+xi.iv	especially Manasseh, owned their position	especially Manasseh, owed their position
+xi.iv	it double sum previously	it double the sum previously
+xi.iv	latter name originally in the	latter name originated in the
+xi.iv	east of Lake of	east of the Lake of
+xi.iv	of barley the stones	of barley like the stones
+xi.iv	office were obligated in all	office were obliged in all
+xi.v	a century an a half	a century and a half
+xi.v	the book, declare that even	the book, declared that even
+xi.v	sought to conncilate them, and	sought to conciliate them, and
+xi.v	first, on that ground of	first, on the ground of
+xi.v	its contradiction to some of	its contradiction of some of
+xi.v	thirdly, because ot seemed to	thirdly, because it seemed to
+xi.v	refer to sketch of	refer to the sketch of
+xi.v	water, and moderate from	water, and the moderate from
+xi.ix	and the Hagiograph, the first	and the Hagiographa, the first
+xi.ix	a new convenant, and thus	a new covenant, and thus
+xi.ix	Midr. on Exxl. i. 6	Midr. on Eccl. i. 6
+xi.ix	time of Hezikiah. Rabh said	time of Hezekiah. Rabh said
+xi.xii	of the later with Rabbinic	of the latter with Rabbinic
+xi.xii	raise the praise of God	raise the praises of God
+xi.xii	he had learn from Sagsagel	he had learnt from Sagsagel
+xi.xii	system of Rabbinsim, that the	system of Rabbinism, that the
+xi.xii	create man. Afterward the Angels	create man. Afterwards the Angels
+xi.xii	husband into sin of	husband into the sin of
+xi.xii	is there earlier of Sammael	is there made either of Sammael
+xi.xii	or else fron the shock	or else from the shock
+xi.xii	it was dnagerous to sleep	it was dangerous to sleep
+xi.xii	for exorcising Lillith. In Pes	for exorcising Lilith. In Pes
+xi.xiv	King’s Offer’ (St. <scripRef passage="John iv. 47" id="xi.xiv-p9.2" parsed="|John|4|47|0|0" osisRef="Bible:John.4.47">John	King’s Officer’ (St. <scripRef passage="John iv. 47" id="xi.xiv-p9.2" parsed="|John|4|47|0|0" osisRef="Bible:John.4.47">John
+xi.xiv	the necessary inferences that the	the necessary inference that the
+xi.xiv	that of Trumphets I feel	that of Trumpets I feel
+xi.xvi	cloth, nor sand heated	cloth, nor in sand heated
+vii.v	I think, consclusively shown that	I think, conclusively shown that
+x.vi	be otherwise porbable, is that	be otherwise probable, is that
+x.vi	if this ere so, such	if this were so, such
+x.viii	written by Apostle, or by	written by Apostles, or by
+x.xv	was afterwards seprated from the	was afterwards separated from the
+x.xv	while any posible objection to	while any possible objection to
+x.xv	ch. xxi. (as the burying	ch. xxi. (at the burying
+x.xvii	attempt at concilliation is that	attempt at conciliation is that
+x.xvii	while the Mishah, besides, describes	while the Mishnah, besides, describes
+vii.viii	referring to the those Eastern	referring to those Eastern
+viii.xxviii	the one primary addressed to	the one primarily addressed to
+ix.xiv	known as at the <i>Hallel	known as the <i>Hallel
+ix.xx	He clearly forsaw in the	He clearly foresaw in the
+x.vi	we can scarecly attach serious	we can scarcely attach serious
+x.viii	words; was camly contemplating it	words; was calmly contemplating it
+x.xvii	the fire the coals there	the fire of coals there
+xi.iv	rule of Hycranus as Ethnarch	rule of Hyrcanus as Ethnarch
+xi.v	and the fom of creation	and the form of creation
+xi.xii	principles, which excerise absolute sway	principles, which exercise absolute sway
+xi.xii	less a folllowing than 180	less a following than 180
+xi.xii	spirits (Targ. Pesudo-Jon. Deut	spirits (Targ. Pseudo-Jon. Deut
+x.xv	been her stepheons, or there	been her stepsons, or there
+x.xv	may have other reasons	may have been other reasons
+vi.ii	wollen	woollen
+vi.iii	subleties	subtleties
+vi.iii	Patriacrch,	Patriarch,
+vi.iv	occassionally	occasionally
+vi.viii	forseen	foreseen
+vi.viii	legalized	legalised
+vii.i	threatre.	theatre.
+vii.i	supersition,	superstition,
+vii.iii	spseak,	speak,
+vii.iii	stoke	stroke
+vii.vi	Judgement	Judgment
+vii.vii	ribric	rubric
+vii.vii	Judiac	Judaic
+vii.viii	knowleded	knowledge
+vii.viii	Pices,	Pisces,
+vii.viii	martydom’	martyrdom’
+viii.i	Santanic,	Satanic,
+viii.iii	sacrifical	sacrificial
+viii.iii	the triump	the triumph
+viii.v	judgement	judgment
+viii.v	scourage	scourge
+viii.v	is stil	is still
+viii.xi	center	centre
+viii.xx	occassion,	occasion,
+viii.xx	Elijajh	Elijah
+viii.xxvi	under-grment,	under-garment,
+ix.vii	Bethlehm.	Bethlehem.
+ix.xi	consecreated	consecrated
+ix.xviii	were acknowledgements	were acknowledgments
+ix.xix	acknowledgement	acknowledgment
+x.iii	gainslaying	gainsaying
+x.iii	in judgement,	in judgment,
+x.iii	proch	porch
+x.iii	Divine judgement,	Divine judgment,
+x.iii	empatic	emphatic
+x.iv	concering	concerning
+x.iv	favorably	favourably
+x.iv	Ressurection,	Resurrection,
+x.iv	judgement.	judgment.
+x.iv	whem	when
+x.iv	judgement,	judgment,
+x.iv	certain judgement	certain judgment
+x.v	PASION-WEEK	Passion-WEEK
+x.v	acknowledgement	acknowledgment
+x.v	the laboureres	the labourers
+x.v	alsmost	almost
+x.v	orginal	original
+x.vi	DISCOURES	Discourse
+x.vi	scarely	scarcely
+x.vi	Ressurection,	Resurrection,
+x.vi	distictions	distinctions
+x.vi	hereties,	heretics,
+x.vi	etenal	eternal
+x.vi	judgements	judgments
+x.vi	aslso	also
+x.vi	brighteness	brightness
+x.vi	unparalledled	unparalleled
+x.vi	sucession	succession
+x.vii	preceeded.	preceded.
+x.vii	occurence	occurrence
+x.viii	fulfills	fulfils
+x.xi	gatheres	gatherers
+x.xi	necesarily	necessarily
+x.xii	occassion,	occasion,
+x.xii	assualts	assaults
+x.xii	underserved	undeserved
+x.xiv	Scrafice;	Sacrifice;
+x.xiv	to formulat	to formulate
+x.xv	Golgatha.<note	Golgotha.<note
+x.xv	reason ffor	reason for
+x.xv	self-forgetfullness;	self-forgetfulness;
+x.xv	‘Solome’<note	‘Salome’<note
+x.xv	Judgement.<note	Judgment.<note
+x.xv	premission	permission
+x.xvii	scarecly	scarcely
+x.xvii	visbly	visibly
+xi.iv	Ponficate	Pontificate
+xi.iv	Hebew	Hebrew
+xi.iv	Poltificate.	Pontificate.
+xi.v	exagesis,	exegesis,
+xi.v	interpertation	interpretation
+xi.v	coventant	covenant
+xi.v	Sagattarius,Capricornus,	Sagittarius,Capricornus,
+xi.ix	Targum Pesudo-Jon. distinct	Targum Pseudo-Jon. distinct
+xi.xii	evil impluse personified;	evil impulse personified;
+xi.xii	hobglobins,	hobgoblins,
+xi.xii	with Lillith	with Lilith
+xi.xiv	comparitively	comparatively
+xi.xv	demonical	demoniacal
+xi.xv	perserved	preserved
+xi.xvi	repening	ripening
+xi.xvi	through endles	through endless
+xi.xvi	areested	arrested
+xi.xvi	inderdicted	interdicted
+xi.xvi	artifical	artificial
+xi.xvi	quesion	question
+xi.xvi	thist.	thirst.
+xi.xvii	extripate	extirpate
+xi.xviii	florished	flourished
+xi.xviii	historial	historical
+xi.xviii	he migh be	he might be
+xii	<i>Alexandar</i>, the Great	<i>Alexander</i>, the Great
+xii	Christ’s teachlng to Nicodemus	Christ’s teaching to Nicodemus

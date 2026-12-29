@@ -874,7 +874,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
             let book = sheaf_import_commentary::thml_book::read(&file, &opt)?;
             let st = &book.stats;
             let report = || -> Result<()> {
-                out!("parts {}  links: tagged {}, found in the text {}  footnotes {}  printed pages {} (marked again after themselves, left out: {})  tables {}  pictures {}  other languages {} (in footnotes, letters kept but not marked: {})", st.sections, st.tagged, st.found, st.notes, st.pages, st.pages_repeated, st.tables, st.pictures, st.langs, st.langs_in_notes);
+                out!("parts {}  links: tagged {}, found in the text {}  footnotes {}  printed pages {} (marked again after themselves, left out: {})  tables {}  pictures {}  other languages {} (in footnotes, marked in the note: {})", st.sections, st.tagged, st.found, st.notes, st.pages, st.pages_repeated, st.tables, st.pictures, st.langs, st.langs_in_notes);
                 out!("the file says: title {:?}, authors {:?}, published {:?}, rights {:?}", book.head.title, book.head.authors, book.head.published, book.head.rights);
                 out!("the transcription's slips mended from the printing (--corrections): {}", st.corrected);
                 out!("left out: {}", if st.left_out.is_empty() { "nothing".to_string() } else { st.left_out.join("; ") });

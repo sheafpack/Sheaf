@@ -80,7 +80,8 @@ fn find_all(hay: &str, from: usize, to: usize, wrong: &str) -> Vec<(usize, usize
     let mut start = from;
     while let Some(off) = hay[start..to].find(parts[0]) {
         let s = start + off;
-        start = s + 1;
+        // on to the next character (a row may begin with a letter of several bytes)
+        start = s + hay[s..].chars().next().map_or(1, char::len_utf8);
         let mut k = s + parts[0].len();
         let mut ok = true;
         for p in &parts[1..] {
@@ -308,6 +309,14 @@ mod tests {
         assert!(apply(T, &[c("a", "six", "6", 1)]).unwrap_err().to_string().contains("found 0 times"));
         assert!(apply(T, &[c("p.9", "four", "4", 1)]).unwrap_err().to_string().contains("no page p.9"));
         assert!(apply(T, &[c("a", "one", "1", 1), c("a", "one two", "x", 1)]).unwrap_err().to_string().contains("overlap"));
+    }
+
+    #[test]
+    fn rows_may_begin_with_letters_of_several_bytes() {
+        let t = "<ThML><ThML.body><div1 id=\"a\"><p>Βͺλος ΒΒͺλος</p></div1></ThML.body></ThML>";
+        let (m, n) = apply(t, &[c("a", "ΒΒͺλος", "Βίβλος", 1)]).unwrap();
+        assert_eq!((m.contains("Βͺλος Βίβλος"), n), (true, 1));
+        assert!(apply(t, &[c("a", "Βͺλος", "x", 1)]).unwrap_err().to_string().contains("found 2 times"));
     }
 
     #[test]
