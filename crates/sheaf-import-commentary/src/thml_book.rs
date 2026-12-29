@@ -112,7 +112,9 @@ fn style_of(css: &str, at: &str) -> Result<Option<&'static str>> {
             ("font-weight", "bold") => out = Some("b"),
             ("text-decoration", "underline") => out = Some("u"),
             ("font-style" | "font-weight" | "font-variant" | "text-transform" | "text-decoration", "normal" | "none") => {}
-            (k, _) if k.starts_with("margin") || k.starts_with("padding") || matches!(k, "text-align" | "text-indent" | "line-height" | "font-size" | "width" | "vertical-align") => {}
+            (k, _) if k.starts_with("margin") || k.starts_with("padding") || k.starts_with("page-break") || matches!(k, "text-align" | "text-indent" | "line-height" | "font-size" | "width" | "vertical-align" | "tab-stops") => {}
+            // the body's own face: another family may mark a script (a Greek font) and fails
+            ("font-family", "times" | "times new roman") => {}
             _ => return Err(Error::Invalid(format!("{at}: unknown style {decl:?}"))),
         }
     }
