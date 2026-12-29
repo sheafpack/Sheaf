@@ -41,7 +41,7 @@ The key words MUST, MUST NOT, SHOULD and MAY are used as in RFC 2119.
 | Key | Meaning |
 |---|---|
 | `sheaf.schema` | Schema version string, e.g. `0.3-draft` |
-| `resource.id` | Globally unique, stable ID in reverse-DNS style, e.g. `org.openscriptures.oshb.wlc` |
+| `resource.id` | Globally unique, stable ID in reverse-DNS style, under a domain of whoever builds and publishes the file, e.g. `org.example.wlc`. A file converted from someone else's source names that source in `provenance.*`, not in its id, so two publishers' conversions of one source never share an id. |
 | `resource.version` | Version of this resource's content |
 | `resource.title` | Human-readable title |
 | `resource.profile` | `bible`, `lexicon` (§11), `commentary` (§12), `dictionary` (§13) or `book` (§14); others to follow: `dataset`, … |

@@ -77,6 +77,18 @@ enum Cmd {
     },
     /// Check a file against the Sheaf schema rules
     Validate { file: PathBuf },
+    /// Write a copy of a file with another resource id (a publisher's own), renaming the resources its alignments point at with it
+    SetId {
+        file: PathBuf,
+        #[arg(short, long)]
+        output: PathBuf,
+        /// The new resource id
+        #[arg(long)]
+        id: String,
+        /// An alignment target to rename, OLD=NEW (repeatable)
+        #[arg(long = "target", value_parser = parse_rename)]
+        targets: Vec<(String, String)>,
+    },
     /// Build optional indexes in an installed file (search layers and/or full-text)
     Index {
         file: PathBuf,
@@ -1631,6 +1643,21 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 out!("  {vref:12} {}", v.text());
             }
         }
+        Cmd::SetId { file, output, id, targets } => {
+            let done = sheaf_core::with_new_id(&file, &output, &id, &targets)?;
+            let problems = Resource::open(&output)?.validate()?;
+            if !problems.is_empty() {
+                let _ = std::fs::remove_file(&output);
+                for p in &problems {
+                    out!("problem: {p}");
+                }
+                bail!("{} problem(s) found; {} not written", problems.len(), output.display());
+            }
+            out!("{} -> {}: {} is now {id}", file.display(), output.display(), done.old_id);
+            for (old, new, n) in &done.targets {
+                out!("  alignment target {old} -> {new} ({n} places)");
+            }
+        }
         Cmd::Validate { file } => {
             let r = Resource::open(&file)?;
             let problems = r.validate()?;
@@ -1645,6 +1672,13 @@ fn run(cli: Cli) -> Result<ExitCode> {
         }
     }
     Ok(ExitCode::SUCCESS)
+}
+
+fn parse_rename(s: &str) -> std::result::Result<(String, String), String> {
+    match s.split_once('=') {
+        Some((old, new)) if !old.is_empty() && !new.is_empty() => Ok((old.to_string(), new.to_string())),
+        _ => Err(format!("{s:?}: expected OLD=NEW")),
+    }
 }
 
 fn or_dash(s: &str) -> &str {

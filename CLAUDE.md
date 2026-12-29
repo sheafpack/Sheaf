@@ -3,7 +3,7 @@
 ## Project
 **Sheaf** is an open file format for Bible-study resources (`.sheaf`, SQLite with a token-plus-annotation-layer model, and signed `.sheafpack` packages), plus the Rust reference tools and importers for open, legally redistributable resources.
 
-Sheaf is the foundation of the **Barley** app (github.com/Barley-Bible/Barley), which includes this repository as its `sheaf/` submodule. The plan, decisions log (D1–D46) and research live in Barley's `PLAN.md` (`../PLAN.md` when working inside the submodule). When a format decision changes, update that decisions log as well as the code and `spec/`.
+Sheaf is the foundation of the **Barley** app (github.com/Barley-Bible/Barley), which includes this repository as its `sheaf/` submodule. The plan, decisions log (D1–D47) and research live in Barley's `PLAN.md` (`../PLAN.md` when working inside the submodule). When a format decision changes, update that decisions log as well as the code and `spec/`.
 
 The format must stay app-neutral: nothing here may depend on Barley, and the spec is open to any app, open or closed (D17). Never use "Logos" in any name (D18).
 
@@ -56,6 +56,7 @@ The format must stay app-neutral: nothing here may depend on Barley, and the spe
 - Import WLC: `./target/release/sheaf import oshb data/sources/oshb/wlc -o data/out/wlc.sheaf --revision <commit>`.
 - Import the Greek NT: `./target/release/sheaf import tagnt data/sources/stepbible/TAGNT*Mat-Jhn*.txt data/sources/stepbible/TAGNT*Act-Rev*.txt -o data/out/gnt-na28.sheaf --revision $(cat data/sources/stepbible/COMMIT)`. Use `--edition` to change the main text.
 - Check a file: `sheaf validate|info|verse|find|search|map <file> ...`.
+- Give a file a publisher's own id (SPEC §3: ids name whoever builds and publishes the file, not its source): `sheaf set-id <file> -o <new file> --id <id> [--target OLD=NEW]...`; `--target` renames the resources its alignment layers point at (`tid@…`, `layer.*.target`). Nothing else changes, and the copy is validated.
 - Indexes: `sheaf index <file> --search-layers --fts` builds optional indexes; `--drop` removes them.
 - Signed packs:
   - `sheaf keygen --name N -o prefix` writes `prefix.key`, which is secret and must never be committed, and `prefix.pub`.

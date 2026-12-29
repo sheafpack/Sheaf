@@ -1381,6 +1381,58 @@ pub fn build_indexes(path: impl AsRef<Path>, plan: &IndexPlan) -> Result<Vec<Str
 }
 
 /// Drop all optional indexes (e.g. before packing for distribution).
+/// What [`with_new_id`] changed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Renamed {
+    /// The file's `resource.id` before.
+    pub old_id: String,
+    /// Each alignment target renamed (old id, new id), with the number of
+    /// `layer.*.target` keys and `tid@` layers that named it.
+    pub targets: Vec<(String, String, usize)>,
+}
+
+/// Write a copy of `src` at `dst` with another `resource.id`, and with the
+/// resources its alignment layers point at (SPEC.md §6.1: `tid@<id>` and
+/// `layer.<id>.target`) renamed by `targets` (old id, new id). For a
+/// publisher that gives the files it builds ids of its own (§3). `dst` must
+/// not exist; on any error it is removed. Only those values change: the text,
+/// its token ids and the resource's version stay as they were.
+pub fn with_new_id(src: impl AsRef<Path>, dst: impl AsRef<Path>, id: &str, targets: &[(String, String)]) -> Result<Renamed> {
+    let dst = dst.as_ref();
+    if dst.exists() {
+        return Err(Error::Exists(dst.to_path_buf()));
+    }
+    if id.is_empty() || id.chars().any(|c| c.is_whitespace() || c == '@') {
+        return Err(Error::Invalid(format!("{id:?} is not a resource id")));
+    }
+    // read through the hardened reader first, so the copy is of a Sheaf file
+    let old_id = Resource::open(src.as_ref())?.meta("resource.id")?.ok_or_else(|| Error::MissingMeta("resource.id".into()))?;
+    std::fs::copy(src.as_ref(), dst)?;
+    let done = (|| {
+        let mut r = Resource::open_flags(dst, OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX)?;
+        let tx = r.conn.transaction()?;
+        tx.execute("UPDATE sheaf_meta SET value = ?1 WHERE key = 'resource.id'", [id])?;
+        let mut renamed = Vec::new();
+        for (old, new) in targets {
+            if old == new || new.is_empty() || new.chars().any(|c| c.is_whitespace() || c == '@') {
+                return Err(Error::Invalid(format!("can't rename alignment target {old:?} to {new:?}")));
+            }
+            let keys = tx.execute("UPDATE sheaf_meta SET value = ?2 WHERE key LIKE 'layer.%.target' AND value = ?1", [old, new])?;
+            let layers = tx.execute("UPDATE sheaf_layer SET value_scheme = ?2 WHERE value_scheme = ?1", [format!("tid@{old}"), format!("tid@{new}")])?;
+            if keys + layers > 0 {
+                renamed.push((old.clone(), new.clone(), keys + layers));
+            }
+        }
+        tx.commit()?;
+        r.conn.execute_batch("VACUUM")?;
+        Ok(Renamed { old_id, targets: renamed })
+    })();
+    if done.is_err() {
+        let _ = std::fs::remove_file(dst);
+    }
+    done
+}
+
 pub fn drop_indexes(path: impl AsRef<Path>) -> Result<Vec<String>> {
     let r = Resource::open_rw(path)?;
     let names: Vec<String> = {
@@ -1450,6 +1502,41 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn a_copy_takes_a_new_id_and_its_alignment_targets_follow() {
+        let dir = tmpdir("newid");
+        let src = dir.join("s.sheaf");
+        sample(&src);
+        {
+            // as an aligned Bible names its target (SPEC §6.1)
+            let c = Connection::open(&src).unwrap();
+            c.execute("INSERT INTO sheaf_meta(key, value) VALUES ('layer.note.target', 'their.wlc'), ('layer.note.target_version', '4.20')", []).unwrap();
+            c.execute("UPDATE sheaf_layer SET value_scheme = 'tid@their.wlc' WHERE id = 'note'", []).unwrap();
+        }
+        let dst = dir.join("t.sheaf");
+        let targets = [("their.wlc".to_string(), "our.wlc".to_string()), ("not.there".to_string(), "our.other".to_string())];
+        let done = with_new_id(&src, &dst, "our.sample", &targets).unwrap();
+        assert_eq!(done, Renamed { old_id: "test.sample".into(), targets: vec![("their.wlc".into(), "our.wlc".into(), 2)] });
+        let r = Resource::open(&dst).unwrap();
+        assert_eq!(r.meta("resource.id").unwrap().as_deref(), Some("our.sample"));
+        assert_eq!(r.meta("layer.note.target").unwrap().as_deref(), Some("our.wlc"));
+        assert_eq!(r.meta("layer.note.target_version").unwrap().as_deref(), Some("4.20"), "the target's version stays");
+        assert_eq!(r.meta("resource.version").unwrap().as_deref(), Some("0.0.1"));
+        let schemes: Vec<Option<String>> = r.conn.prepare("SELECT value_scheme FROM sheaf_layer ORDER BY id").unwrap().query_map([], |x| x.get(0)).unwrap().map(|x| x.unwrap()).collect();
+        assert_eq!(schemes, [Some("tid@our.wlc".to_string()), Some("strongs".to_string())]);
+        assert!(r.validate().unwrap().is_empty());
+        // the original is untouched
+        assert_eq!(Resource::open(&src).unwrap().meta("resource.id").unwrap().as_deref(), Some("test.sample"));
+        // an existing file is never overwritten
+        assert!(matches!(with_new_id(&src, &dst, "x.y", &[]), Err(Error::Exists(_))));
+        assert_eq!(Resource::open(&dst).unwrap().meta("resource.id").unwrap().as_deref(), Some("our.sample"));
+        // a bad id leaves nothing behind
+        let bad = dir.join("u.sheaf");
+        assert!(matches!(with_new_id(&src, &bad, "two words", &[]), Err(Error::Invalid(_))));
+        assert!(matches!(with_new_id(&src, &bad, "ok.id", &[("their.wlc".into(), "tid@x".into())]), Err(Error::Invalid(_))));
+        assert!(!bad.exists());
     }
 
     #[test]
