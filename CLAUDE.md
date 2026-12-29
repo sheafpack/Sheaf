@@ -3,7 +3,7 @@
 ## Project
 **Sheaf** is an open file format for Bible-study resources (`.sheaf`, SQLite with a token-plus-annotation-layer model, and signed `.sheafpack` packages), plus the Rust reference tools and importers for open, legally redistributable resources.
 
-Sheaf is the foundation of the **Barley** app (github.com/Barley-Bible/Barley), which includes this repository as its `sheaf/` submodule. The plan, decisions log (D1–D45) and research live in Barley's `PLAN.md` (`../PLAN.md` when working inside the submodule). When a format decision changes, update that decisions log as well as the code and `spec/`.
+Sheaf is the foundation of the **Barley** app (github.com/Barley-Bible/Barley), which includes this repository as its `sheaf/` submodule. The plan, decisions log (D1–D46) and research live in Barley's `PLAN.md` (`../PLAN.md` when working inside the submodule). When a format decision changes, update that decisions log as well as the code and `spec/`.
 
 The format must stay app-neutral: nothing here may depend on Barley, and the spec is open to any app, open or closed (D17). Never use "Logos" in any name (D18).
 
