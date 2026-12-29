@@ -57,6 +57,9 @@ pub struct Stats {
     pub bad_refs: Vec<String>,
     pub notes: usize,
     pub pages: usize,
+    /// Page breaks that repeat the one before them (CCEL marks a chapter's
+    /// first page again at its heading): left out.
+    pub pages_repeated: usize,
     pub tables: usize,
     pub pictures: usize,
     /// Pictures whose files weren't given or found: `src (alt)`.
@@ -69,6 +72,11 @@ pub struct Stats {
     pub scripcom: usize,
     /// Places mended by the corrections.
     pub corrected: usize,
+    /// Text in another language (`span lang`).
+    pub langs: usize,
+    /// Text in another language inside footnotes, which are plain text:
+    /// its letters are kept, its language isn't marked.
+    pub langs_in_notes: usize,
 }
 
 #[derive(Debug, Default)]
@@ -111,9 +119,25 @@ fn style_of(css: &str, at: &str) -> Result<Option<&'static str>> {
     Ok(out)
 }
 
+/// The ISO 639-3 code of a `lang` attribute. CCEL's `semitica` marks a
+/// transliteration set in its font, not a language: the printing's own
+/// letters must be put back (corrections) before the book is read.
+fn lang_of(v: &str, at: &str) -> Result<&'static str> {
+    Ok(match v.to_ascii_lowercase().as_str() {
+        "el" | "grc" => "grc",
+        "la" | "lat" => "lat",
+        "he" | "heb" => "heb",
+        "de" | "deu" => "deu",
+        "fr" | "fra" => "fra",
+        "semitica" => return Err(Error::Invalid(format!("{at}: a transliteration (lang=\"semitica\"): put back the printing's letters"))),
+        _ => return Err(Error::Invalid(format!("{at}: unknown lang {v:?}"))),
+    })
+}
+
 /// One per open element: what to undo when it closes.
 #[derive(Default)]
 struct Open {
+    lang: bool,
     style: bool,
     refs: bool,
     block: bool,
@@ -139,6 +163,7 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
     let mut blocks: Vec<&'static str> = Vec::new();
     let mut note: Option<String> = None;
     let mut tables = 0;
+    let mut last_page: Option<String> = None;
     let mut skipping = 0usize;
     let mut in_body = false;
     // the header field being read
@@ -250,6 +275,17 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                             o.style = true;
                             styles.push(s);
                         }
+                        if let Some(l) = attr(e, "lang", &at)? {
+                            let code = lang_of(&l, &at)?;
+                            if note.is_some() {
+                                // footnotes are plain text (SPEC §12): the letters are kept, not the mark
+                                book.stats.langs_in_notes += 1;
+                            } else {
+                                b.begin_span("lang", code);
+                                o.lang = true;
+                                book.stats.langs += 1;
+                            }
+                        }
                     }
                     "scripRef" => {
                         let mut v = Vec::new();
@@ -282,8 +318,13 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                         if let Some(n) = attr(e, "n", &at)?.filter(|n| !n.trim().is_empty())
                             && note.is_none()
                         {
-                            b.page(&n);
-                            book.stats.pages += 1;
+                            if last_page.as_deref() == Some(n.as_str()) {
+                                book.stats.pages_repeated += 1;
+                            } else {
+                                b.page(&n);
+                                book.stats.pages += 1;
+                                last_page = Some(n);
+                            }
                         }
                     }
                     "br" => {
@@ -337,6 +378,9 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                     open.push(o);
                 } else {
                     // an empty element (`<h2/>`) holds no text: undo what it began
+                    if o.lang {
+                        b.end_span("lang");
+                    }
                     if o.style {
                         styles.pop();
                     }
@@ -383,6 +427,9 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                     if tables == 0 {
                         b.end_table();
                     }
+                }
+                if o.lang {
+                    b.end_span("lang");
                 }
                 if o.style {
                     styles.pop();
@@ -549,6 +596,8 @@ mod tests {
             (r#"<div1 title="A" id="a"><p><span style="color:red">x</span></p></div1>"#, "unknown style"),
             (r#"<p>loose</p><div1 title="A" id="a"></div1>"#, "text before the first part"),
             (r#"<div1 title="A" id="a"><p><note>a<note>b</note></note></p></div1>"#, "a note inside a note"),
+            (r#"<div1 title="A" id="a"><p><span lang="semitica"><i>logos</i></span></p></div1>"#, "a transliteration"),
+            (r#"<div1 title="A" id="a"><p><span lang="xx">x</span></p></div1>"#, "unknown lang"),
         ] {
             let e = book(body, &Options::default()).unwrap_err().to_string();
             assert!(e.contains(why), "{body}: {e}");
@@ -558,6 +607,28 @@ mod tests {
         let skip = Options { skip: vec!["b".into()], ..Options::default() };
         let b = book(r#"<div1 title="A" id="a"><p>x</p></div1><div1 title="B" id="b"><p>y</p></div1>"#, &skip).unwrap();
         assert_eq!((b.sections.len(), b.stats.left_out.as_slice()), (1, &["b \"B\"".to_string()][..]));
+    }
+
+    #[test]
+    fn languages() {
+        let b = book(r#"<div1 title="A" id="a"><p>the term <span lang="grc">μετάνοια,</span> <i>a change</i></p></div1>"#, &Options::default()).unwrap();
+        let r = &b.sections[0].runs;
+        assert!(r.iter().any(|r| r.text == "μετάνοια," && r.spans == [("lang", "grc".to_string())]));
+        assert!(r.iter().any(|r| r.text == "a change" && r.spans.is_empty()));
+        assert_eq!(b.stats.langs, 1);
+        let b = book(r#"<div1 title="A" id="a"><p>x<note n="1"><p>from <span lang="grc">μετανοέω</span></p></note> y</p></div1>"#, &Options::default()).unwrap();
+        let r = &b.sections[0].runs;
+        assert!(r.iter().all(|r| r.spans.is_empty()), "{r:?}");
+        assert!(r.iter().any(|r| r.footnotes == ["from μετανοέω"]));
+        assert_eq!((b.stats.langs, b.stats.langs_in_notes), (0, 1));
+    }
+
+    #[test]
+    fn a_page_marked_again_is_one_page() {
+        let b = book(r#"<div1 title="A" id="a"><p>one <pb n="5"/>two</p></div1><div1 title="B" id="b"><h1>B<pb n="5"/></h1><p>three <pb n="6"/>four</p></div1>"#, &Options::default()).unwrap();
+        assert_eq!((b.stats.pages, b.stats.pages_repeated), (2, 1));
+        let pages: Vec<&str> = b.sections.iter().flat_map(|s| &s.runs).flat_map(|r| r.pages.iter().map(String::as_str)).collect();
+        assert_eq!(pages, ["5", "6"]);
     }
 
     #[test]

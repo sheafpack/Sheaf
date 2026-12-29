@@ -11,6 +11,7 @@ pub mod sermons;
 pub mod corrections;
 pub mod picture;
 pub mod tyndale;
+pub mod verse_paras;
 
 use std::collections::BTreeMap;
 use std::path::Path;

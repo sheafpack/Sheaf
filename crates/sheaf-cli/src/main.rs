@@ -16,6 +16,9 @@ struct Cli {
 }
 
 #[derive(Subcommand)]
+// Parsed once per run: the size of its largest variant costs nothing, and boxing
+// it would mean unboxing in every import arm.
+#[allow(clippy::large_enum_variant)]
 enum Cmd {
     /// Download a file (e.g. a repository catalogue or pack) over HTTPS, optionally through Tor
     Fetch {
@@ -531,6 +534,14 @@ enum ImportSource {
         /// `p.N|ID|*`, text, printed (and a count for `*`); each row must match as it says
         #[arg(long)]
         corrections: Option<PathBuf>,
+        /// Write a commentary on this book (OSIS, e.g. Acts) instead: its
+        /// chapters (the parts titled `--chapter-title` and a Roman numeral)
+        /// cut into entries at the paragraphs opening with verse numbers
+        #[arg(long, value_name = "OSIS")]
+        commentary_on: Option<String>,
+        /// How the chapters' parts are titled before their numeral (default: the OSIS book)
+        #[arg(long, requires = "commentary_on")]
+        chapter_title: Option<String>,
         /// Print the sections and the report only
         #[arg(long)]
         contents: bool,
@@ -852,7 +863,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
         }
         Cmd::Import {
             source:
-                ImportSource::ThmlBook { file, output, id, title, abbrev, authors, published, source, revision, license, license_notes, attribution, permitted_uses, skip, pictures, no_prose, corrections, contents },
+                ImportSource::ThmlBook { file, output, id, title, abbrev, authors, published, source, revision, license, license_notes, attribution, permitted_uses, skip, pictures, no_prose, corrections, commentary_on, chapter_title, contents },
         } => {
             let t = std::time::Instant::now();
             let corrections = match &corrections {
@@ -863,7 +874,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
             let book = sheaf_import_commentary::thml_book::read(&file, &opt)?;
             let st = &book.stats;
             let report = || -> Result<()> {
-                out!("parts {}  links: tagged {}, found in the text {}  footnotes {}  printed pages {}  tables {}  pictures {}", st.sections, st.tagged, st.found, st.notes, st.pages, st.tables, st.pictures);
+                out!("parts {}  links: tagged {}, found in the text {}  footnotes {}  printed pages {} (marked again after themselves, left out: {})  tables {}  pictures {}  other languages {} (in footnotes, letters kept but not marked: {})", st.sections, st.tagged, st.found, st.notes, st.pages, st.pages_repeated, st.tables, st.pictures, st.langs, st.langs_in_notes);
                 out!("the file says: title {:?}, authors {:?}, published {:?}, rights {:?}", book.head.title, book.head.authors, book.head.published, book.head.rights);
                 out!("the transcription's slips mended from the printing (--corrections): {}", st.corrected);
                 out!("left out: {}", if st.left_out.is_empty() { "nothing".to_string() } else { st.left_out.join("; ") });
@@ -879,12 +890,36 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 }
                 Ok(())
             };
+            let split = match &commentary_on {
+                Some(b) => Some(sheaf_import_commentary::verse_paras::split(&book.sections, b, chapter_title.as_deref().unwrap_or(b))?),
+                None => None,
+            };
+            let report_split = || -> Result<()> {
+                if let Some((_, _, vs)) = &split {
+                    out!("commentary: chapters {}  entries at verses {}  without a passage {}", vs.chapters, vs.verses, vs.front);
+                    out!("entries beginning on the verse the one before ends on: {}", if vs.shared.is_empty() { "none".to_string() } else { vs.shared.join(", ") });
+                    out!("verses no entry covers: {}", if vs.uncovered.is_empty() { "none".to_string() } else { vs.uncovered.join(", ") });
+                }
+                Ok(())
+            };
             if contents {
-                for s in &book.sections {
-                    let words: usize = s.runs.iter().map(|r| r.text.split_whitespace().count()).sum();
-                    println!("{:>7}  {}{}", words, "  ".repeat(s.depth), s.title);
+                match &split {
+                    Some((entries, also, _)) => {
+                        for (e, a) in entries.iter().zip(also) {
+                            let words: usize = e.runs.iter().map(|r| r.text.split_whitespace().count()).sum();
+                            let at = e.passage.clone().unwrap_or_else(|| e.label.clone());
+                            println!("{:>7}  {at}{}", words, a.iter().map(|p| format!(" +{p}")).collect::<String>());
+                        }
+                    }
+                    None => {
+                        for s in &book.sections {
+                            let words: usize = s.runs.iter().map(|r| r.text.split_whitespace().count()).sum();
+                            println!("{:>7}  {}{}", words, "  ".repeat(s.depth), s.title);
+                        }
+                    }
                 }
                 report()?;
+                report_split()?;
                 return Ok(ExitCode::SUCCESS);
             }
             let output = output.context("--output is needed unless --contents")?;
@@ -920,11 +955,15 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 std::fs::remove_file(&output)?;
             }
             let slug = id.rsplit('.').next().unwrap_or(&id).to_ascii_lowercase();
-            let w = sheaf_import_commentary::write_book_with(&book.sections, &book.pictures, &meta, &slug, &output)?;
+            let w = match &split {
+                Some((entries, also, _)) => sheaf_import_commentary::write_passages(entries, also, &book.pictures, &meta, &slug, &output)?,
+                None => sheaf_import_commentary::write_book_with(&book.sections, &book.pictures, &meta, &slug, &output)?,
+            };
             let size = std::fs::metadata(&output)?.len();
             out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
-            out!("sections {}  runs {}  words {}  links {}  footnotes {}", w.entries, w.runs, w.words, w.refs, w.footnotes);
+            out!("{} {}  runs {}  words {}  links {}  footnotes {}", if split.is_some() { "entries" } else { "sections" }, w.entries, w.runs, w.words, w.refs, w.footnotes);
             report()?;
+            report_split()?;
         }
         Cmd::Import {
             source: ImportSource::PgSermons { files, output, id, title, abbrev, authors, published, source, revision, license, license_notes, attribution, permitted_uses, no_prose, corrections, headings, misprints, contents },

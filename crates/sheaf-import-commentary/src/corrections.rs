@@ -114,11 +114,22 @@ fn find_all(hay: &str, from: usize, to: usize, wrong: &str) -> Vec<(usize, usize
     out
 }
 
-/// The region a place names: a page's text or a part's own text.
+/// The number of the `<pb n="…"` at `at`.
+fn pb_n(text: &str, at: usize) -> Option<&str> {
+    let r = text[at..].strip_prefix("<pb n=\"")?;
+    r.split('"').next()
+}
+
+/// The region a place names: a page's text or a part's own text. A page
+/// break that repeats the one before it (CCEL marks a page again at a
+/// chapter's heading) belongs to the same page.
 fn region(text: &str, place: &str) -> Result<(usize, usize)> {
     let starts: Vec<usize> = if let Some(n) = place.strip_prefix("p.") {
         let pat = format!("<pb n=\"{n}\"");
-        text.match_indices(&pat).map(|(i, _)| i).collect()
+        text.match_indices(&pat)
+            .map(|(i, _)| i)
+            .filter(|&i| text[..i].rfind("<pb n=\"").and_then(|j| pb_n(text, j)) != Some(n))
+            .collect()
     } else {
         let pat = format!(" id=\"{place}\"");
         text.match_indices(&pat)
@@ -136,8 +147,8 @@ fn region(text: &str, place: &str) -> Result<(usize, usize)> {
         _ => return Err(Error::Invalid(format!("corrections: {what} {place} is there {} times", starts.len()))),
     };
     let s = s + text[s..].find('>').ok_or_else(|| Error::Invalid(format!("corrections: {place}: tag not closed")))? + 1;
-    let end = if place.starts_with("p.") {
-        text[s..].find("<pb ").map(|e| s + e)
+    let end = if let Some(n) = place.strip_prefix("p.") {
+        text[s..].match_indices("<pb n=\"").map(|(e, _)| s + e).find(|&e| pb_n(text, e) != Some(n))
     } else {
         [text[s..].find("<div"), text[s..].find("</div")].into_iter().flatten().min().map(|e| s + e)
     };
@@ -290,6 +301,9 @@ mod tests {
         assert!(t.contains("<p>one,\ntwo <b>") && t.contains("/>Four five"));
         // twice on page 2 (part b's text is on it too)
         assert!(apply(T, &[c("p.2", "five", "5", 1)]).unwrap_err().to_string().contains("found 3 times"));
+        // a page marked again (at a heading) is the same page
+        let t2 = T.replace("<div2 id=\"b\">", "<div2 id=\"b\"><pb n=\"2\" />");
+        assert_eq!(apply(&t2, &[c("p.2", "six", "6", 1)]).unwrap().0.matches("five 6").count(), 1);
         // part a's own text stops where part b begins
         assert!(apply(T, &[c("a", "six", "6", 1)]).unwrap_err().to_string().contains("found 0 times"));
         assert!(apply(T, &[c("p.9", "four", "4", 1)]).unwrap_err().to_string().contains("no page p.9"));
