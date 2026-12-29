@@ -150,7 +150,7 @@ Every token belongs to a stream declared in `sheaf_stream`. Stream `main` is the
 | `heading.before` (token-data) | Section heading text before this token |
 | `crossref.before` (token-data) | Parallel-passage references printed with that heading |
 | `heading.footnote` (token-data) | A footnote on the token's last `heading.before` (a psalm title's note), shown with that heading |
-| `footnote` (token-data) | Footnote attached after this token |
+| `footnote` (token-data) | Footnote attached after this token; its text may carry marks (§12.3) |
 | `style` (token-attr) | In a Bible (`value_scheme` `usfm-char`): a character style, as a USFM marker: `nd` (the divine name, in small capitals), `bd` (bold), `it` (italic), `sc` (small capitals), `qs` (Selah), `k` (a keyword), `bk` (a book's name), `tl` (transliterated words), `sup` (superscript) and so on. Styles USFM has no marker for are named as in §12: `u` (underline), `sub` (subscript), `strike` (line-through), `overline`. A token may have several. In text profiles, see §12 |
 | `book.name.header`, `book.name.long`, `book.name.short`, `book.name.abbr` (token-attr) | The names a book gives itself (USFM `\h`, `\toc1`, `\toc2`, `\toc3`): for running heads, contents (long and short) and its abbreviation. On the first token of its introduction (§4.2), or, when the book has no introduction, on the first token of its first verse |
 | `chapter.intro` (token-data) | A chapter's own summary or introduction, printed after its number and before its first verse (USFM `\cd`, a SWORD module's chapter entry): on the first token of that verse |
@@ -259,7 +259,7 @@ An installer MUST do the following, in order:
 3. Check `payload_sha256` before decompressing.
 4. Decompress with a hard limit of `unpacked_len` (itself capped by the installer). Output beyond the declared length is an error.
 5. Check that `body_sha256` equals the manifest's `content_sha256` and the body's actual hash.
-6. **Rebuild the database from the reference schema of the declared `user_version`. An installer MUST NOT execute SQL taken from a pack.** Tables not in that schema, or unknown columns, MUST be rejected. The schema's optional tables (`sheaf_media`, §15) are created from their reference DDL only when the pack holds them, so a pack without them rebuilds exactly as before. The only exception to the columns rule is `token-col` columns that are declared in the pack's own `sheaf_layer` rows and match `l_[a-z0-9_]+`, which the installer adds itself.
+6. **Rebuild the database from the reference schema of the declared `user_version`. An installer MUST NOT execute SQL taken from a pack.** Tables not in that schema, or unknown columns, MUST be rejected. The schema's optional tables (`sheaf_media`, §15; `sheaf_data_span`, §12.3) are created from their reference DDL only when the pack holds them, so a pack without them rebuilds exactly as before. The only exception to the columns rule is `token-col` columns that are declared in the pack's own `sheaf_layer` rows and match `l_[a-z0-9_]+`, which the installer adds itself.
 7. Re-serialise the rebuilt database and compare with `content_sha256`, then validate it (§10).
 8. Refuse to replace an installed copy of the same resource with a lower or equal `sequence`.
 
@@ -269,7 +269,7 @@ Sheaf content is data only. It contains no scripts or executable code. Readers S
 
 A reader MAY let a user add a file of their own that nobody signed, for example a text they converted: a bare `.sheaf` file, or a pack that carries **no signature at all** (the smaller form of the same thing). Such a file proves nothing about who made it. The reader MUST:
 1. Open only files the user chose, ask first, and say that nobody signed the file.
-2. For a `.sheaf` file, whose SQL schema is as untrusted as its content: read only the tables of the reference schema, and refuse the file if one of them is missing or is not an ordinary table, or has generated columns. The same applies to `sheaf_media` (§15) when the file has anything by that name. Views, triggers, indexes and other tables are ignored and not copied.
+2. For a `.sheaf` file, whose SQL schema is as untrusted as its content: read only the tables of the reference schema, and refuse the file if one of them is missing or is not an ordinary table, or has generated columns. The same applies to `sheaf_media` (§15) and `sheaf_data_span` (§12.3) when the file has anything by those names. Views, triggers, indexes and other tables are ignored and not copied.
 3. For a pack: refuse it if it carries any signature, and otherwise do steps 1 and 3 to 5 of §9.3.
 4. Rebuild the content from the reference schema and validate it, as in steps 6 and 7 above, with a limit on how much content is read.
 5. Never show the result as verified, and never let it replace a verified resource.
@@ -409,6 +409,15 @@ Readers that don't know tables show each cell as a paragraph, so nothing is lost
 ### 12.2 Printed pages
 
 `page.before` (token-attr) says that a page of a printed edition begins before the token. Its value is the page's number or label as printed (`12`, `xiv`, `A3`). A token may begin several pages (blank pages before it), in `seq` order. Readers may show the numbers in the margin, and SHOULD NOT show them in the running text.
+
+### 12.3 Marks in footnotes
+
+A footnote's text (a `footnote` or `heading.footnote` value, or any other `token-data` value) MAY carry the marks running text does: styles, languages and references. They are kept in the optional table `sheaf_data_span` (DDL in `schema/sheaf-0.3-data-span.sql`, CC0), present only in resources that use it:
+
+- A row marks part of one value: the value is `lid`, `pos` and `seq` as in `sheaf_token_data`; `span_lid` is a `span-attr` layer (`style`, `lang`, `ref`, or any other span layer the resource declares); `start` and `len` count characters (Unicode scalar values, as SQLite's `substr()` does) from the value's start; `value` is what the span layer holds (`i`, `grc`, `bible.kjv:John.3.16`).
+- Marks of the same layer may nest or overlap, as spans do in running text. A mark MUST lie inside its value, on a value that exists, and its layer MUST be a span layer.
+- The value itself stays plain text, so readers that don't know the table show every footnote as before and lose only its marks. Writers leave the table out when no footnote has marks.
+- References in a footnote's text that carry no `ref` mark are still found as in running prose.
 
 ## 13. The `dictionary` profile
 

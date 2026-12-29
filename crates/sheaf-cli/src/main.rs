@@ -846,7 +846,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
             let size = std::fs::metadata(&output)?.len();
             let st = &book.stats;
             out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
-            out!("sections {}  runs {}  words {}  links {}  footnotes {}", w.entries, w.runs, w.words, w.refs, w.footnotes);
+            out!("sections {}  runs {}  words {}  links {}  footnotes {} (marks in them {})", w.entries, w.runs, w.words, w.refs, w.footnotes, w.note_marks);
             out!("Bible references {}  notes {} (left out {})  images left out {}  links left plain {}", st.scripture, st.notes, st.notes_lost, st.images, w.dead_links);
             if st.corrections > 0 {
                 out!("transcribers' corrections, their notes kept as footnotes: {}", st.corrections);
@@ -961,7 +961,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
             };
             let size = std::fs::metadata(&output)?.len();
             out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
-            out!("{} {}  runs {}  words {}  links {}  footnotes {}", if split.is_some() { "entries" } else { "sections" }, w.entries, w.runs, w.words, w.refs, w.footnotes);
+            out!("{} {}  runs {}  words {}  links {}  footnotes {} (marks in them {})", if split.is_some() { "entries" } else { "sections" }, w.entries, w.runs, w.words, w.refs, w.footnotes, w.note_marks);
             report()?;
             report_split()?;
         }
@@ -1055,7 +1055,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
             let w = sheaf_import_commentary::write_passages(&book.entries, &book.also, &[], &meta, &slug, &output)?;
             let size = std::fs::metadata(&output)?.len();
             out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
-            out!("entries {}  runs {}  words {}  links {}  footnotes {}", w.entries, w.runs, w.words, w.refs, w.footnotes);
+            out!("entries {}  runs {}  words {}  links {}  footnotes {} (marks in them {})", w.entries, w.runs, w.words, w.refs, w.footnotes, w.note_marks);
             report()?;
         }
         Cmd::Import {
@@ -1097,7 +1097,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
             let w = sheaf_import_commentary::write_with(&entries, &pics, &meta, &slug, &output)?;
             let size = std::fs::metadata(&output)?.len();
             out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
-            out!("sections {}  entries {}  runs {}  words {}  refs {}  footnotes {}", st.sections, w.entries, w.runs, w.words, w.refs, w.footnotes);
+            out!("sections {}  entries {}  runs {}  words {}  refs {}  footnotes {} (marks in them {})", st.sections, w.entries, w.runs, w.words, w.refs, w.footnotes, w.note_marks);
             out!("rights stated in the files: {:?}", st.rights);
             out!("sections left out by a correction: {:?}", st.left_out);
             out!("parts without a passage: {:?}", st.front_matter);
@@ -1657,7 +1657,7 @@ fn confession(doc: &sheaf_import_confessions::Doc, slug: &str, output: &std::pat
     let w = doc.write(slug, output)?;
     let size = std::fs::metadata(output)?.len();
     out!("wrote {} ({:.2} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
-    out!("sections {}  runs {}  words {}  links {}  footnotes {}  pages {}", w.entries, w.runs, w.words, w.refs, w.footnotes, w.pages);
+    out!("sections {}  runs {}  words {}  links {}  footnotes {} (marks in them {})  pages {}", w.entries, w.runs, w.words, w.refs, w.footnotes, w.note_marks, w.pages);
     for (what, n) in &doc.report {
         out!("  {what}: {n}");
     }

@@ -74,8 +74,8 @@ pub struct Stats {
     pub corrected: usize,
     /// Text in another language (`span lang`).
     pub langs: usize,
-    /// Text in another language inside footnotes, which are plain text:
-    /// its letters are kept, its language isn't marked.
+    /// Text in another language inside footnotes (marked in the note's
+    /// text, SPEC.md §12.3).
     pub langs_in_notes: usize,
 }
 
@@ -148,6 +148,7 @@ struct Open {
     table: bool,
     skip: bool,
     head_field: bool,
+    note_lang: bool,
 }
 
 /// Read a ThML book.
@@ -163,7 +164,11 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
     let mut styles: Vec<&'static str> = Vec::new();
     let mut refs: Vec<Vec<String>> = Vec::new();
     let mut blocks: Vec<&'static str> = Vec::new();
-    let mut note: Option<String> = None;
+    let mut note: Option<crate::NoteBuilder> = None;
+    // languages open inside the note being read
+    let mut note_langs: Vec<&'static str> = Vec::new();
+    // the styles and links open where the note began belong to the text around it
+    let mut note_base = (0usize, 0usize);
     let mut tables = 0;
     let mut last_page: Option<String> = None;
     let mut skipping = 0usize;
@@ -280,7 +285,9 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                         if let Some(l) = attr(e, "lang", &at)? {
                             let code = lang_of(&l, &at)?;
                             if note.is_some() {
-                                // footnotes are plain text (SPEC §12): the letters are kept, not the mark
+                                // a footnote's marks (SPEC §12.3)
+                                note_langs.push(code);
+                                o.note_lang = true;
                                 book.stats.langs_in_notes += 1;
                             } else {
                                 b.begin_span("lang", code);
@@ -314,7 +321,8 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                             return Err(Error::Invalid(format!("{at}: a note inside a note")));
                         }
                         o.note = true;
-                        note = Some(String::new());
+                        note = Some(crate::NoteBuilder::default());
+                        note_base = (styles.len(), refs.len());
                     }
                     "pb" => {
                         if let Some(n) = attr(e, "n", &at)?.filter(|n| !n.trim().is_empty())
@@ -383,6 +391,9 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                     if o.lang {
                         b.end_span("lang");
                     }
+                    if o.note_lang {
+                        note_langs.pop();
+                    }
                     if o.style {
                         styles.pop();
                     }
@@ -433,6 +444,9 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                 if o.lang {
                     b.end_span("lang");
                 }
+                if o.note_lang {
+                    note_langs.pop();
+                }
                 if o.style {
                     styles.pop();
                 }
@@ -445,7 +459,7 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                 if o.note
                     && let Some(n) = note.take()
                 {
-                    b.footnote(&n);
+                    b.footnote_marked(n.finish());
                     book.stats.notes += 1;
                 }
                 if o.breaks {
@@ -470,7 +484,24 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                     continue;
                 }
                 if let Some(n) = &mut note {
-                    n.push_str(&s);
+                    let mut st = styles[note_base.0.min(styles.len())..].to_vec();
+                    st.sort_unstable();
+                    st.dedup();
+                    let lang = note_langs.last().copied();
+                    match refs[note_base.1.min(refs.len())..].last() {
+                        Some(r) => n.text(&s, &st, r, lang),
+                        None if opt.no_prose => n.text(&s, &st, &[], lang),
+                        None => {
+                            let mut from = 0;
+                            for f in sheaf_refs::prose::find(&s) {
+                                n.text(&s[from..f.start], &st, &[], lang);
+                                n.text(&s[f.start..f.end], &st, &[f.osis], lang);
+                                book.stats.found += 1;
+                                from = f.end;
+                            }
+                            n.text(&s[from..], &st, &[], lang);
+                        }
+                    }
                     continue;
                 }
                 if s.trim().is_empty() {
@@ -621,8 +652,15 @@ mod tests {
         let b = book(r#"<div1 title="A" id="a"><p>x<note n="1"><p>from <span lang="grc">μετανοέω</span></p></note> y</p></div1>"#, &Options::default()).unwrap();
         let r = &b.sections[0].runs;
         assert!(r.iter().all(|r| r.spans.is_empty()), "{r:?}");
-        assert!(r.iter().any(|r| r.footnotes == ["from μετανοέω"]));
+        let n = r.iter().find(|r| r.footnotes == ["from μετανοέω"]).expect("the note");
+        assert_eq!(n.note_marks, [vec![crate::NoteMark { layer: "lang", start: 5, len: 8, value: "grc".into() }]]);
         assert_eq!((b.stats.langs, b.stats.langs_in_notes), (0, 1));
+        // a note keeps its own italics and links, not those of the text around it
+        let b = book(r#"<div1 title="A" id="a"><p><i>x<note n="1"><p>See <i>Ant.</i> and John iii. 16.</p></note></i> y</p></div1>"#, &Options::default()).unwrap();
+        let n = b.sections[0].runs.iter().find(|r| !r.footnotes.is_empty()).expect("the note");
+        assert_eq!(n.footnotes, ["See Ant. and John iii. 16."]);
+        let marks: Vec<(&str, usize, usize, &str)> = n.note_marks[0].iter().map(|m| (m.layer, m.start, m.len, m.value.as_str())).collect();
+        assert_eq!(marks, [("style", 4, 4, "i"), ("ref", 13, 12, "John.3.16")]);
     }
 
     #[test]

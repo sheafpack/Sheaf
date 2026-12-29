@@ -218,7 +218,9 @@ fn read_file(path: &Path, corrections: &Corrections, used: &mut [bool], out: &mu
     let mut styles: Vec<&'static str> = Vec::new();
     let mut refs: Vec<Vec<String>> = Vec::new();
     let mut blocks: Vec<&'static str> = Vec::new();
-    let mut note: Option<String> = None;
+    let mut note: Option<crate::NoteBuilder> = None;
+    // the styles and links open where the note began belong to the text around it
+    let mut note_base = (0usize, 0usize);
     macro_rules! flush {
         () => {{
             let runs = b.take();
@@ -326,7 +328,8 @@ fn read_file(path: &Path, corrections: &Corrections, used: &mut [bool], out: &mu
                     }
                     "note" => {
                         o.note = true;
-                        note = Some(String::new());
+                        note = Some(crate::NoteBuilder::default());
+                        note_base = (styles.len(), refs.len());
                     }
                     "h2" | "h3" if verse_title.is_some() || place.book.is_none() && tag == "h2" => {
                         b.brk("par");
@@ -453,7 +456,7 @@ fn read_file(path: &Path, corrections: &Corrections, used: &mut [bool], out: &mu
                 if o.note
                     && let Some(n) = note.take()
                 {
-                    b.footnote(&n);
+                    b.footnote_marked(n.finish());
                 }
                 if o.section || o.div {
                     if o.verse && passage.is_none() {
@@ -492,7 +495,10 @@ fn read_file(path: &Path, corrections: &Corrections, used: &mut [bool], out: &mu
                 } else if let Some(t) = &mut title_text {
                     t.push_str(&s);
                 } else if let Some(n) = &mut note {
-                    n.push_str(&s);
+                    let mut st = styles[note_base.0.min(styles.len())..].to_vec();
+                    st.sort_unstable();
+                    st.dedup();
+                    n.text(&s, &st, refs[note_base.1.min(refs.len())..].last().map_or(&[], Vec::as_slice), None);
                 } else if in_body && !place.skip {
                     let mut st = styles.clone();
                     st.sort_unstable();

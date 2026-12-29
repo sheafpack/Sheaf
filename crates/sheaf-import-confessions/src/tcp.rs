@@ -20,7 +20,7 @@
 
 use std::collections::BTreeMap;
 
-use sheaf_import_commentary::{RunBuilder, Section};
+use sheaf_import_commentary::{NoteBuilder, RunBuilder, Section};
 
 use crate::schaff::{El, Node, parse};
 use crate::{Doc, Error, Naming, Result, bad};
@@ -1138,7 +1138,7 @@ impl Out<'_> {
                         count(&mut self.counts, "the book's own notes in the margin, kept as printed", 1);
                         n
                     };
-                    b.footnote(&text);
+                    b.footnote_marked(NoteBuilder::linked(&text));
                     count(&mut self.counts, "notes", 1);
                 }
                 Some(Piece::Page(l)) => b.page(&l),

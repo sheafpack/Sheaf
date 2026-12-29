@@ -740,7 +740,7 @@ fn emit_with(b: &mut RunBuilder, m: &Marked, block: Option<&'static str>, notes:
             }
         }
         for n in notes.iter().filter(|n| n.0 == z) {
-            b.footnote(&n.1);
+            b.footnote_marked(crate::NoteBuilder::linked(&n.1));
         }
     }
     skipped
@@ -1140,7 +1140,7 @@ fn sermons(book: &mut Book, items: &[Item], body: &[Para], name: &str, opt: &Opt
             // a note on a paragraph of its own (after its heading) belongs to the one before
             if m.text.trim().is_empty() && !notes.is_empty() && j > 0 {
                 for n in &notes {
-                    b.footnote(&n.1);
+                    b.footnote_marked(crate::NoteBuilder::linked(&n.1));
                 }
                 continue;
             }

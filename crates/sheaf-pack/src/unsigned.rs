@@ -41,11 +41,15 @@ fn quote(s: &str) -> String {
     format!("\"{}\"", s.replace('"', "\"\""))
 }
 
-fn reference_plan(media: bool) -> Result<Vec<Plan>> {
+/// The reference schema's tables, with those optional ones the file has
+/// something by the name of (`optional`: their names).
+fn reference_plan(optional: &[&str]) -> Result<Vec<Plan>> {
     let conn = Connection::open_in_memory()?;
     conn.execute_batch(sheaf_core::SCHEMA_SQL)?;
-    if media {
-        conn.execute_batch(sheaf_core::media::MEDIA_SQL)?;
+    for (name, ddl) in sheaf_core::OPTIONAL_TABLES {
+        if optional.contains(name) {
+            conn.execute_batch(ddl)?;
+        }
     }
     let mut st = conn.prepare("SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY rowid")?;
     let tables: Vec<(String, String)> = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<std::result::Result<_, _>>()?;
@@ -88,9 +92,14 @@ fn open_checked(path: &Path) -> Result<(Connection, u64, Vec<Plan>)> {
     if ver != sheaf_core::SCHEMA_VERSION {
         return Err(Error::Unsafe(format!("schema version {ver} is not supported (expected {})", sheaf_core::SCHEMA_VERSION)));
     }
-    // the optional picture table is read when the file has something by its name
-    let media: bool = conn.query_row("SELECT count(*) FROM sqlite_master WHERE name = ?1 COLLATE NOCASE", [sheaf_core::media::MEDIA_TABLE], |r| r.get::<_, i64>(0))? > 0;
-    let mut plan = reference_plan(media)?;
+    // the optional tables are read when the file has something by their names
+    let mut optional = Vec::new();
+    for (name, _) in sheaf_core::OPTIONAL_TABLES {
+        if conn.query_row("SELECT count(*) FROM sqlite_master WHERE name = ?1 COLLATE NOCASE", [name], |r| r.get::<_, i64>(0))? > 0 {
+            optional.push(*name);
+        }
+    }
+    let mut plan = reference_plan(&optional)?;
     for t in &plan {
         let found: Option<(String, Option<String>)> =
             conn.query_row("SELECT type, sql FROM sqlite_master WHERE name = ?1 COLLATE NOCASE", [&t.name], |r| Ok((r.get(0)?, r.get(1)?))).optional()?;

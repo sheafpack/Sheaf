@@ -5,6 +5,7 @@
 //! spec; any SQLite reader can read the format directly.
 
 pub mod bible;
+pub mod data_span;
 pub mod media;
 pub mod text;
 pub mod tokens;
@@ -26,6 +27,11 @@ pub const SCHEMA_VERSION: i32 = 3;
 pub const SCHEMA_NAME: &str = "0.3-draft";
 /// Normative DDL for this schema version.
 pub const SCHEMA_SQL: &str = include_str!("../../../spec/schema/sheaf-0.3.sql");
+
+/// The reference schema's optional tables (name, DDL): created only in
+/// resources that use them, and by installers only when a pack has them
+/// (SPEC.md §9.3). Pictures (§15) and marks in footnotes (§12.3).
+pub const OPTIONAL_TABLES: &[(&str, &str)] = &[(media::MEDIA_TABLE, media::MEDIA_SQL), (data_span::DATA_SPAN_TABLE, data_span::DATA_SPAN_SQL)];
 
 /// Metadata keys every resource must carry (SPEC.md §3).
 pub const REQUIRED_META: &[&str] = &[
@@ -1314,6 +1320,7 @@ impl Resource {
             }
         }
         problems.extend(self.media_problems()?);
+        problems.extend(self.data_span_problems()?);
         Ok(problems)
     }
 }

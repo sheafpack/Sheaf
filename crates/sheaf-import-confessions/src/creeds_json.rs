@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use serde::Deserialize;
-use sheaf_import_commentary::{RunBuilder, Section};
+use sheaf_import_commentary::{NoteBuilder, RunBuilder, Section};
 
 use crate::{ALL_USES, Doc, Error, Naming, Result, bad, proof_note};
 
@@ -152,7 +152,7 @@ fn with_proofs(b: &mut RunBuilder, title: &str, what: &str, t: Proofed<'_>, bloc
         }
         let refs: Vec<String> = p.references.iter().flat_map(|r| r.split(',')).map(|r| r.trim().to_string()).collect();
         let note = proof_note(&refs).map_err(|e| Error::Invalid(format!("{title} {what}, proof {n}: {e}")))?;
-        b.footnote(&note);
+        b.footnote_marked(NoteBuilder::linked(&note));
         *report.entry("proofs".into()).or_default() += 1;
         *report.entry("references".into()).or_default() += refs.len();
     }

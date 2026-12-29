@@ -396,3 +396,91 @@ fn an_unsigned_file_with_a_picture_view_is_refused() {
     let e = install_unsigned(&f, &out).unwrap_err().to_string();
     assert!(e.contains("not an ordinary table"), "{e}");
 }
+
+/// The sample with a footnote whose text carries marks (SPEC §12.3).
+fn sample_with_marked_note(path: &Path) {
+    let mut w = Writer::create(path).unwrap();
+    for (k, v) in [
+        ("resource.id", "test.notes"),
+        ("resource.version", "1"),
+        ("resource.title", "Notes"),
+        ("resource.profile", "bible"),
+        ("resource.language", "en"),
+        ("resource.versification", "bible.kjv"),
+        ("license.spdx", "CC0-1.0"),
+        ("license.permitted_uses", "display"),
+        ("provenance.source", "test"),
+        ("provenance.converter", "test"),
+    ] {
+        w.set_meta(k, v).unwrap();
+    }
+    w.add_scheme("bible.kjv", "bible", "KJV").unwrap();
+    w.add_stream("main", "", "text").unwrap();
+    for (id, kind) in [("footnote", LayerKind::TokenData), ("lang", LayerKind::SpanAttr), ("style", LayerKind::SpanAttr)] {
+        w.add_layer(&LayerDef { id, kind, search: false, value_scheme: None, description: "", license: None, attribution: None }).unwrap();
+    }
+    let a = w.push_token("main", "Repent", "").unwrap();
+    w.add_token_value("footnote", a, 0, "Greek μετανοεῖτε, change your minds").unwrap();
+    w.add_data_span("footnote", a, 0, "lang", 6, 10, "grc").unwrap();
+    w.add_data_span("footnote", a, 0, "style", 18, 17, "i").unwrap();
+    w.add_verse("bible.kjv", &parse_verse("Matt 3:2").unwrap(), a, a).unwrap();
+    w.finish().unwrap();
+}
+
+fn crafted_note_pack(tag: &str, sql: &str) -> Result<sheaf_pack::Installed, Error> {
+    let d = dir(tag);
+    let src = d.join("n.sheaf");
+    sample_with_marked_note(&src);
+    rusqlite::Connection::open(&src).unwrap().execute_batch(sql).unwrap();
+    let key = SecretKey::generate("Publisher").unwrap();
+    let trust = TrustStore::parse(&key.public().to_line()).unwrap();
+    sheaf_pack::pack(&src, &d.join("n.sheafpack"), 3, 1, &[&key]).unwrap();
+    let r = sheaf_pack::install(&d.join("n.sheafpack"), &d.join("out.sheaf"), &InstallOptions { trust: &trust, allow_unsigned: false, replace: false });
+    if r.is_err() {
+        assert!(!d.join("out.sheaf").exists(), "nothing installed");
+    }
+    r
+}
+
+#[test]
+fn a_pack_with_marked_footnotes_installs_and_one_without_gets_no_table() {
+    let d = dir("marks");
+    let key = SecretKey::generate("Publisher").unwrap();
+    let trust = TrustStore::parse(&key.public().to_line()).unwrap();
+    let src = d.join("n.sheaf");
+    sample_with_marked_note(&src);
+    sheaf_pack::pack(&src, &d.join("n.sheafpack"), 3, 1, &[&key]).unwrap();
+    sheaf_pack::install(&d.join("n.sheafpack"), &d.join("out.sheaf"), &InstallOptions { trust: &trust, allow_unsigned: false, replace: false }).unwrap();
+    let r = sheaf_core::Resource::open(d.join("out.sheaf")).unwrap();
+    let lid = r.layer("footnote").unwrap().unwrap().lid;
+    let marks = r.data_spans(lid, 0, 10).unwrap();
+    assert_eq!(marks.iter().map(|(_, m)| (m.layer.as_str(), m.start, m.len)).collect::<Vec<_>>(), [("lang", 6, 10), ("style", 18, 17)]);
+    install_unsigned(&src, &d.join("own.sheaf")).unwrap();
+    assert_eq!(sheaf_core::Resource::open(d.join("own.sheaf")).unwrap().data_spans(lid, 0, 10).unwrap().len(), 2);
+    let f = fixture("marks-none");
+    install(&f, &f.pack, "plain.sheaf").unwrap();
+    let c = rusqlite::Connection::open(f.d.join("plain.sheaf")).unwrap();
+    let n: i64 = c.query_row("SELECT count(*) FROM sqlite_master WHERE name = 'sheaf_data_span'", [], |r| r.get(0)).unwrap();
+    assert_eq!(n, 0);
+}
+
+#[test]
+fn marks_that_dont_fit_are_refused() {
+    let e = crafted_note_pack("marks-past", "UPDATE sheaf_data_span SET len = 99 WHERE value = 'i'").unwrap_err().to_string();
+    assert!(e.contains("mark outside its value"), "{e}");
+    let e = crafted_note_pack("marks-orphan", "UPDATE sheaf_data_span SET seq = 5").unwrap_err().to_string();
+    assert!(e.contains("mark in a value that isn't there"), "{e}");
+    let e = crafted_note_pack("marks-kind", "UPDATE sheaf_data_span SET span_lid = (SELECT lid FROM sheaf_layer WHERE id = 'footnote')").unwrap_err().to_string();
+    assert!(e.contains("isn't a span layer"), "{e}");
+    let e = crafted_note_pack("marks-neg", "PRAGMA ignore_check_constraints = 1; UPDATE sheaf_data_span SET start = -1").unwrap_err().to_string();
+    assert!(e.contains("CHECK constraint failed"), "{e}");
+    let e = crafted_note_pack("marks-cols", "ALTER TABLE sheaf_data_span ADD COLUMN extra TEXT; UPDATE sheaf_data_span SET extra = 'x'").unwrap_err().to_string();
+    assert!(e.contains("unexpected column"), "{e}");
+}
+
+#[test]
+fn an_unsigned_file_with_a_marks_view_is_refused() {
+    let (f, out) = crafted("unsigned-marks-view", "CREATE VIEW sheaf_data_span AS WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i FROM n) SELECT i FROM n;");
+    let e = install_unsigned(&f, &out).unwrap_err().to_string();
+    assert!(e.contains("not an ordinary table"), "{e}");
+}

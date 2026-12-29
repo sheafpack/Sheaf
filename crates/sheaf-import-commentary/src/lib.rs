@@ -5,11 +5,11 @@
 //! [`thml`] reads CCEL's ThML volumes. [`write`], [`write_dictionary`] and
 //! [`write_book`] (books, §14) are shared by importers.
 
-pub mod thml;
-pub mod thml_book;
-pub mod sermons;
 pub mod corrections;
 pub mod picture;
+pub mod sermons;
+pub mod thml;
+pub mod thml_book;
 pub mod tyndale;
 pub mod verse_paras;
 
@@ -47,6 +47,9 @@ pub struct Run {
     /// `par` or `line`: what starts before this run.
     pub break_before: Option<&'static str>,
     pub footnotes: Vec<String>,
+    /// The marks in each footnote's text (SPEC.md §12.3), by footnote; a
+    /// footnote past the end of this list has none.
+    pub note_marks: Vec<Vec<NoteMark>>,
     /// The id of the picture this run is the caption (or alt text) of
     /// (SPEC.md §15): readers draw the picture before it.
     pub figure: Option<String>,
@@ -64,6 +67,80 @@ pub struct Run {
     /// writer's caller.
     /// Neighbouring runs with the same value share one span.
     pub spans: Vec<(&'static str, String)>,
+}
+
+/// A mark in a footnote's text (SPEC.md §12.3): characters `start..start +
+/// len` carry a value of the span layer `layer` (`style`, `lang`, `ref`; a
+/// `ref` value is written as in [`Run::refs`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NoteMark {
+    pub layer: &'static str,
+    pub start: usize,
+    pub len: usize,
+    pub value: String,
+}
+
+/// A footnote built from pieces of text, each with its styles, references
+/// and language. White space is collapsed and trimmed as
+/// [`RunBuilder::footnote`] does, so the note's text is the same whether its
+/// marks are kept or not.
+#[derive(Debug, Default)]
+pub struct NoteBuilder {
+    text: String,
+    chars: usize,
+    space: bool,
+    marks: Vec<NoteMark>,
+}
+
+impl NoteBuilder {
+    pub fn text(&mut self, s: &str, styles: &[&'static str], refs: &[String], lang: Option<&'static str>) {
+        let values: Vec<(&'static str, &str)> = styles.iter().map(|x| ("style", *x)).chain(refs.iter().map(|r| ("ref", r.as_str()))).chain(lang.map(|l| ("lang", l))).collect();
+        for word in s.split_inclusive(char::is_whitespace) {
+            let w = word.trim_end_matches(char::is_whitespace);
+            if !w.is_empty() {
+                // a space between words: the same mark on both goes on across it
+                let gap = usize::from(self.space && self.chars > 0);
+                if gap == 1 {
+                    self.text.push(' ');
+                    self.chars += 1;
+                }
+                self.space = false;
+                let start = self.chars;
+                let len = w.chars().count();
+                self.text.push_str(w);
+                self.chars += len;
+                for (layer, value) in &values {
+                    match self.marks.iter_mut().rev().find(|m| m.layer == *layer && m.value == *value && m.start + m.len + gap == start) {
+                        Some(m) => m.len = start + len - m.start,
+                        None => self.marks.push(NoteMark { layer, start, len, value: value.to_string() }),
+                    }
+                }
+            }
+            if word.len() > w.len() {
+                self.space = true;
+            }
+        }
+    }
+
+    /// A plain note with the references in it linked, as running text's are
+    /// (`sheaf_refs::prose`).
+    pub fn linked(note: &str) -> (String, Vec<NoteMark>) {
+        let mut b = NoteBuilder::default();
+        let mut from = 0;
+        for f in sheaf_refs::prose::find(note) {
+            b.text(&note[from..f.start], &[], &[], None);
+            b.text(&note[f.start..f.end], &[], &[f.osis], None);
+            from = f.end;
+        }
+        b.text(&note[from..], &[], &[], None);
+        b.finish()
+    }
+
+    /// The note's text and its marks, by start.
+    pub fn finish(mut self) -> (String, Vec<NoteMark>) {
+        self.marks.sort_by(|a, b| (a.start, std::cmp::Reverse(a.len), a.layer).cmp(&(b.start, std::cmp::Reverse(b.len), b.layer)));
+        (self.text, self.marks)
+    }
 }
 
 /// Where a table cell starts.
@@ -235,6 +312,18 @@ impl RunBuilder {
         }
     }
 
+    /// Attach a footnote with marks in its text (SPEC.md §12.3), as
+    /// [`NoteBuilder::finish`] gives them.
+    pub fn footnote_marked(&mut self, (note, marks): (String, Vec<NoteMark>)) {
+        if let Some(r) = self.runs.last_mut().filter(|_| !note.is_empty()) {
+            if !marks.is_empty() {
+                r.note_marks.resize(r.footnotes.len(), Vec::new());
+                r.note_marks.push(marks);
+            }
+            r.footnotes.push(note);
+        }
+    }
+
     /// Place picture `id` here, in a paragraph of its own: text until
     /// [`RunBuilder::end_figure`] is its caption.
     pub fn begin_figure(&mut self, id: &str) {
@@ -369,6 +458,8 @@ pub struct Written {
     pub words: usize,
     pub refs: usize,
     pub footnotes: usize,
+    /// Marks in footnotes' text (SPEC.md §12.3).
+    pub note_marks: usize,
     /// KJV verses inside no verse-level entry.
     pub uncovered: Vec<String>,
     /// Links to dictionary entries that don't exist: kept as plain text.
@@ -417,6 +508,32 @@ fn table_page_layers<'a>(w: &mut Writer, runs: impl Iterator<Item = &'a Run>) ->
     }
     if pages {
         w.add_layer(&attr("page.before", "A printed page begins before this token: its number or label as printed"))?;
+    }
+    Ok(())
+}
+
+/// Does any run, or any footnote's mark, give a language?
+fn uses_lang<'a>(mut runs: impl Iterator<Item = &'a Run>) -> bool {
+    runs.any(|r| r.spans.iter().any(|(l, _)| *l == "lang") || r.note_marks.iter().flatten().any(|m| m.layer == "lang"))
+}
+
+/// Marks in footnotes are styles, links and languages only, each inside its note.
+fn note_marks_known<'a>(runs: impl Iterator<Item = &'a Run>) -> Result<()> {
+    for r in runs {
+        if r.note_marks.len() > r.footnotes.len() {
+            return Err(Error::Invalid(format!("marks for {} footnotes on a run with {}", r.note_marks.len(), r.footnotes.len())));
+        }
+        for (n, ms) in r.footnotes.iter().zip(&r.note_marks) {
+            let chars = n.chars().count();
+            for m in ms {
+                if !matches!(m.layer, "style" | "ref" | "lang") {
+                    return Err(Error::Invalid(format!("a footnote's mark on the layer {}, which notes don't carry", m.layer)));
+                }
+                if m.len == 0 || m.start + m.len > chars {
+                    return Err(Error::Invalid(format!("a footnote's {} mark outside its text ({n:?})", m.layer)));
+                }
+            }
+        }
     }
     Ok(())
 }
@@ -509,6 +626,21 @@ fn write_units(w: &mut Writer, scheme: &str, units: &[Unit<'_>], link: &dyn Fn(&
             for (i, n) in r.footnotes.iter().enumerate() {
                 w.add_token_value("footnote", pos, i as i64, n)?;
                 st.footnotes += 1;
+                for m in r.note_marks.get(i).into_iter().flatten() {
+                    let v = if m.layer == "ref" {
+                        match link(&m.value) {
+                            Some(v) => v,
+                            None => {
+                                st.dead_links += 1;
+                                continue;
+                            }
+                        }
+                    } else {
+                        m.value.clone()
+                    };
+                    w.add_data_span("footnote", pos, i as i64, m.layer, m.start, m.len, &v)?;
+                    st.note_marks += 1;
+                }
             }
             if let Some(b) = r.block {
                 add("block", pos, b.into());
@@ -691,7 +823,8 @@ pub fn write_book_layers(sections: &[Section], pics: &[Picture], extra: &[LayerD
     if !articles.is_empty() {
         w.add_layer(&span("article", true, "The number this part is cited by, without the document's name: 1, 1.6, 21, LD 7"))?;
     }
-    if sections.iter().flat_map(|s| &s.runs).any(|r| r.spans.iter().any(|(l, _)| *l == "lang")) {
+    note_marks_known(sections.iter().flat_map(|s| &s.runs))?;
+    if uses_lang(sections.iter().flat_map(|s| &s.runs)) {
         w.add_layer(&span("lang", false, "ISO 639-3 code of the language of a run of text where it isn't the book's: lat, grc, deu"))?;
     }
     for d in extra {
@@ -778,7 +911,8 @@ pub fn write_passages(entries: &[Entry], also: &[Vec<String>], pics: &[Picture],
     if let Some((l, _)) = entries.iter().flat_map(|e| &e.runs).flat_map(|r| &r.spans).find(|(l, _)| *l != "lang") {
         return Err(Error::Invalid(format!("a run uses the layer {l}, which a commentary doesn't declare")));
     }
-    if entries.iter().flat_map(|e| &e.runs).any(|r| !r.spans.is_empty()) {
+    note_marks_known(entries.iter().flat_map(|e| &e.runs))?;
+    if uses_lang(entries.iter().flat_map(|e| &e.runs)) {
         w.add_layer(&span("lang", false, "ISO 639-3 code of the language of a run of text where it isn't the commentary's: lat, grc, heb"))?;
     }
     layers(&mut w)?;
@@ -879,6 +1013,71 @@ mod tests {
         assert_eq!(got, want.map(|(a, b)| (a.to_string(), b.to_string())), "names stay with their entry when an empty one is skipped");
         drop(st);
         drop(r);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_footnote_with_marks() {
+        let mut n = NoteBuilder::default();
+        n.text("  See ", &[], &[], None);
+        n.text("Dan. vii. 13", &["i"], &["Dan.7.13".into()], None);
+        n.text(";  the Greek\n", &[], &[], None);
+        n.text("υἱὸς ἀνθρώπου", &[], &[], Some("grc"));
+        n.text(" ", &[], &[], None);
+        n.text("(son of man)", &["i"], &[], None);
+        n.text(" ", &[], &[], None);
+        let (text, marks) = n.finish();
+        assert_eq!(text, "See Dan. vii. 13; the Greek υἱὸς ἀνθρώπου (son of man)");
+        let at = |m: &NoteMark| (m.layer, text.chars().skip(m.start).take(m.len).collect::<String>(), m.value.clone());
+        let got: Vec<_> = marks.iter().map(at).collect();
+        assert_eq!(
+            got,
+            [
+                ("ref", "Dan. vii. 13".to_string(), "Dan.7.13".to_string()),
+                ("style", "Dan. vii. 13".into(), "i".into()),
+                ("lang", "υἱὸς ἀνθρώπου".into(), "grc".into()),
+                ("style", "(son of man)".into(), "i".into())
+            ]
+        );
+        // the plain text is what footnote() would have kept
+        let mut b = RunBuilder::default();
+        b.text("Son of man", &[], &[], None);
+        b.footnote_marked((text.clone(), marks.clone()));
+        b.footnote("a plain one");
+        let r = b.take();
+        assert_eq!(r[0].footnotes, [text.clone(), "a plain one".into()]);
+        assert_eq!((r[0].note_marks.len(), r[0].note_marks[0].len()), (1, 4));
+
+        // written: the marks land in sheaf_data_span, references linked
+        let dir = std::env::temp_dir().join(format!("sheaf-note-marks-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let meta: Vec<(String, String)> = [
+            ("resource.id", "t.nm"),
+            ("resource.version", "1"),
+            ("resource.title", "T"),
+            ("resource.language", "en"),
+            ("license.spdx", "CC0-1.0"),
+            ("license.permitted_uses", "display"),
+            ("provenance.source", "t"),
+            ("provenance.converter", "t"),
+        ]
+        .iter()
+        .map(|(k, v)| (k.to_string(), v.to_string()))
+        .collect();
+        let out = dir.join("nm.sheaf");
+        let w = write_book(&[Section { title: "One".into(), runs: r, ..Default::default() }], &meta, "nm", &out).unwrap();
+        assert_eq!((w.footnotes, w.note_marks), (2, 4));
+        let res = sheaf_core::Resource::open(&out).unwrap();
+        assert!(res.validate().unwrap().is_empty(), "{:?}", res.validate().unwrap());
+        let lid = res.layer("footnote").unwrap().unwrap().lid;
+        let got: Vec<(String, String)> = res.data_spans(lid, 0, 99).unwrap().into_iter().map(|(_, m)| (m.layer, m.value)).collect();
+        assert!(got.contains(&("ref".into(), "bible.kjv:Dan.7.13".into())) && got.contains(&("lang".into(), "grc".into())), "{got:?}");
+        assert!(res.layer("lang").unwrap().is_some(), "lang declared for a note's mark alone");
+        drop(res);
+        // a mark outside its note fails the import
+        let bad = Run { text: "x".into(), footnotes: vec!["ab".into()], note_marks: vec![vec![NoteMark { layer: "style", start: 1, len: 5, value: "i".into() }]], ..Run::default() };
+        assert!(write_book(&[Section { title: "B".into(), runs: vec![bad], ..Default::default() }], &meta, "nb", &dir.join("nb.sheaf")).unwrap_err().to_string().contains("outside its text"));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

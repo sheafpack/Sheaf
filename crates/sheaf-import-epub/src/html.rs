@@ -4,7 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use quick_xml::events::{BytesStart, Event};
-use sheaf_import_commentary::{RunBuilder, Section};
+use sheaf_import_commentary::{NoteBuilder, NoteMark, RunBuilder, Section};
 
 use crate::package::{Target, TocEntry, Zip, attr, local, reader, resolve, text_of, tokens};
 use crate::{Error, Result, Stats};
@@ -75,6 +75,10 @@ fn cell_span(e: &BytesStart<'_>) -> Option<String> {
 #[derive(Default)]
 pub(crate) struct Notes {
     texts: Vec<String>,
+    /// The marks in each note's text (SPEC.md §12.3): styles and references.
+    note_marks: Vec<Vec<NoteMark>>,
+    /// While collecting: each note's pieces of text and their styles.
+    pieces: Vec<Vec<(String, Vec<&'static str>)>>,
     of: HashMap<Target, usize>,
     /// Each file's notes, in order.
     by_doc: HashMap<String, Vec<usize>>,
@@ -283,6 +287,35 @@ fn note_marks(z: &mut Zip, docs: &[String]) -> Result<Marks> {
     Ok(marks)
 }
 
+/// The style an element gives its text (as the running text reads it).
+fn style_of(name: &str, classes: &[String]) -> Option<&'static str> {
+    if classes.iter().any(|c| matches!(c.as_str(), "small-caps" | "smallcaps" | "smcap" | "sc")) {
+        return Some("sc");
+    }
+    match name {
+        "i" | "em" | "cite" | "var" | "dfn" => Some("i"),
+        "b" | "strong" => Some("b"),
+        "u" => Some("u"),
+        "sup" => Some("sup"),
+        "sub" => Some("sub"),
+        "s" | "strike" | "del" => Some("strike"),
+        _ => None,
+    }
+}
+
+/// Marks after the first `cut` characters are left out, moved back by them
+/// and kept inside `len` characters.
+fn shift(marks: Vec<NoteMark>, cut: usize, len: usize) -> Vec<NoteMark> {
+    marks
+        .into_iter()
+        .filter_map(|m| {
+            let start = m.start.max(cut) - cut;
+            let end = (m.start + m.len).saturating_sub(cut).min(len);
+            (end > start).then(|| NoteMark { start, len: end - start, ..m })
+        })
+        .collect()
+}
+
 /// First pass: collect notes, and which of them the text links to.
 pub(crate) fn notes(z: &mut Zip, docs: &[String], skip_ids: &HashSet<String>) -> Result<Notes> {
     let marks = note_marks(z, docs)?;
@@ -296,6 +329,8 @@ pub(crate) fn notes(z: &mut Zip, docs: &[String], skip_ids: &HashSet<String>) ->
         // per open element: (the note it starts, whether its text is left out,
         // whether it is a note's label)
         let mut stack: Vec<(Option<usize>, bool, bool)> = Vec::new();
+        // the style each open element gives, beside `stack`
+        let mut styles: Vec<Option<&'static str>> = Vec::new();
         // ids in a note label, for the note after it
         let mut label_ids: Vec<String> = Vec::new();
         // element number, as in `note_marks`
@@ -316,6 +351,7 @@ pub(crate) fn notes(z: &mut Zip, docs: &[String], skip_ids: &HashSet<String>) ->
                     let block = marks.blocks.contains(&(doc.clone(), ord));
                     let starts = (inside.is_none() && (is_note(&types, &classes) || target || block)).then(|| {
                         n.texts.push(String::new());
+                        n.pieces.push(Vec::new());
                         n.by_doc.entry(doc.clone()).or_default().push(n.texts.len() - 1);
                         n.texts.len() - 1
                     });
@@ -327,6 +363,7 @@ pub(crate) fn notes(z: &mut Zip, docs: &[String], skip_ids: &HashSet<String>) ->
                         match attr(e, "alt").map(|a| a.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|a| !a.is_empty()) {
                             Some(alt) => {
                                 n.texts[i].push_str(&format!(" [Picture: {alt}] "));
+                                n.pieces[i].push((format!(" [Picture: {alt}] "), Vec::new()));
                                 n.pictures_described += 1;
                             }
                             None => n.pictures_lost += 1,
@@ -365,31 +402,42 @@ pub(crate) fn notes(z: &mut Zip, docs: &[String], skip_ids: &HashSet<String>) ->
                     let backlink = inside.is_some() && (types.iter().any(|t| t == "backlink") || href.as_deref().is_some_and(|h| h.contains('#')));
                     if matches!(ev, Event::Start(_)) {
                         stack.push((starts, backlink || SKIP.contains(&name.as_str()) || is_furniture(&types, &classes), label));
+                        styles.push(style_of(&name, &classes));
                         if BLOCK.contains(&name.as_str())
                             && let Some(i) = inside
                         {
                             n.texts[i].push(' ');
+                            n.pieces[i].push((" ".into(), Vec::new()));
                         }
                     } else if name == "br"
                         && let Some(i) = inside
                     {
                         n.texts[i].push(' ');
+                        n.pieces[i].push((" ".into(), Vec::new()));
                     }
                 }
                 Event::End(_) => {
                     stack.pop();
+                    styles.pop();
                 }
                 Event::Eof => break,
                 _ => {
                     if let (Some(i), false, Some(t)) = (inside, quiet, text_of(&ev)) {
                         n.texts[i].push_str(&t);
+                        // the styles opened inside the note
+                        let from = stack.iter().rposition(|s| s.0.is_some()).unwrap_or(0);
+                        let mut st: Vec<&'static str> = styles[from.min(styles.len())..].iter().flatten().copied().collect();
+                        st.sort_unstable();
+                        st.dedup();
+                        n.pieces[i].push((t.to_string(), st));
                     }
                 }
             }
         }
     }
-    for t in &mut n.texts {
+    for (i, t) in n.texts.iter_mut().enumerate() {
         *t = t.split_whitespace().collect::<Vec<_>>().join(" ");
+        let full = t.clone();
         // a note's own number, left before its text ("1 ()", "[2]", "3:"), or
         // the punctuation after a number that was a link (". Jer. xvii. 9.")
         if let Some((first, rest)) = t.split_once(' ')
@@ -401,6 +449,23 @@ pub(crate) fn notes(z: &mut Zip, docs: &[String], skip_ids: &HashSet<String>) ->
         if tidy.len() != t.len() {
             *t = tidy.to_string();
         }
+        // the marks, cut as the text was
+        let mut b = NoteBuilder::default();
+        for (piece, st) in std::mem::take(&mut n.pieces[i]) {
+            b.text(&piece, &st, &[], None);
+        }
+        let (built, marks) = b.finish();
+        if built != full || !full.ends_with(t.as_str()) {
+            return Err(Error::Invalid(format!("a note's marks don't match its text: {full:?}")));
+        }
+        let cut = full.chars().count() - t.chars().count();
+        let mut marks = shift(marks, cut, t.chars().count());
+        // references in it, linked as in the running text
+        for f in sheaf_refs::prose::find(t) {
+            let start = t[..f.start].chars().count();
+            marks.push(NoteMark { layer: "ref", start, len: t[f.start..f.end].chars().count(), value: f.osis });
+        }
+        n.note_marks.push(marks);
     }
     n.marks = marks;
     for l in links {
@@ -411,15 +476,19 @@ pub(crate) fn notes(z: &mut Zip, docs: &[String], skip_ids: &HashSet<String>) ->
     // a note on a note is added to the end of the note that links to it
     // (one level: the added text is as first collected)
     let first = n.texts.clone();
+    let first_marks = n.note_marks.clone();
     for (parent, l) in inner_links {
         if let Some(&i) = n.of.get(&l)
             && i != parent
             && !first[i].is_empty()
         {
             let t = &mut n.texts[parent];
+            let at = t.chars().count() + 2;
             t.push_str(" [");
             t.push_str(&first[i]);
             t.push(']');
+            let inner: Vec<NoteMark> = first_marks[i].iter().map(|m| NoteMark { start: m.start + at, ..m.clone() }).collect();
+            n.note_marks[parent].extend(inner);
             n.referenced.insert(i);
         }
     }
@@ -802,7 +871,8 @@ impl Layout<'_> {
                             if self.b.runs.is_empty() {
                                 self.stats.notes_lost += 1;
                             } else {
-                                self.b.footnote(text);
+                                let marks = self.notes.note_marks.get(n).cloned().unwrap_or_default();
+                                self.b.footnote_marked((text.clone(), marks));
                                 self.stats.notes += 1;
                             }
                         }

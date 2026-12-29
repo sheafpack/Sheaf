@@ -31,7 +31,7 @@ The format must stay app-neutral: nothing here may depend on Barley, and the spe
 - Distribution security doesn't depend on how files travel: packages are signed (ed25519) and content-addressed, and mirrors are untrusted (D8).
 
 ## Layout
-- `spec/`: `SPEC.md` (CC BY 4.0) and `schema/sheaf-0.3.sql` (CC0, the normative DDL; `sheaf-core` embeds it with `include_str!`), with the optional picture table in `schema/sheaf-0.3-media.sql` (SPEC §15, `sheaf_core::media`: created only when a resource holds pictures; installers create it only when a pack has it).
+- `spec/`: `SPEC.md` (CC BY 4.0) and `schema/sheaf-0.3.sql` (CC0, the normative DDL; `sheaf-core` embeds it with `include_str!`), with the optional picture table in `schema/sheaf-0.3-media.sql` (SPEC §15, `sheaf_core::media`: created only when a resource holds pictures; installers create it only when a pack has it) and the optional table of marks in footnotes in `schema/sheaf-0.3-data-span.sql` (SPEC §12.3, `sheaf_core::data_span`: styles, `lang` and `ref` over characters of a `token-data` value; the value stays plain text). Every optional table is in `sheaf_core::OPTIONAL_TABLES`, which the installer and `sheaf_pack::unsigned` go by. Importers build a marked note with `sheaf_import_commentary::NoteBuilder` (`linked` for a plain note's references) and `RunBuilder::footnote_marked`.
 - `crates/`:
   - `sheaf-refs`: books and reference parsing, pure Rust. `prose` finds references in running text, including old printers' forms (`Rom. 1. 19, 20. &c. ch. 2. 14.`, `Iohn`); after changing it, rebuild what it reads (confessions, books) and compare their links.
   - `sheaf-core`: reader, writer, versification mapping, validation, and `bible::verse_shift` (verses that fit a neighbouring verse of a reference Bible better than their own: `sheaf-conformance verse-shift` and Sheaf Converter use it). `bible::strongs_check`: do a Bible's Strong's numbers turn up in the same verses of a tagged reference (`sheaf-conformance strongs-check`, against the BSB; see `conformance/README.md`).
@@ -52,7 +52,7 @@ The format must stay app-neutral: nothing here may depend on Barley, and the spe
 
 ## Commands
 - Licence check (D22): `cargo deny --all-features check licenses` must print `licenses ok`.
-- Build and test: `cargo build --release`, `cargo test --workspace`, `cargo clippy --workspace --all-targets` (keep at 0 warnings).
+- Build and test: `cargo build --release`, `cargo test --workspace`, `cargo clippy --workspace --all-targets` (keep at 0 warnings). Never run `cargo fmt` over the workspace: the code isn't in rustfmt's default style (it is close to `max_width = 200`, `use_small_heuristics = "Max"`); format only new code, by hand or with that config on the new file.
 - Import WLC: `./target/release/sheaf import oshb data/sources/oshb/wlc -o data/out/wlc.sheaf --revision <commit>`.
 - Import the Greek NT: `./target/release/sheaf import tagnt data/sources/stepbible/TAGNT*Mat-Jhn*.txt data/sources/stepbible/TAGNT*Act-Rev*.txt -o data/out/gnt-na28.sheaf --revision $(cat data/sources/stepbible/COMMIT)`. Use `--edition` to change the main text.
 - Check a file: `sheaf validate|info|verse|find|search|map <file> ...`.

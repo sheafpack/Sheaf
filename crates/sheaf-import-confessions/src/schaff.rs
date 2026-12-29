@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
 
-use sheaf_import_commentary::{RunBuilder, Section};
+use sheaf_import_commentary::{NoteBuilder, RunBuilder, Section};
 
 use crate::{Error, Result, bad};
 
@@ -895,7 +895,7 @@ pub fn emit(b: &mut RunBuilder, blk: &Block, block: Option<&'static str>, report
                     *report.entry(format!("a note whose references read otherwise, kept as printed: {:?} links {:?}, reads as {found:?}", n.text, n.refs)).or_default() += 1;
                     n.text.clone()
                 };
-                b.footnote(&text);
+                b.footnote_marked(NoteBuilder::linked(&text));
                 *report.entry("notes".into()).or_default() += 1;
             }
             Piece::Br => b.brk("line"),
