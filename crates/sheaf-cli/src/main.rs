@@ -547,6 +547,9 @@ enum ImportSource {
         /// The printed edition, e.g. "Cincinnati: Standard Publishing, 1914" (default: the file's printSourceInfo)
         #[arg(long)]
         published: Option<String>,
+        /// The book's description, in place of the file's (CCEL's describes its own edition)
+        #[arg(long)]
+        description: Option<String>,
         /// Where the text came from (URL)
         #[arg(long)]
         source: String,
@@ -1025,7 +1028,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
         }
         Cmd::Import {
             source:
-                ImportSource::ThmlBook { file, output, id, title, abbrev, authors, published, source, revision, license, license_notes, attribution, permitted_uses, skip, pictures, no_prose, corrections, commentary_on, chapter_title, contents },
+                ImportSource::ThmlBook { file, output, id, title, abbrev, authors, published, description, source, revision, license, license_notes, attribution, permitted_uses, skip, pictures, no_prose, corrections, commentary_on, chapter_title, contents },
         } => {
             let t = std::time::Instant::now();
             let corrections = match &corrections {
@@ -1033,7 +1036,10 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 None => Vec::new(),
             };
             let opt = sheaf_import_commentary::thml_book::Options { skip, pictures, no_prose, corrections };
-            let book = sheaf_import_commentary::thml_book::read(&file, &opt)?;
+            let mut book = sheaf_import_commentary::thml_book::read(&file, &opt)?;
+            if let Some(d) = description {
+                book.head.description = d;
+            }
             let st = &book.stats;
             let report = || -> Result<()> {
                 out!("parts {}  links: tagged {}, found in the text {}  footnotes {}  printed pages {} (marked again after themselves, left out: {})  tables {}  pictures {}  other languages {} (in footnotes, marked in the note: {})", st.sections, st.tagged, st.found, st.notes, st.pages, st.pages_repeated, st.tables, st.pictures, st.langs, st.langs_in_notes);

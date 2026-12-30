@@ -504,6 +504,45 @@ Each division of the transcription is a section, titled by its heading; one with
 
 Not yet: the gaps, which could be filled by collating other copies' scans as Poole's were (most in *Soul's Conflict*, *Bowels Opened*, *Divine Conduct* and *Fountain of Life*), and links for an index's lines that give only chapter and verse under a book's heading.
 
+## CCEL books checked against scans (CCEL ThML, books, 2026-12-30)
+
+Four of CCEL's books whose texts are modernised, retyped or read by OCR, each put back as printed by collating it word by word with the Internet Archive's scans (their OCR, each in its own folder `data/sources/ia-<id>/`). A change is taken where two or more scans agree against the transcription and none reads with it (three or more for *Systematic Theology*, whose scans come in pairs that share their OCR's slips). Left out: the OCR's splits and broken type, running heads, large first letters, the printing's own misprints that the transcription mends (doubled words, misspellings), and Scripture references, which keep CCEL's form (its links). The rows (`mappings/ccel-*.tsv`) are made by diffing the transcription against the mended copy, so no two overlap; a row's place is a printed page (`p.N`), a part's id, or another element's id (a paragraph, heading or note: the row's region is that element, to its own end tag). Each book's licence notes say which printing, what was undone and what was left.
+
+```sh
+./target/release/sheaf import thml-book data/sources/ccel-b2/john_cross-canticle/canticle.xml -o data/out/books/canticle.sheaf --id org.ccel.john_cross.canticle \
+    --title "A Spiritual Canticle of the Soul and the Bridegroom Christ" --abbrev SpiritualCanticle --author "St. John of the Cross" \
+    --published "London: Thomas Baker, 1909 (translated by David Lewis, with corrections and an introduction by Benedict Zimmerman)" \
+    --source https://ccel.org/ccel/john_cross/canticle.xml --revision 8a6179f77510 --license LicenseRef-public-domain --license-notes "$(cat data/out/books/canticle.license-notes.txt)" \
+    --permitted-uses display,redistribute,modify,commercial,ai-ingest --corrections mappings/ccel-john_cross-canticle.tsv
+./target/release/sheaf import thml-book data/sources/ccel-b2/spurgeon-checkbook/checkbook.xml -o data/out/books/chequebook.sheaf --id org.ccel.spurgeon.checkbook \
+    --title "The Cheque Book of the Bank of Faith" --abbrev ChequeBook --author "C. H. Spurgeon" \
+    --published "London: Passmore & Alabaster, 1888; New York: A. C. Armstrong & Son, 1889" --source https://ccel.org/ccel/spurgeon/checkbook.xml --revision 1ccea86d9afe \
+    --description "A promise of Scripture for each day of the year, with a short comment on it: Spurgeon's \"precious promises arranged for daily use, with brief experimental comments\"." \
+    --license LicenseRef-public-domain --license-notes "$(cat data/out/books/chequebook.license-notes.txt)" --permitted-uses display,redistribute,modify,commercial,ai-ingest \
+    --skip ii --corrections mappings/ccel-spurgeon-checkbook.tsv
+./target/release/sheaf import thml-book data/sources/ccel-b2/finney-revivals/revivals.xml -o data/out/books/revivals.sheaf --id org.ccel.finney.revivals \
+    --title "Lectures on Revivals of Religion" --abbrev FinneyRevivals --author "Charles G. Finney" --published "Oberlin: E. J. Goodrich, 1868; New York: Fleming H. Revell" \
+    --source https://ccel.org/ccel/finney/revivals.xml --revision 71f8d0b30cb5 --license LicenseRef-public-domain --license-notes "$(cat data/out/books/revivals.license-notes.txt)" \
+    --permitted-uses display,redistribute,modify,commercial,ai-ingest --skip iv --corrections mappings/ccel-finney-revivals.tsv
+./target/release/sheaf import thml-book data/sources/ccel-b2/finney-theology/theology.xml -o data/out/books/theology.sheaf --id org.ccel.finney.theology \
+    --title "Lectures on Systematic Theology" --abbrev FinneyTheology --author "Charles G. Finney" --published "Oberlin, Ohio: E. J. Goodrich, 1878 (edited by J. H. Fairchild)" \
+    --source https://ccel.org/ccel/finney/theology.xml --revision bfcc322104b1 --license LicenseRef-public-domain --license-notes "$(cat data/out/books/theology.license-notes.txt)" \
+    --permitted-uses display,redistribute,modify,commercial,ai-ingest --skip v --skip iv.lii --corrections mappings/ccel-finney-theology.tsv
+./target/release/sheaf-conformance scan-words data/out/books/revivals.sheaf 30 data/sources/ia-lecturesonreviva00finn/*_djvu.txt data/sources/ia-lecturesonreviv00finn/*_djvu.txt data/sources/ia-bwb_S0-DRH-370/*_djvu.txt
+```
+
+| | CCEL's text | Printing put back | Scans | Rows | `scan-words` | Pack / file |
+|---|---|---|---|---|---|---|
+| John of the Cross, *A Spiritual Canticle* | Plantinga's modernisation (1995) of Lewis's translation | London, 1909 (Zimmerman's revision), its misprints mended from the 1919 reprint | `spiritualcanticl09john`, `spiritualcanticl00john`, `spiritualcanticl0000john` (1909), `aspiritualcantic00zimmuoft` (1919) | 1,187 | PASS, 7 (at most 7) | 0.11 / 0.67 MB |
+| Spurgeon, *The Cheque Book of the Bank of Faith* | "Faith's Checkbook", modernised: American spelling, pronouns for God capitalised, phrases changed, a title added to each day | London 1888 / New York 1889; American Tract Society 1893 | `chequebookofbank00spur`, `thechequebookoft00purguoft`, `bwb_T2-CSF-335` | 2,112 | PASS, 14 (at most 30) | 0.15 / 0.77 MB |
+| Finney, *Lectures on Revivals of Religion* | retyped, with words dropped, added and changed (`your converted husband` for `your unconverted husband`) | Goodrich 1868, Revell's reprint | `lecturesonreviva00finn`, `lecturesonreviv00finn`, `bwb_S0-DRH-370` | 218 | PASS, 9 (at most 30) | 0.30 / 1.45 MB |
+| Finney, *Lectures on Systematic Theology* | from a 1946 reprint, read by OCR and left uncorrected (`be` for `he`, `arid`, `shiner` for `sinner`) | Goodrich 1878; title page put back | `lecturesonsystem00finn`, `_2` (1878), `_3`, `cu31924010376030` (Doran) | 112 | PASS, 11 (at most 30) | 0.42 / 2.30 MB |
+
+- CCEL's description of the Cheque Book is of its modernised "Faith's Checkbook", so the book is given its own (`--description`).
+- Left out: the reprinters' additions (the 1946 *Systematic Theology*'s "Publisher's Epilogue" and imprint, the Cheque Book's day titles), CCEL's indexes. The notes of *Revivals* and *Systematic Theology* were read against the scans one by one.
+- Not taken from CCEL: Edwards's *Religious Affections* (a later edition, modernised, whose readings differ from the 1821 printing, which has edits of its own) and *Freedom of the Will* (Part IV stops at section VII: sections VIII–XIII, the conclusion, the preface and the notes are missing). Both come from the Evans-TCP's transcriptions of their first printings instead (Boston, 1746, N04635; Boston, 1754, N05663; CC0), read by `tcp-book` as the Puritans are (`tcp` lines in Barley's `tools/library-books.sh`): *Affections* has 1,050 words and 778 letters the transcribers couldn't read, *Freedom of the Will* 67 words; packs 0.29 and 0.20 MB.
+- Held: Ryle's *Holiness* (CCEL's is James Clarke's 1952 reset, with changes; the only free scan is the 1887 edition, so no second reading to agree with) and *Expository Thoughts on Matthew* (no free scan).
+
 ## Maclaren's *Expositions of Holy Scripture* (Project Gutenberg, a commentary, 2026-12-28)
 
 - Alexander Maclaren (1826–1910), *Expositions of Holy Scripture* (London: Hodder and Stoughton, 1904–10): Project Gutenberg's fifteen plain-text transcriptions (Distributed Proofreaders, 2004–08), downloaded into `data/sources/pg-maclaren/` as `pg<number>.txt`. In Bible order: 7069 (Genesis–Numbers), 8068 (Deuteronomy–2 Kings vii), 7883 (2 Kings viii–Ecclesiastes), 7925 (Psalms), 8069 (Isaiah, Jeremiah), 15836 (Ezekiel–Malachi, Matthew i–viii), 7351 (Matthew ix–xxviii), 8071 (Mark), 8200 (Luke), 8070 (John i–xiv), 8381 (John xv–xxi), 8397 (Acts), 13601 (Romans–2 Corinthians v), 21190 (2 Corinthians–1 Timothy) and 24674 (Ephesians, 1 and 2 Peter, 1 John). Gutenberg has no transcription of the volumes on 2 Timothy to Revelation. The revision is the first 12 hex digits of the sha256 of the files' `sha256sum` lines, in that order (`818586b5e4f1`).

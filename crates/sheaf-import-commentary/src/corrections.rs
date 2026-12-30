@@ -6,7 +6,9 @@
 //! - `p.N<TAB>text<TAB>printed`: on printed page `N` (from its `pb` to the
 //!   next), the text, markup included, must occur exactly once;
 //! - `ID<TAB>text<TAB>printed`: likewise in the part `ID`'s own text, from
-//!   its `div` to the next part's beginning or end;
+//!   its `div` to the next part's beginning or end; or, when `ID` is
+//!   another element's (a paragraph, heading or line: CCEL gives each one
+//!   an id), in that element, to its own end tag;
 //! - `*<TAB>word<TAB>printed word<TAB>count`: the whole word, outside
 //!   markup and with its case as given, exactly `count` times in the body.
 //!
@@ -23,7 +25,7 @@ use crate::{Error, Result};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Correction {
-    /// `*`, `p.N` or a part's id.
+    /// `*`, `p.N`, or a part's or other element's id.
     pub place: String,
     pub wrong: String,
     pub right: String,
@@ -136,7 +138,7 @@ fn region(text: &str, place: &str) -> Result<(usize, usize)> {
         text.match_indices(&pat)
             .filter(|(i, _)| {
                 let open = text[..*i].rfind('<').unwrap_or(0);
-                text[open..].starts_with("<div") && !text[open..*i].contains('>')
+                !text[open..].starts_with("</") && !text[open..*i].contains('>')
             })
             .map(|(i, _)| i)
             .collect()
@@ -148,12 +150,44 @@ fn region(text: &str, place: &str) -> Result<(usize, usize)> {
         _ => return Err(Error::Invalid(format!("corrections: {what} {place} is there {} times", starts.len()))),
     };
     let s = s + text[s..].find('>').ok_or_else(|| Error::Invalid(format!("corrections: {place}: tag not closed")))? + 1;
+    let open = text[..s].rfind('<').unwrap_or(0);
+    let name: String = text[open + 1..].chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '.').collect();
     let end = if let Some(n) = place.strip_prefix("p.") {
         text[s..].match_indices("<pb n=\"").map(|(e, _)| s + e).find(|&e| pb_n(text, e) != Some(n))
+    } else if !name.starts_with("div") {
+        if text[..s].ends_with("/>") {
+            return Err(Error::Invalid(format!("corrections: {place} is an empty element")));
+        }
+        Some(element_end(text, s, &name).ok_or_else(|| Error::Invalid(format!("corrections: {place}: <{name}> not closed")))?)
     } else {
         [text[s..].find("<div"), text[s..].find("</div")].into_iter().flatten().min().map(|e| s + e)
     };
     Ok((s, end.unwrap_or(text.len())))
+}
+
+/// Where the element `name` whose content begins at `from` ends: its own
+/// end tag, past any of the same name inside it.
+fn element_end(text: &str, from: usize, name: &str) -> Option<usize> {
+    let (open, close) = (format!("<{name}"), format!("</{name}>"));
+    let mut depth = 0usize;
+    let mut at = from;
+    loop {
+        let c = at + text[at..].find(&close)?;
+        // tags of the same name opened before it (not `<name2`, nor empty ones)
+        let opened = text[at..c]
+            .match_indices(&open)
+            .filter(|(i, _)| {
+                let r = &text[at + i + open.len()..c];
+                r.starts_with([' ', '>', '\n', '\t']) && !r[..r.find('>').unwrap_or(r.len())].ends_with('/')
+            })
+            .count();
+        depth += opened;
+        if depth == 0 {
+            return Some(c);
+        }
+        depth -= 1;
+        at = c + close.len();
+    }
 }
 
 /// Whole words `w` in `text[from..]` outside markup.
@@ -309,6 +343,19 @@ mod tests {
         assert!(apply(T, &[c("a", "six", "6", 1)]).unwrap_err().to_string().contains("found 0 times"));
         assert!(apply(T, &[c("p.9", "four", "4", 1)]).unwrap_err().to_string().contains("no page p.9"));
         assert!(apply(T, &[c("a", "one", "1", 1), c("a", "one two", "x", 1)]).unwrap_err().to_string().contains("overlap"));
+    }
+
+    #[test]
+    fn rows_may_name_a_paragraph() {
+        let t = "<ThML><ThML.body><div1 id=\"a\"><p id=\"a-p1\">one <i id=\"a-p1.1\">two</i> one</p><div style=\"x\" id=\"a-p2\"><l>one</l></div><p id=\"a-p3\">one two</p><p id=\"a-p4\">three <p id=\"x\">three</p> four</p> four</div1></ThML.body></ThML>";
+        // a paragraph's own text, after a block that ended the part's
+        let (m, n) = apply(t, &[c("a-p3", "one two", "1 2", 1), c("a-p1.1", "two", "2", 1)]).unwrap();
+        assert_eq!((m.contains(">1 2</p>"), m.contains(">2</i>"), n), (true, true, 2));
+        assert!(apply(t, &[c("a-p1", "one", "1", 1)]).unwrap_err().to_string().contains("found 2 times"));
+        assert!(apply(t, &[c("a", "four", "4", 1)]).unwrap_err().to_string().contains("found 0 times"));
+        // to its own end tag, past one of the same name inside it
+        assert!(apply(t, &[c("a-p4", "three", "3", 1)]).unwrap_err().to_string().contains("found 2 times"));
+        assert!(apply(t, &[c("a-p4", "four", "4", 1)]).unwrap().0.contains("</p> 4</p> four"));
     }
 
     #[test]
