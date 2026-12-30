@@ -1047,6 +1047,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 for r in st.bad_refs.iter().take(8) {
                     out!("  {r}");
                 }
+                out!("styles from the stylesheet's classes: {}  classes written as a style, read as classes: {}  CCEL's <scripture/> marks, left out: {}", st.class_styles, st.class_as_style, st.scripture_marks);
                 if !st.classes.is_empty() {
                     out!("classes given no meaning (text kept): {:?}", st.classes);
                 }

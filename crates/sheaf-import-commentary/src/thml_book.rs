@@ -12,7 +12,7 @@
 //! "Indexes", or any part holding an `insertIndex`) are left out and
 //! reported, as is every part named in [`Options::skip`].
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
 use quick_xml::Reader;
@@ -50,6 +50,12 @@ pub struct Head {
 #[derive(Debug, Default)]
 pub struct Stats {
     pub sections: usize,
+    /// Elements given a style by their class in the head's stylesheet.
+    pub class_styles: usize,
+    /// Classes CCEL wrote as a style (`style="First"`), read as classes.
+    pub class_as_style: usize,
+    /// CCEL's empty `<scripture/>` marks (a quotation's passage, not printed), left out.
+    pub scripture_marks: usize,
     /// `scripRef` tags linked, and references found in the text by prose.
     pub tagged: usize,
     pub found: usize,
@@ -104,6 +110,10 @@ fn attr(e: &BytesStart<'_>, name: &str, at: &str) -> Result<Option<String>> {
 fn style_of(css: &str, at: &str) -> Result<Option<&'static str>> {
     let mut out = None;
     for decl in css.split(';').map(str::trim).filter(|d| !d.is_empty()) {
+        // a margin with its value left out (CCEL's slip): layout all the same
+        if decl.starts_with("margin") && !decl.contains(':') {
+            continue;
+        }
         let (k, v) = decl.split_once(':').ok_or_else(|| Error::Invalid(format!("{at}: style {css:?}")))?;
         let (k, v) = (k.trim().to_ascii_lowercase(), v.trim().to_ascii_lowercase());
         match (k.as_str(), v.as_str()) {
@@ -112,10 +122,44 @@ fn style_of(css: &str, at: &str) -> Result<Option<&'static str>> {
             ("font-weight", "bold") => out = Some("b"),
             ("text-decoration", "underline") => out = Some("u"),
             ("font-style" | "font-weight" | "font-variant" | "text-transform" | "text-decoration", "normal" | "none") => {}
-            (k, _) if k.starts_with("margin") || k.starts_with("padding") || k.starts_with("page-break") || matches!(k, "text-align" | "text-indent" | "line-height" | "font-size" | "width" | "vertical-align" | "tab-stops") => {}
+            (k, _) if k.starts_with("margin") || k.starts_with("padding") || k.starts_with("page-break") || matches!(k, "text-align" | "text-indent" | "line-height" | "font-size" | "width" | "vertical-align" | "tab-stops" | "letter-spacing" | "float" | "clear") => {}
+            // capitals the text is already set in (CCEL's titles): nothing to add
+            ("text-transform", "uppercase") => {}
             // the body's own face: another family may mark a script (a Greek font) and fails
             ("font-family", "times" | "times new roman") => {}
             _ => return Err(Error::Invalid(format!("{at}: unknown style {decl:?}"))),
+        }
+    }
+    Ok(out)
+}
+
+/// The styles the head's stylesheet gives classes (`.ital`, `p.Quote`),
+/// by (element or "", class); a class whose rules are only layout gives
+/// none. A rule on elements alone (`p { … }`) is the book's layout, passed
+/// over; a selector it can't read fails.
+fn css_classes(css: &str, name: &str) -> Result<HashMap<(String, String), Option<&'static str>>> {
+    let mut out = HashMap::new();
+    let mut css = css.to_string();
+    while let Some(a) = css.find("/*") {
+        let b = css[a..].find("*/").map_or(css.len(), |b| a + b + 2);
+        css.replace_range(a..b, " ");
+    }
+    for rule in css.split('}') {
+        let Some((sel, decls)) = rule.split_once('{') else {
+            if rule.trim().is_empty() {
+                continue;
+            }
+            return Err(Error::Invalid(format!("{name}: a stylesheet rule without a body: {:?}", rule.trim())));
+        };
+        for sel in sel.split(',').map(str::trim).filter(|x| !x.is_empty()) {
+            if !sel.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')) || sel.matches('.').count() > 1 {
+                return Err(Error::Invalid(format!("{name}: a selector not known yet: {sel:?}")));
+            }
+            let Some((tag, class)) = sel.split_once('.') else { continue };
+            // the body's typefaces and CCEL's screen colours are layout here, as Times is
+            let decls: Vec<&str> = decls.split(';').filter(|d| !d.trim().to_ascii_lowercase().starts_with("font-family") && !d.trim().to_ascii_lowercase().starts_with("color")).collect();
+            let st = style_of(&decls.join(";"), &format!("{name}: the stylesheet's {sel}"))?;
+            out.insert((tag.to_ascii_lowercase(), class.to_string()), st);
         }
     }
     Ok(out)
@@ -131,6 +175,7 @@ fn lang_of(v: &str, at: &str) -> Result<&'static str> {
         "he" | "heb" => "heb",
         "de" | "deu" => "deu",
         "fr" | "fra" => "fra",
+        "es" | "spa" => "spa",
         "semitica" => return Err(Error::Invalid(format!("{at}: a transliteration (lang=\"semitica\"): put back the printing's letters"))),
         _ => return Err(Error::Invalid(format!("{at}: unknown lang {v:?}"))),
     })
@@ -140,7 +185,8 @@ fn lang_of(v: &str, at: &str) -> Result<&'static str> {
 #[derive(Default)]
 struct Open {
     lang: bool,
-    style: bool,
+    /// Styles pushed: the element's own (`<i>`), its `style`, its class's.
+    style: usize,
     refs: bool,
     block: bool,
     breaks: bool,
@@ -162,6 +208,9 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
     let mut b = RunBuilder::default();
     let mut open: Vec<Open> = Vec::new();
     let mut styles: Vec<&'static str> = Vec::new();
+    // the head's stylesheet, and the styles its classes give text
+    let mut css = String::new();
+    let mut classes: HashMap<(String, String), Option<&'static str>> = HashMap::new();
     let mut refs: Vec<Vec<String>> = Vec::new();
     let mut blocks: Vec<&'static str> = Vec::new();
     let mut note: Option<crate::NoteBuilder> = None;
@@ -197,7 +246,17 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                 let mut o = Open::default();
                 if !in_body {
                     match tag.as_str() {
-                        "ThML.body" => in_body = true,
+                        "ThML.body" => {
+                            in_body = true;
+                            classes = css_classes(&css, &name)?;
+                        }
+                        "style" if attr(e, "type", &at)?.as_deref() == Some("text/css") && !empty => {
+                            field = Some(("css".into(), String::new()));
+                            o.head_field = true;
+                        }
+                        // an empty field (`<published />`, `<DC.Rights />`) says nothing:
+                        // a field opened by it would never close, and take the book's text
+                        "DC.Title" | "DC.Creator" | "DC.Rights" | "published" | "description" if empty => {}
                         // a line break in a head field (CCEL's description) parts its words
                         "br" => {
                             if let Some((_, v)) = &mut field {
@@ -233,10 +292,24 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                     }
                     continue;
                 }
-                if !class.is_empty() && !matches!(class.as_str(), "Centered" | "footnote" | "Commentary") {
+                if !class.is_empty() && !matches!(class.as_str(), "Centered" | "footnote" | "Commentary" | "BlockQte" | "sc" | "ital") && !classes.contains_key(&(tag.clone(), class.clone())) && !classes.contains_key(&(String::new(), class.clone())) {
                     *book.stats.classes.entry(format!("{tag}.{class}")).or_default() += 1;
                 }
-                let st = match attr(e, "style", &at)? {
+                let mut css = attr(e, "style", &at)?;
+                let mut class = class;
+                // CCEL's slip: a class written as a style (`style="sc"`, `"BlockQte"`, `"First"`)
+                if let Some(c) = css.as_deref().map(str::trim).filter(|c| !c.is_empty() && !c.contains(':') && c.chars().all(|ch| ch.is_ascii_alphanumeric()))
+                    && class.is_empty()
+                {
+                    class = c.to_string();
+                    css = None;
+                    book.stats.class_as_style += 1;
+                }
+                let quote = tag == "div" && class == "BlockQte";
+                // CCEL's Greek set in Gentium, with no lang (Edwards's Affections)
+                let gentium = css.as_deref().is_some_and(|c| c.split(';').any(|d| d.trim().eq_ignore_ascii_case("font-family:Gentium")));
+                let css = css.map(|c| c.split(';').filter(|d| !d.trim().eq_ignore_ascii_case("font-family:Gentium")).collect::<Vec<_>>().join(";"));
+                let st = match css {
                     Some(css) => style_of(&css, &at)?,
                     None => None,
                 };
@@ -265,6 +338,7 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                         let block = match tag.as_str() {
                             t if t.starts_with('h') => Some("heading"),
                             "blockquote" => Some("quote"),
+                            "div" if quote => Some("quote"),
                             "verse" => Some("verse"),
                             _ => None,
                         };
@@ -274,7 +348,7 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                         }
                     }
                     "b" | "i" | "u" | "sup" | "sub" | "em" | "strong" => {
-                        o.style = true;
+                        o.style += 1;
                         styles.push(match tag.as_str() {
                             "b" | "strong" => "b",
                             "i" | "em" => "i",
@@ -284,11 +358,18 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                         });
                     }
                     "span" | "a" => {
-                        if let Some(s) = st {
-                            o.style = true;
-                            styles.push(s);
+                        if gentium {
+                            if note.is_some() {
+                                return Err(Error::Invalid(format!("{at}: Greek set in Gentium inside a note")));
+                            }
+                            b.begin_span("lang", "grc");
+                            o.lang = true;
+                            book.stats.langs += 1;
                         }
                         if let Some(l) = attr(e, "lang", &at)? {
+                            if gentium {
+                                return Err(Error::Invalid(format!("{at}: a lang and Greek's font together")));
+                            }
                             let code = lang_of(&l, &at)?;
                             if note.is_some() {
                                 // a footnote's marks (SPEC §12.3)
@@ -387,8 +468,39 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                             None => book.stats.pictures_missing.push(format!("{src} ({alt})")),
                         }
                     }
+                    // a table's columns' widths and alignment: layout
+                    "colgroup" | "col" => {}
+                    // CCEL's mark of the passage a quotation is from: not printed, no text
+                    "scripture" if empty => book.stats.scripture_marks += 1,
+                    // CCEL's additions to the book (the cover's credit): left out
+                    "added" => {
+                        book.stats.left_out.push(format!("<added> {}", attr(e, "id", &at)?.unwrap_or_default()));
+                        skipping = 1;
+                        o.skip = true;
+                    }
+                    // a person's name (CCEL's markup): its text as it stands
+                    "name" => {}
                     "insertIndex" => return Err(Error::Invalid(format!("{at}: an index outside the parts left out"))),
                     _ => return Err(Error::Invalid(format!("{at}: unknown element <{tag}>"))),
+                }
+                // the element's `style` and its class's, on any element: a
+                // paragraph or a block set in italics keeps them
+                let by_class = if class.is_empty() {
+                    None
+                } else {
+                    // CCEL's own class for small capitals, when the stylesheet doesn't say
+                    classes.get(&(tag.clone(), class.clone())).or_else(|| classes.get(&(String::new(), class.clone()))).copied().unwrap_or(match class.as_str() {
+                        "sc" => Some("sc"),
+                        "ital" => Some("i"),
+                        _ => None,
+                    })
+                };
+                for x in [st, by_class].into_iter().flatten() {
+                    o.style += 1;
+                    styles.push(x);
+                }
+                if by_class.is_some() {
+                    book.stats.class_styles += 1;
                 }
                 if !empty {
                     open.push(o);
@@ -400,7 +512,7 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                     if o.note_lang {
                         note_langs.pop();
                     }
-                    if o.style {
+                    for _ in 0..o.style {
                         styles.pop();
                     }
                     if o.refs {
@@ -431,6 +543,10 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                         "author" => book.head.authors.push(v),
                         "DC.Rights" => book.head.rights = v,
                         "published" => book.head.published = v,
+                        "css" => {
+                            css.push_str(&v);
+                            css.push('\n');
+                        }
                         _ => book.head.description = v,
                     }
                 }
@@ -453,7 +569,7 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                 if o.note_lang {
                     note_langs.pop();
                 }
-                if o.style {
+                for _ in 0..o.style {
                     styles.pop();
                 }
                 if o.refs {
@@ -630,6 +746,42 @@ mod tests {
     }
 
     #[test]
+    fn empty_head_fields_say_nothing() {
+        // CCEL's Freedom of the Will: `<published />` and `<DC.Rights />` once took the whole text
+        let dir = std::env::temp_dir().join(format!("thml-book-empty-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("b.xml");
+        std::fs::write(&f, r#"<?xml version="1.0"?><ThML><ThML.head><printSourceInfo><published /></printSourceInfo><electronicEdInfo><DC><DC.Title>A Book</DC.Title><DC.Rights /></DC></electronicEdInfo></ThML.head><ThML.body><div1 title="A" id="a"><p>The text itself.</p></div1></ThML.body></ThML>"#).unwrap();
+        let b = read(&f, &Options::default()).unwrap();
+        assert_eq!(text(&b.sections[0]).trim(), "The text itself.");
+        assert_eq!((b.head.published.as_str(), b.head.rights.as_str()), ("", ""));
+    }
+
+    #[test]
+    fn styles_on_blocks_and_from_the_stylesheet() {
+        let dir = std::env::temp_dir().join(format!("thml-book-css-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("b.xml");
+        std::fs::write(&f, r#"<?xml version="1.0"?><ThML><ThML.head><style type="text/css">
+p.Quote { margin-left:.25in; font-style:italic; color:blue } p { font-family:Helvetica } .Plain { text-indent:0in }
+</style><electronicEdInfo><DC><DC.Title>A Book</DC.Title></DC></electronicEdInfo></ThML.head><ThML.body><div1 title="A" id="a">
+<p class="Quote">Quoted.</p><div style="font-style:italic"><p>Set apart.</p></div><p style="First">Plain.</p><p class="Plain">Too.</p>
+<div style="BlockQte"><p>A block.</p></div><p><span class="ital">are</span> <span style="font-family:Gentium">αγαπη</span><scripture osisRef="Bible:John.1.1"/></p>
+<added date="2010"><p>The cover's credit.</p></added></div1></ThML.body></ThML>"#).unwrap();
+        let b = read(&f, &Options::default()).unwrap();
+        let r = &b.sections[0].runs;
+        let style = |w: &str| r.iter().find(|x| x.text.starts_with(w)).map(|x| x.styles.clone()).unwrap();
+        assert_eq!(style("Quoted"), ["i"]);
+        assert_eq!(style("Set"), ["i"]);
+        assert_eq!(style("Plain"), Vec::<&str>::new());
+        assert_eq!(style("are"), ["i"]);
+        assert_eq!(r.iter().find(|x| x.text.starts_with("A")).unwrap().block, Some("quote"));
+        assert!(!text(&b.sections[0]).contains("cover"));
+        assert_eq!((b.stats.class_as_style, b.stats.scripture_marks, b.stats.langs), (2, 1, 1));
+        assert!(b.stats.classes.is_empty(), "{:?}", b.stats.classes);
+    }
+
+    #[test]
     fn what_isnt_known_fails() {
         for (body, why) in [
             (r#"<div1 title="A" id="a"><p><foo>x</foo></p></div1>"#, "unknown element <foo>"),
@@ -683,6 +835,8 @@ mod tests {
         assert_eq!(style_of("text-transform:small-caps", "").unwrap(), Some("sc"));
         assert_eq!(style_of("margin-top:12pt;text-align:right", "").unwrap(), None);
         assert_eq!(style_of("font-style: italic;", "").unwrap(), Some("i"));
+        assert!(style_of("font-family:Symbol", "").is_err());
+        assert_eq!(style_of("float: left", "").unwrap(), None);
         assert!(style_of("color:red", "").is_err());
     }
 }
