@@ -453,6 +453,34 @@ The scans are the Internet Archive's OCR of other copies and printings (1683, 16
 
 Not yet: the 1,002 words in Greek and Hebrew the transcribers left out (〈in Greek or Hebrew〉), and the gaps no two scans agree on, which need the page images.
 
+## Trapp's commentaries (EEBO-TCP, a commentary, 2026-12-29)
+
+John Trapp's commentaries as first printed, the Text Creation Partnership's seven transcriptions (CC0), each downloaded into `data/sources/tcp/<id>/<id>.xml` with its commit in `COMMIT`. In Bible order: A94797 (the Pentateuch, 1649), A63066 (Ezra–Psalms, 1657), A63069 (Proverbs–Daniel, 1660), A63068 (the minor prophets, 1654, with the treatise *The Righteous Man's Recompence*), A63067 (Matthew–Luke, 1647), A94796 (John, 1646) and A63065 (the Epistles and Revelation, 1647, with *The Marrow of Many Good Authours*). Joshua to 2 Chronicles were first printed in the collected *Annotations* of 1662, and Acts (Thomason E.376[2]) isn't transcribed: neither is in the TCP. The two availability statements the TCP uses (Phase I's, and Phase II's CC0 dedication) are the only ones accepted.
+
+```
+T=data/sources/tcp
+F=$(for t in A94797 A63066 A63069 A63068 A63067 A94796 A63065; do echo $T/$t/$t.xml; done)
+R=$(for t in A94797 A63066 A63069 A63068 A63067 A94796 A63065; do echo --revision $(cat $T/$t/COMMIT); done)
+./target/release/sheaf import trapp $F $R -o data/out/commentaries/trapp.sheaf --id <your id> \
+  --kjv data/out/library/kjv.sheaf --verses mappings/tcp-trapp-verses.tsv
+```
+
+Each verse Trapp writes on is an entry, its notes as printed: the verse's words he quotes in bold with his bracket (`In the beginning]`), the verse number left out (the entry's passage says it), the margin's notes as footnotes, printed page numbers kept (SPEC §12.2), references linked. What comes before a chapter's first verse is an entry on the chapter, a book's title and argument on the book; the volumes' front matter and the two works bound in are entries without a passage. Every paragraph is checked against a KJV: a numbered paragraph stays at its number when the verse holds the words it quotes, goes to a verse that clearly holds them better, and a number that can't be right (past the chapter's end, or going back) is placed by its words; unnumbered paragraphs may go to a later verse, at most three on. Chapters numbered out of order in the printing or the transcription are placed by the words they quote. The seven paragraphs whose words don't decide it are in `mappings/tcp-trapp-verses.tsv`, each with its reason. Every placement the importer makes is listed by `--contents` (a dry run); all 150 were read against the KJV. Any other problem fails the import.
+
+| | |
+|---|---|
+| entries | 20,042 |
+| paragraphs placed by their words, not their number | 150, among them 73 numbered as another verse, 48 unnumbered quoting a later verse, 8 numbered as no verse that could follow and 7 from the table; and 9 chapters misnumbered, and 55 unnumbered first paragraphs |
+| notes in the margin | 21,487, footnotes |
+| references linked | 66,895 in the notes, 7,444 in the margin's notes |
+| printed page numbers | 5,054 |
+| still unread | 18,208 words (〈…〉), 13,815 letters (•), 84 lines, 5,369 words of Greek and Hebrew (〈in Greek or Hebrew〉), 255 marks the transcribers couldn't name (▪) |
+| missing from the transcriptions | Joshua–2 Chronicles and Acts (above); Exodus 38–39, which A94797 doesn't have |
+| KJV verses with no entry | 4,116 (the books above, and verses Trapp passes over) |
+| pack / installed | 6.07 MB / 43.4 MB |
+
+Not yet: the gaps, which could be filled by collating other scans (the 1656 New Testament, the 1662 *Annotations*, the 1865 New Testament for Acts, at the Internet Archive), and a `scan-words` baseline.
+
 ## Maclaren's *Expositions of Holy Scripture* (Project Gutenberg, a commentary, 2026-12-28)
 
 - Alexander Maclaren (1826–1910), *Expositions of Holy Scripture* (London: Hodder and Stoughton, 1904–10): Project Gutenberg's fifteen plain-text transcriptions (Distributed Proofreaders, 2004–08), downloaded into `data/sources/pg-maclaren/` as `pg<number>.txt`. In Bible order: 7069 (Genesis–Numbers), 8068 (Deuteronomy–2 Kings vii), 7883 (2 Kings viii–Ecclesiastes), 7925 (Psalms), 8069 (Isaiah, Jeremiah), 15836 (Ezekiel–Malachi, Matthew i–viii), 7351 (Matthew ix–xxviii), 8071 (Mark), 8200 (Luke), 8070 (John i–xiv), 8381 (John xv–xxi), 8397 (Acts), 13601 (Romans–2 Corinthians v), 21190 (2 Corinthians–1 Timothy) and 24674 (Ephesians, 1 and 2 Peter, 1 John). Gutenberg has no transcription of the volumes on 2 Timothy to Revelation. The revision is the first 12 hex digits of the sha256 of the files' `sha256sum` lines, in that order (`818586b5e4f1`).

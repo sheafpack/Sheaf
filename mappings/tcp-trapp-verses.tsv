@@ -1,0 +1,10 @@
+# Trapp's paragraphs whose printed verse number is wrong (or, here, right) where the words they quote can't say so
+# by themselves (sheaf import trapp --verses): the chapter, the words quoted as printed (with the bracket), the verse,
+# and why. Each was checked against the KJV's text and the paragraphs around it.
+Job.22	When me• are 〈…〉 ]	29	printed or keyed 20: KJV 22:29 "When men are cast down"; between verses 28 and 30
+Ps.50	Who so eff•reth praise glorifieth me]	23	printed 13: KJV 50:23 "Whoso offereth praise glorifieth me"; after verse 22
+Jer.44	Because ye have burnt incense, &c.]	23	printed 23, right: KJV 44:23 "Because ye have burned incense" (burnt and burned don't match as words)
+John.12	When he had found a young asse]	14	printed 24: KJV 12:14 "when he had found a young ass"; between verses 13 and 15
+John.14	For be dwelleth with you]	17	printed 27: KJV 14:17 "for he dwelleth with you"; between verses 16 and 18
+1Thess.4	But I would not have, &c.]	13	printed 15: KJV 4:13 "But I would not have you to be ignorant"; before verse 14
+Rev.21	And the wall]	14	printed 24: KJV 21:14 "And the wall of the city had twelve foundations"; between verses 13 and 15

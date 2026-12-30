@@ -10,6 +10,7 @@ pub mod picture;
 pub mod poole;
 pub mod sermons;
 pub mod thml;
+pub mod trapp;
 pub mod thml_book;
 pub mod tyndale;
 pub mod verse_paras;

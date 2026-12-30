@@ -39,13 +39,13 @@ use crate::{Entry, Error, NoteBuilder, Result, RunBuilder};
 
 pub type Counts = BTreeMap<String, usize>;
 
-fn count(c: &mut Counts, what: &str, n: usize) {
+pub(crate) fn count(c: &mut Counts, what: &str, n: usize) {
     if n > 0 {
         *c.entry(what.to_string()).or_default() += n;
     }
 }
 
-fn bad<T>(s: impl Into<String>) -> Result<T> {
+pub(crate) fn bad<T>(s: impl Into<String>) -> Result<T> {
     Err(Error::Invalid(s.into()))
 }
 
@@ -93,7 +93,7 @@ const MOVED: &[(&str, u32, u32, u32)] = &[
 ];
 
 /// A chapter's number from its printed heading: `CHAP. XII.`, `PSAL. XLV.`.
-fn chapter_head(s: &str) -> Option<usize> {
+pub(crate) fn chapter_head(s: &str) -> Option<usize> {
     let mut w = s.split_whitespace();
     let first = w.next()?.trim_end_matches('.').to_ascii_uppercase();
     if !matches!(first.as_str(), "CHAP" | "CHAPTER" | "PSAL" | "PSALM") {
@@ -130,14 +130,16 @@ pub const VOLUMES: [&[&str]; 2] = [
 // Text as read
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-struct Look {
-    i: bool,
-    sup: bool,
-    lat: bool,
+pub(crate) struct Look {
+    pub(crate) i: bool,
+    pub(crate) sup: bool,
+    pub(crate) lat: bool,
+    /// Bold: the words a note explains (Trapp's).
+    pub(crate) b: bool,
 }
 
 #[derive(Debug, Clone, PartialEq)]
-enum Piece {
+pub(crate) enum Piece {
     Text(String, Look),
     /// A note in the margin: the KJV's other readings and parallels.
     Margin(Vec<Piece>),
@@ -145,9 +147,11 @@ enum Piece {
     Bottom(String, Vec<Piece>),
     Par,
     Line,
+    /// A printed page begins (its number as printed).
+    Page(String),
 }
 
-fn plain(pieces: &[Piece]) -> String {
+pub(crate) fn plain(pieces: &[Piece]) -> String {
     let mut s = String::new();
     for p in pieces {
         if let Piece::Text(t, _) = p {
@@ -157,7 +161,7 @@ fn plain(pieces: &[Piece]) -> String {
     s
 }
 
-fn check_attrs(e: &El, allowed: &[&str]) -> Result<()> {
+pub(crate) fn check_attrs(e: &El, allowed: &[&str]) -> Result<()> {
     for (k, v) in &e.attrs {
         if !allowed.contains(&k.as_str()) {
             return bad(format!("byte {}: <{}> has the attribute {k}={v:?}, not known yet", e.at, e.name));
@@ -167,16 +171,21 @@ fn check_attrs(e: &El, allowed: &[&str]) -> Result<()> {
 }
 
 #[derive(Default)]
-struct Reader {
-    counts: Counts,
+pub(crate) struct Reader {
+    pub(crate) counts: Counts,
     /// The next text's leading space is dropped: a word broken at a line's end.
     join: bool,
+    /// Notes with a letter are annotations (Poole's), not the margin's.
+    pub(crate) letters: bool,
 }
 
 impl Reader {
-    fn text(&mut self, raw: &str, look: Look, out: &mut Vec<Piece>) {
+    pub(crate) fn text(&mut self, raw: &str, look: Look, out: &mut Vec<Piece>) {
         count(&mut self.counts, "long s printed as s", raw.matches('ſ').count());
         let raw = raw.replace('ſ', "s");
+        // the transcription's round capital V (U), as long s is s
+        count(&mut self.counts, "round capitals V printed as U", raw.matches('Ʋ').count());
+        let raw = raw.replace('Ʋ', "U");
         let mut s = String::with_capacity(raw.len());
         let mut sp = false;
         for c in raw.chars() {
@@ -210,7 +219,7 @@ impl Reader {
 
     /// Inline content into pieces. `note` is set inside a note, where
     /// another note may only be the margin's.
-    fn inline(&mut self, e: &El, look: Look, out: &mut Vec<Piece>, note: bool) -> Result<()> {
+    pub(crate) fn inline(&mut self, e: &El, look: Look, out: &mut Vec<Piece>, note: bool) -> Result<()> {
         for k in &e.kids {
             let c = match k {
                 Node::Text(t) => {
@@ -225,6 +234,11 @@ impl Reader {
                     let l = match c.attr("rend") {
                         None => Look { i: true, ..look },
                         Some("sup") => Look { sup: true, ..look },
+                        // quotation marks printed down the margin beside a quotation
+                        Some("margQuotes") if !self.letters => {
+                            count(&mut self.counts, "quotation marks down the margin, left out", 1);
+                            look
+                        }
                         Some(r) => return bad(format!("byte {}: <hi rend={r:?}> isn't known yet", c.at)),
                     };
                     self.inline(c, l, out, note)?;
@@ -242,6 +256,11 @@ impl Reader {
                         }
                         // a stroke over a letter, as the transcribers saw it ("Fri̅end")
                         Some("char:cmbAbbrStroke") => count(&mut self.counts, "strokes over a letter, left out", 1),
+                        Some("char:V") => {
+                            count(&mut self.counts, "round capitals V printed as U", 1);
+                            self.text("U", look, out);
+                        }
+                        Some("char:leaf") => self.text("❧", look, out),
                         Some("char:punc") => {
                             self.text("▪", look, out);
                             count(&mut self.counts, "punctuation the transcribers couldn't name (▪)", 1);
@@ -291,6 +310,32 @@ impl Reader {
                             self.text(" 〈two or more pages missing〉 ", Look::default(), out);
                         }
                         (Some("duplicate"), "〈1 page duplicate〉") => count(&mut self.counts, "the scan's duplicate pages, left out", 1),
+                        (Some(r), d) if !self.letters && r.starts_with("illegible") && !d.is_empty() && d.chars().all(|ch| ch == '•') => {
+                            count(&mut self.counts, "letters the transcribers couldn't read (•)", d.chars().count());
+                            self.text(d, look, out);
+                        }
+                        (Some(r), d) if !self.letters && r.starts_with("illegible") && d.starts_with('〈') && d.ends_with('〉') && d.chars().filter(|ch| *ch == '◊').count() + 2 == d.chars().count() => {
+                            let n = d.chars().count() - 2;
+                            count(&mut self.counts, "words the transcribers couldn't read (〈…〉)", n);
+                            self.text(&vec!["〈…〉"; n].join(" "), look, out);
+                        }
+                        (Some("illegible"), d) if !self.letters && d.starts_with('〈') && d.ends_with(" words〉") => {
+                            let n: usize = d.trim_start_matches('〈').trim_end_matches(" words〉").parse().map_err(|_| Error::Invalid(format!("byte {}: a gap {d:?}", c.at)))?;
+                            count(&mut self.counts, "words the transcribers couldn't read (〈…〉)", n);
+                            self.text(&format!("〈{n} words unread〉"), Look { i: false, ..look }, out);
+                        }
+                        (Some(r), "〈1 line〉") if !self.letters && r.starts_with("illegible") => {
+                            count(&mut self.counts, "lines the transcribers couldn't read (〈a line unread〉)", 1);
+                            self.text("〈a line unread〉", Look { i: false, ..look }, out);
+                        }
+                        (Some("missing"), "〈2 pages missing〉") if !self.letters => {
+                            count(&mut self.counts, "pages missing from the scan the transcribers read (〈two pages missing〉)", 1);
+                            self.text(" 〈two pages missing〉 ", Look::default(), out);
+                        }
+                        (Some("blank"), "_____") if !self.letters => {
+                            count(&mut self.counts, "blanks the printer left (_____)", 1);
+                            self.text("_____", look, out);
+                        }
                         (r, d) => return bad(format!("byte {}: a gap ({r:?}, {d:?}) isn't known yet", c.at)),
                     }
                 }
@@ -303,8 +348,18 @@ impl Reader {
                     // an annotation's letter, as printed without the stop the transcribers kept
                     let n = c.attr("n").unwrap_or("");
                     let letter = n.trim_end_matches(['.', ',', ';', ':']);
-                    let lettered = !letter.is_empty() && letter.chars().all(|ch| ch.is_ascii_alphabetic());
+                    let lettered = self.letters && !letter.is_empty() && letter.chars().all(|ch| ch.is_ascii_alphabetic());
                     match c.attr("place") {
+                        // (a note with no place is the margin's too: A63067 has eight)
+                        Some("margin" | "bottom") | None if !self.letters => {
+                            // a note keyed inside another (the transcription's): it follows it
+                            let inner: Vec<Piece> = p.iter().filter(|x| matches!(x, Piece::Margin(_))).cloned().collect();
+                            p.retain(|x| !matches!(x, Piece::Margin(_)));
+                            count(&mut self.counts, "notes in the margin (footnotes)", 1);
+                            out.push(Piece::Margin(p));
+                            count(&mut self.counts, "notes inside a note (put after it)", inner.len());
+                            out.extend(inner);
+                        }
                         Some("margin") if !lettered => {
                             if p.iter().any(|x| matches!(x, Piece::Margin(_) | Piece::Bottom(..))) {
                                 return bad(format!("byte {}: a note inside a note in the margin", c.at));
@@ -334,7 +389,11 @@ impl Reader {
                 "list" => {
                     check_attrs(c, &[])?;
                     for it in c.els() {
-                        if it.name != "item" {
+                        if it.name == "pb" && !self.letters {
+                            self.inline(&El { name: "x".into(), attrs: vec![], kids: vec![Node::El(it.clone())], at: it.at }, look, out, note)?;
+                            continue;
+                        }
+                        if !(it.name == "item" || (!self.letters && matches!(it.name.as_str(), "label" | "head"))) {
                             return bad(format!("byte {}: <{}> in a list", it.at, it.name));
                         }
                         check_attrs(it, &[])?;
@@ -353,6 +412,15 @@ impl Reader {
                     check_attrs(c, &[])?;
                     count(&mut self.counts, "pictures, not in the transcription (their captions kept)", 1);
                     for x in c.els() {
+                        if x.name == "figDesc" && !self.letters {
+                            // the transcribers' description of the picture
+                            check_attrs(x, &[])?;
+                            out.push(Piece::Par);
+                            self.text("[A picture: ", Look::default(), out);
+                            self.inline(x, Look::default(), out, note)?;
+                            self.text("]", Look::default(), out);
+                            continue;
+                        }
                         if x.name != "head" {
                             return bad(format!("byte {}: <{}> in a figure", x.at, x.name));
                         }
@@ -362,14 +430,43 @@ impl Reader {
                     }
                 }
                 "pb" => {
-                    check_attrs(c, &["facs", "rendition"])?;
-                    if c.attr("rendition").is_none() {
-                        count(&mut self.counts, "page breaks (the transcription gives no printed page numbers)", 1);
+                    check_attrs(c, &["facs", "rendition", "n"])?;
+                    match c.attr("n") {
+                        // the printed page's number
+                        Some(n) if c.attr("rendition").is_none() => {
+                            count(&mut self.counts, "printed page numbers", 1);
+                            out.push(Piece::Page(n.to_string()));
+                        }
+                        Some(_) => count(&mut self.counts, "page numbers the transcribers added, left out", 1),
+                        None if c.attr("rendition").is_none() => count(&mut self.counts, "page breaks (the transcription gives no printed page numbers)", 1),
+                        None => {}
                     }
                 }
                 "abbr" => {
                     check_attrs(c, &[])?;
                     self.inline(c, look, out, note)?;
+                }
+                // a large first letter, and the transcribers' markers of a paragraph's numbering
+                "seg" | "label" | "bibl" | "date" if !self.letters => {
+                    check_attrs(c, &["rend", "type"])?;
+                    if c.attr("rend") == Some("decorInit") {
+                        count(&mut self.counts, "large first letters (kept as letters)", 1);
+                    }
+                    self.inline(c, look, out, note)?;
+                }
+                "p" | "l" | "salute" | "signed" | "dateline" | "opener" | "closer" | "head" if !self.letters => {
+                    check_attrs(c, &["n", "type"])?;
+                    out.push(if c.name == "p" { Piece::Par } else { Piece::Line });
+                    self.inline(c, look, out, note)?;
+                }
+                "lg" if !self.letters => {
+                    check_attrs(c, &[])?;
+                    self.inline(c, look, out, note)?;
+                    out.push(Piece::Line);
+                }
+                "milestone" if !self.letters => {
+                    check_attrs(c, &["n", "type", "unit"])?;
+                    count(&mut self.counts, "the transcribers' milestones, left out", 1);
                 }
                 other => return bad(format!("byte {}: <{other}> inside text isn't known yet", c.at)),
             }
@@ -377,7 +474,7 @@ impl Reader {
         Ok(())
     }
 
-    fn pieces(&mut self, e: &El, look: Look) -> Result<Vec<Piece>> {
+    pub(crate) fn pieces(&mut self, e: &El, look: Look) -> Result<Vec<Piece>> {
         let mut out = Vec::new();
         self.join = false;
         self.inline(e, look, &mut out, false)?;
@@ -389,7 +486,7 @@ impl Reader {
 // Entries as read
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Kind {
+pub(crate) enum Kind {
     Heading,
     /// The KJV's text, with the annotations on it.
     Passage,
@@ -398,27 +495,27 @@ enum Kind {
 }
 
 #[derive(Debug, Clone)]
-struct Par {
-    kind: Kind,
-    pieces: Vec<Piece>,
+pub(crate) struct Par {
+    pub(crate) kind: Kind,
+    pub(crate) pieces: Vec<Piece>,
 }
 
 #[derive(Debug, Clone)]
-struct Raw {
-    passage: Option<String>,
-    label: String,
-    pars: Vec<Par>,
+pub(crate) struct Raw {
+    pub(crate) passage: Option<String>,
+    pub(crate) label: String,
+    pub(crate) pars: Vec<Par>,
 }
 
 impl Raw {
-    fn key(&self) -> &str {
+    pub(crate) fn key(&self) -> &str {
         self.passage.as_deref().unwrap_or(&self.label)
     }
 }
 
 /// Words of a verse for comparing it with others: search forms of more
 /// than three letters, u/v and i/j as one, by their first six letters.
-fn bag(s: &str) -> HashMap<String, i64> {
+pub(crate) fn bag(s: &str) -> HashMap<String, i64> {
     let mut b = HashMap::new();
     for w in s.split(|c: char| c.is_whitespace() || c == '-' || c == '—') {
         let w: String = latin_norm(w).chars().map(|c| match c {
@@ -434,7 +531,7 @@ fn bag(s: &str) -> HashMap<String, i64> {
     b
 }
 
-fn fit(x: &HashMap<String, i64>, y: &HashMap<String, i64>) -> f64 {
+pub(crate) fn fit(x: &HashMap<String, i64>, y: &HashMap<String, i64>) -> f64 {
     let size = |b: &HashMap<String, i64>| b.values().sum::<i64>();
     x.iter().map(|(w, n)| *n.min(y.get(w).unwrap_or(&0))).sum::<i64>() as f64 / size(x).max(size(y)).max(1) as f64
 }
@@ -850,7 +947,7 @@ impl Out<'_> {
     }
 }
 
-fn short(s: &str) -> String {
+pub(crate) fn short(s: &str) -> String {
     let s: String = s.split_whitespace().collect::<Vec<_>>().join(" ");
     if s.chars().count() > 90 { format!("{}…", s.chars().take(90).collect::<String>()) } else { s }
 }
@@ -877,17 +974,17 @@ pub fn read_corrections(text: &str, name: &str) -> Result<Vec<Mend>> {
     Ok(out)
 }
 
-fn texts_mut<'a>(pieces: &'a mut [Piece], out: &mut Vec<&'a mut String>) {
+pub(crate) fn texts_mut<'a>(pieces: &'a mut [Piece], out: &mut Vec<&'a mut String>) {
     for p in pieces {
         match p {
             Piece::Text(t, _) => out.push(t),
             Piece::Margin(x) | Piece::Bottom(_, x) => texts_mut(x, out),
-            Piece::Par | Piece::Line => {}
+            Piece::Par | Piece::Line | Piece::Page(_) => {}
         }
     }
 }
 
-fn mend(raws: &mut [Raw], mends: &[Mend], counts: &mut Counts, problems: &mut Vec<String>) {
+pub(crate) fn mend(raws: &mut [Raw], mends: &[Mend], counts: &mut Counts, problems: &mut Vec<String>) {
     let mut by_key: HashMap<String, Vec<usize>> = HashMap::new();
     for (i, r) in raws.iter().enumerate() {
         by_key.entry(r.key().to_string()).or_default().push(i);
@@ -918,7 +1015,7 @@ fn mend(raws: &mut [Raw], mends: &[Mend], counts: &mut Counts, problems: &mut Ve
     count(counts, "corrections from other printings", used.iter().filter(|u| **u).count());
 }
 
-fn dump_of(raws: &[Raw]) -> Vec<(String, String, String)> {
+pub(crate) fn dump_of(raws: &[Raw]) -> Vec<(String, String, String)> {
     fn texts(pieces: &[Piece]) -> String {
         pieces.iter().filter_map(|p| if let Piece::Text(t, _) = p { Some(t.as_str()) } else { None }).collect::<Vec<_>>().join("¦")
     }
@@ -955,7 +1052,7 @@ fn dump_of(raws: &[Raw]) -> Vec<(String, String, String)> {
 // Writing
 
 /// Each text piece cut at the references found across them all.
-fn linked(texts: &[&str]) -> Vec<Vec<(String, Vec<String>)>> {
+pub(crate) fn linked(texts: &[&str]) -> Vec<Vec<(String, Vec<String>)>> {
     let whole: String = texts.concat();
     let found = sheaf_refs::prose::find(&whole);
     let mut out = Vec::new();
@@ -984,9 +1081,9 @@ fn linked(texts: &[&str]) -> Vec<Vec<(String, Vec<String>)>> {
     out
 }
 
-fn styles(l: Look, bold: bool) -> Vec<&'static str> {
+pub(crate) fn styles(l: Look, bold: bool) -> Vec<&'static str> {
     let mut s = Vec::new();
-    if bold {
+    if bold || l.b {
         s.push("b");
     }
     if l.i {
@@ -999,7 +1096,7 @@ fn styles(l: Look, bold: bool) -> Vec<&'static str> {
 }
 
 /// A note's text with its styles and references marked (SPEC.md §12.3).
-fn footnote(pieces: &[Piece], counts: &mut Counts) -> (String, Vec<crate::NoteMark>) {
+pub(crate) fn footnote(pieces: &[Piece], counts: &mut Counts) -> (String, Vec<crate::NoteMark>) {
     let texts: Vec<&str> = pieces.iter().filter_map(|p| if let Piece::Text(t, _) = p { Some(t.as_str()) } else { None }).collect();
     let segs = linked(&texts);
     count(counts, "references in the margin's notes, linked", segs.iter().flatten().filter(|s| !s.1.is_empty()).count());
@@ -1014,6 +1111,7 @@ fn footnote(pieces: &[Piece], counts: &mut Counts) -> (String, Vec<crate::NoteMa
                 ti += 1;
             }
             Piece::Par | Piece::Line => nb.text(" ", &[], &[], None),
+            Piece::Page(_) => count(counts, "page breaks inside a note in the margin, left out", 1),
             Piece::Margin(_) | Piece::Bottom(..) => unreachable!("refused when read"),
         }
     }
@@ -1023,7 +1121,7 @@ fn footnote(pieces: &[Piece], counts: &mut Counts) -> (String, Vec<crate::NoteMa
 /// Emit text pieces: references linked unless it is the Bible's text;
 /// annotations' letters as superscripts, their notes collected with the
 /// words since the letter before.
-fn emit(b: &mut RunBuilder, pieces: &[Piece], block: Option<&'static str>, bible: bool, bold: bool, counts: &mut Counts, notes: &mut Vec<(String, Vec<Piece>, Vec<Piece>)>) {
+pub(crate) fn emit(b: &mut RunBuilder, pieces: &[Piece], block: Option<&'static str>, bible: bool, bold: bool, counts: &mut Counts, notes: &mut Vec<(String, Vec<Piece>, Vec<Piece>)>) {
     let texts: Vec<&str> = pieces.iter().filter_map(|p| if let Piece::Text(t, _) = p { Some(t.as_str()) } else { None }).collect();
     let segs = if bible { texts.iter().map(|t| vec![(t.to_string(), Vec::new())]).collect() } else { linked(&texts) };
     count(counts, "references in the annotations, linked", segs.iter().flatten().filter(|s| !s.1.is_empty()).count());
@@ -1087,6 +1185,7 @@ fn emit(b: &mut RunBuilder, pieces: &[Piece], block: Option<&'static str>, bible
                 started = false;
             }
             Piece::Line => b.brk("line"),
+            Piece::Page(n) => b.page(n),
         }
     }
     if !pending.is_empty() {
@@ -1146,7 +1245,7 @@ fn annotations(b: &mut RunBuilder, notes: Vec<(String, Vec<Piece>, Vec<Piece>)>,
     }
 }
 
-fn write_raw(r: &Raw, counts: &mut Counts) -> Entry {
+pub(crate) fn write_raw(r: &Raw, counts: &mut Counts) -> Entry {
     let mut b = RunBuilder::default();
     for p in &r.pars {
         b.brk(if p.kind == Kind::Line { "line" } else { "par" });
@@ -1179,7 +1278,7 @@ pub fn read(volumes: &[(&str, &str)], kjv: &HashMap<String, String>, mends: &[Me
     if volumes.len() != VOLUMES.len() {
         return bad(format!("give both volumes, {} files", VOLUMES.len()));
     }
-    let mut out = Out { rd: Reader::default(), kjv, raws: Vec::new(), problems: Vec::new(), missing: Vec::new(), placed: Vec::new() };
+    let mut out = Out { rd: Reader { letters: true, ..Reader::default() }, kjv, raws: Vec::new(), problems: Vec::new(), missing: Vec::new(), placed: Vec::new() };
     for (vi, (text, name)) in volumes.iter().enumerate() {
         let vol = if vi == 0 { "I" } else { "II" };
         let root = crate::xml::parse(text, name)?;

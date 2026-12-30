@@ -640,6 +640,36 @@ enum ImportSource {
         #[arg(long)]
         contents: bool,
     },
+    /// John Trapp's commentaries, from the Text Creation Partnership's seven transcriptions
+    Trapp {
+        /// A94797, A63066, A63069, A63068, A63067, A94796 and A63065 (.xml), in order
+        #[arg(num_args = 7, required = true)]
+        files: Vec<PathBuf>,
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+        #[arg(long)]
+        id: String,
+        #[arg(long, default_value = "Trapp")]
+        abbrev: String,
+        /// The TCP repositories' commits, by volume
+        #[arg(long = "revision", num_args = 1, required = true)]
+        revisions: Vec<String>,
+        /// A Bible numbered as the KJV, to check the words quoted against
+        #[arg(long)]
+        kjv: PathBuf,
+        /// What other printings fill: a TSV of the entry, the text as read, as printed
+        #[arg(long)]
+        corrections: Option<PathBuf>,
+        /// Misnumbered paragraphs the words can't place: a TSV of the chapter, the words quoted, the verse, and why
+        #[arg(long)]
+        verses: Option<PathBuf>,
+        /// Write each entry's text as read (after corrections) to this TSV
+        #[arg(long)]
+        dump: Option<PathBuf>,
+        /// Print the report only
+        #[arg(long)]
+        contents: bool,
+    },
     /// A commentary in CCEL's ThML (volumes laid out like Matthew Henry's)
     Thml {
         /// The volumes, in order
@@ -1149,6 +1179,69 @@ fn run(cli: Cli) -> Result<ExitCode> {
             }
             let meta = poole::meta(&id, &abbrev, &revisions);
             let w = sheaf_import_commentary::write(&book.entries, &meta, "poole", &output)?;
+            let size = std::fs::metadata(&output)?.len();
+            out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
+            out!("entries {}  runs {}  words {}  links {}  footnotes {} (marks in them {})", w.entries, w.runs, w.words, w.refs, w.footnotes, w.note_marks);
+            if !w.uncovered.is_empty() {
+                out!("KJV verses with no entry: {}", w.uncovered.len());
+            }
+        }
+        Cmd::Import {
+            source: ImportSource::Trapp { files, output, id, abbrev, revisions, kjv, corrections, verses, dump, contents },
+        } => {
+            use sheaf_import_commentary::{poole, trapp};
+            let t = std::time::Instant::now();
+            if revisions.len() != files.len() {
+                anyhow::bail!("give a --revision for each volume");
+            }
+            let mends = match &corrections {
+                Some(p) => poole::read_corrections(&std::fs::read_to_string(p).with_context(|| format!("reading {}", p.display()))?, &p.display().to_string())?,
+                None => Vec::new(),
+            };
+            let bible = trapp::bible_texts(&Resource::open(&kjv)?)?;
+            let texts: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).with_context(|| format!("reading {}", f.display()))).collect::<Result<_>>()?;
+            let names: Vec<String> = files.iter().map(|f| f.display().to_string()).collect();
+            let vols: Vec<(&str, &str)> = texts.iter().map(String::as_str).zip(names.iter().map(String::as_str)).collect();
+            let numbers = match &verses {
+                Some(p) => trapp::read_numbers(&std::fs::read_to_string(p).with_context(|| format!("reading {}", p.display()))?, &p.display().to_string())?,
+                None => Vec::new(),
+            };
+            let book = trapp::read(&vols, &bible, &mends, &numbers)?;
+            if let Some(d) = &dump {
+                let mut s = String::new();
+                for (k, w, x) in &book.dump {
+                    s.push_str(&format!("{k}\t{w}\t{x}\n"));
+                }
+                std::fs::write(d, s)?;
+                out!("wrote {}", d.display());
+            }
+            out!("entries {}", book.entries.len());
+            out!("not in the transcriptions: {}", book.missing.len());
+            for m in &book.missing {
+                out!("  {m}");
+            }
+            out!("paragraphs placed by the words they quote: {}", book.placed.len());
+            for m in &book.placed {
+                out!("  {m}");
+            }
+            for (k, n) in &book.counts {
+                out!("  {k}: {n}");
+            }
+            if !book.problems.is_empty() {
+                for p in &book.problems {
+                    out!("problem: {p}");
+                }
+                anyhow::bail!("{} problem(s); nothing written", book.problems.len());
+            }
+            if contents {
+                return Ok(ExitCode::SUCCESS);
+            }
+            let output = output.context("--output is needed unless --contents")?;
+            if output.exists() {
+                std::fs::remove_file(&output)?;
+            }
+            let meta = trapp::meta(&id, &abbrev, &revisions);
+            let w = sheaf_import_commentary::write(&book.entries, &meta, "trapp", &output)?;
             let size = std::fs::metadata(&output)?.len();
             out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
             out!("entries {}  runs {}  words {}  links {}  footnotes {} (marks in them {})", w.entries, w.runs, w.words, w.refs, w.footnotes, w.note_marks);
