@@ -420,6 +420,39 @@ print(" ".join(t.split()))' $T/$id/$id.xml > /tmp/savoy-$id.txt; done
 |---|---|---|---|---|---|---|
 | The Life and Times of Jesus the Messiah (LTJM) | 129 | 125 (CCEL marks only the chapters' first pages) | 1,365 in the text (from 4,017 tagged and 170 found) and 2,983 in the footnotes | 2,203 rows: the Hebrew and Greek in 1,049 places and 1,178 in the English | 1.57 MB | 6.40 MB |
 
+## Poole's *Annotations upon the Holy Bible* (EEBO-TCP, a commentary, 2026-12-29)
+
+The Text Creation Partnership's two volumes, A55363 (1683) and A55368 (1685), CC0. Each paragraph is checked against a KJV (every verse must read like itself more than like any other verse of its chapter), and the import fails on any problem.
+
+```
+T=data/sources/tcp
+./target/release/sheaf import poole $T/A55363/A55363.xml $T/A55368/A55368.xml -o data/out/commentaries/poole.sheaf \
+  --id <your id> --revision $(cat $T/A55363/COMMIT) --revision $(cat $T/A55368/COMMIT) \
+  --kjv data/out/library/kjv.sheaf --corrections mappings/tcp-poole-annotations.tsv
+S=data/sources
+./target/release/sheaf-conformance scan-words data/out/commentaries/poole.sheaf 59791 \
+  $S/ia-poole-1683/djvu.txt $S/ia-poole-1685/djvu.txt $S/ia-poole-1688_1/djvu.txt $S/ia-poole-1688_2/djvu.txt \
+  $S/ia-poole-1696/djvu.txt $S/ia-poole-1696_1/djvu.txt $S/ia-poole-1696_2/djvu.txt $S/ia-poole-1700/djvu.txt \
+  $S/ia-poole-1700_1/djvu.txt $S/ia-poole-1700_1_0/djvu.txt $S/ia-poole-1700_2/djvu.txt $S/ia-poole-1861-v1/v1_djvu.txt
+```
+
+The scans are the Internet Archive's OCR of other copies and printings (1683, 1685, 1688, 1696, 1700, and the 1861 edition's first volume). `--dump` writes each entry's text as read; the corrections were made from it by collating the scans: a gap is filled where at least two scans agree on it, with two words of the transcription agreeing on each side, and no other reading has as many.
+
+| | |
+|---|---|
+| entries | 31,310 (31,273 KJV verses; book and chapter arguments, psalm titles, prefaces and title pages) |
+| annotations | 58,625, each with its letter and the verse's words it explains |
+| notes in the margin (the KJV's) | 20,931, footnotes |
+| references linked | 86,818 in the annotations, 13,088 in the margin's notes |
+| paragraphs placed by their text, not their number | 22 (the transcription's or the printer's numbers), and Psalm 45, headed PSAL. LXV. |
+| gaps filled from the scans | 4,922 corrections (5,258 gaps) |
+| still unread | 7,555 words (〈…〉; 5,951 of them in the margin's notes, mostly references), 9,078 letters (•) and 5,046 runs of letters (•…), 202 paragraphs of the margin, 1,002 words of Greek and Hebrew; 5,863 marks the transcribers couldn't name (▪) |
+| missing from the transcription | Leviticus 10:12–11:24 (pages missing from the scan), Josh 6:27, 2 Chr 27:4, Ezek 23:27, Matt 27:38 |
+| scan-words | 59,791 of 4.5 million words not in the scans' OCR (mostly the OCR's: the long s read as f and the like); the baseline |
+| pack / installed | 7.62 MB / 67.1 MB |
+
+Not yet: the 1,002 words in Greek and Hebrew the transcribers left out (〈in Greek or Hebrew〉), and the gaps no two scans agree on, which need the page images.
+
 ## Maclaren's *Expositions of Holy Scripture* (Project Gutenberg, a commentary, 2026-12-28)
 
 - Alexander Maclaren (1826–1910), *Expositions of Holy Scripture* (London: Hodder and Stoughton, 1904–10): Project Gutenberg's fifteen plain-text transcriptions (Distributed Proofreaders, 2004–08), downloaded into `data/sources/pg-maclaren/` as `pg<number>.txt`. In Bible order: 7069 (Genesis–Numbers), 8068 (Deuteronomy–2 Kings vii), 7883 (2 Kings viii–Ecclesiastes), 7925 (Psalms), 8069 (Isaiah, Jeremiah), 15836 (Ezekiel–Malachi, Matthew i–viii), 7351 (Matthew ix–xxviii), 8071 (Mark), 8200 (Luke), 8070 (John i–xiv), 8381 (John xv–xxi), 8397 (Acts), 13601 (Romans–2 Corinthians v), 21190 (2 Corinthians–1 Timothy) and 24674 (Ephesians, 1 and 2 Peter, 1 John). Gutenberg has no transcription of the volumes on 2 Timothy to Revelation. The revision is the first 12 hex digits of the sha256 of the files' `sha256sum` lines, in that order (`818586b5e4f1`).

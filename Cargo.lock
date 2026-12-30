@@ -1874,7 +1874,6 @@ dependencies = [
 name = "sheaf-import-confessions"
 version = "0.1.0"
 dependencies = [
- "quick-xml",
  "serde",
  "serde_json",
  "sheaf-core",

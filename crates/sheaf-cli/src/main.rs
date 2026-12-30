@@ -613,6 +613,33 @@ enum ImportSource {
         #[arg(long)]
         contents: bool,
     },
+    /// Matthew Poole's Annotations upon the Holy Bible, from the Text Creation Partnership's two volumes
+    Poole {
+        /// A55363.xml and A55368.xml, in order
+        #[arg(num_args = 2, required = true)]
+        files: Vec<PathBuf>,
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+        #[arg(long)]
+        id: String,
+        #[arg(long, default_value = "Poole")]
+        abbrev: String,
+        /// The TCP repositories' commits, by volume
+        #[arg(long = "revision", num_args = 1, required = true)]
+        revisions: Vec<String>,
+        /// A Bible numbered as the KJV, to check each verse's paragraph against
+        #[arg(long)]
+        kjv: PathBuf,
+        /// What other printings fill: a TSV of the entry, the text as read, as printed
+        #[arg(long)]
+        corrections: Option<PathBuf>,
+        /// Write each entry's text as read (after corrections) to this TSV
+        #[arg(long)]
+        dump: Option<PathBuf>,
+        /// Print the report only
+        #[arg(long)]
+        contents: bool,
+    },
     /// A commentary in CCEL's ThML (volumes laid out like Matthew Henry's)
     Thml {
         /// The volumes, in order
@@ -1069,6 +1096,65 @@ fn run(cli: Cli) -> Result<ExitCode> {
             out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
             out!("entries {}  runs {}  words {}  links {}  footnotes {} (marks in them {})", w.entries, w.runs, w.words, w.refs, w.footnotes, w.note_marks);
             report()?;
+        }
+        Cmd::Import {
+            source: ImportSource::Poole { files, output, id, abbrev, revisions, kjv, corrections, dump, contents },
+        } => {
+            use sheaf_import_commentary::poole;
+            let t = std::time::Instant::now();
+            if revisions.len() != files.len() {
+                anyhow::bail!("give a --revision for each volume");
+            }
+            let mends = match &corrections {
+                Some(p) => poole::read_corrections(&std::fs::read_to_string(p).with_context(|| format!("reading {}", p.display()))?, &p.display().to_string())?,
+                None => Vec::new(),
+            };
+            let bible = poole::bible_texts(&Resource::open(&kjv)?)?;
+            let texts: Vec<String> = files.iter().map(|f| std::fs::read_to_string(f).with_context(|| format!("reading {}", f.display()))).collect::<Result<_>>()?;
+            let names: Vec<String> = files.iter().map(|f| f.display().to_string()).collect();
+            let vols: Vec<(&str, &str)> = texts.iter().map(String::as_str).zip(names.iter().map(String::as_str)).collect();
+            let book = poole::read(&vols, &bible, &mends)?;
+            if let Some(d) = &dump {
+                let mut s = String::new();
+                for (k, w, x) in &book.dump {
+                    s.push_str(&format!("{k}\t{w}\t{x}\n"));
+                }
+                std::fs::write(d, s)?;
+                out!("wrote {}", d.display());
+            }
+            out!("entries {}", book.entries.len());
+            out!("missing from the transcription: {}", book.missing.len());
+            for m in &book.missing {
+                out!("  {m}");
+            }
+            out!("paragraphs numbered as another verse, placed by their text: {}", book.placed.len());
+            for m in &book.placed {
+                out!("  {m}");
+            }
+            for (k, n) in &book.counts {
+                out!("  {k}: {n}");
+            }
+            if !book.problems.is_empty() {
+                for p in &book.problems {
+                    out!("problem: {p}");
+                }
+                anyhow::bail!("{} problem(s); nothing written", book.problems.len());
+            }
+            if contents {
+                return Ok(ExitCode::SUCCESS);
+            }
+            let output = output.context("--output is needed unless --contents")?;
+            if output.exists() {
+                std::fs::remove_file(&output)?;
+            }
+            let meta = poole::meta(&id, &abbrev, &revisions);
+            let w = sheaf_import_commentary::write(&book.entries, &meta, "poole", &output)?;
+            let size = std::fs::metadata(&output)?.len();
+            out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
+            out!("entries {}  runs {}  words {}  links {}  footnotes {} (marks in them {})", w.entries, w.runs, w.words, w.refs, w.footnotes, w.note_marks);
+            if !w.uncovered.is_empty() {
+                out!("KJV verses with no entry: {}", w.uncovered.len());
+            }
         }
         Cmd::Import {
             source: ImportSource::Thml { files, output, id, title, abbrev, source, revision, license, license_notes, attribution, permitted_uses, corrections, pictures },

@@ -7,11 +7,13 @@
 
 pub mod corrections;
 pub mod picture;
+pub mod poole;
 pub mod sermons;
 pub mod thml;
 pub mod thml_book;
 pub mod tyndale;
 pub mod verse_paras;
+pub mod xml;
 
 use std::collections::BTreeMap;
 use std::path::Path;
