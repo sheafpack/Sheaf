@@ -497,6 +497,36 @@ enum ImportSource {
         #[arg(long)]
         no_scripture: bool,
     },
+    /// A book from the Text Creation Partnership's TEI (EEBO-TCP, CC0; SPEC §14): each division a section
+    TcpBook {
+        /// The TCP's file, e.g. data/sources/tcp/A53715/A53715.xml
+        file: PathBuf,
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+        /// The TCP's id, as the file's header must give it (default: the file's name)
+        #[arg(long)]
+        tcp: Option<String>,
+        /// Resource id, e.g. org.barleybible.owen-mortification
+        #[arg(long)]
+        id: String,
+        /// Title (default: the catalogue's title of the printed book)
+        #[arg(long)]
+        title: Option<String>,
+        /// Short label for tabs
+        #[arg(long)]
+        abbrev: String,
+        /// Author as printed (repeatable; default: the catalogue's)
+        #[arg(long = "author")]
+        authors: Vec<String>,
+        /// The TCP repository's commit
+        #[arg(long)]
+        revision: String,
+        #[arg(long)]
+        description: Option<String>,
+        /// Print the sections and the report only
+        #[arg(long)]
+        contents: bool,
+    },
     /// A book in CCEL's ThML (SPEC §14): each part a section, CCEL's indexes left out
     ThmlBook {
         file: PathBuf,
@@ -929,6 +959,69 @@ fn run(cli: Cli) -> Result<ExitCode> {
             for (what, n) in &st.left_out {
                 out!("LEFT OUT: {what} ×{n}");
             }
+        }
+        Cmd::Import {
+            source: ImportSource::TcpBook { file, output, tcp, id, title, abbrev, authors, revision, description, contents },
+        } => {
+            use sheaf_import_commentary::tcp_book;
+            let t = std::time::Instant::now();
+            let tcp = match tcp {
+                Some(x) => x,
+                None => file.file_stem().and_then(|x| x.to_str()).context("give --tcp")?.to_string(),
+            };
+            let text = std::fs::read_to_string(&file).with_context(|| format!("reading {}", file.display()))?;
+            let book = tcp_book::read(&text, &file.display().to_string(), &tcp)?;
+            let report = || -> Result<()> {
+                out!("the file says: title {:?}, authors {:?}, published {:?}", book.head.title, book.head.authors, book.head.published);
+                for (k, v) in &book.counts {
+                    out!("  {k}: {v}");
+                }
+                Ok(())
+            };
+            if contents {
+                for s in &book.sections {
+                    let words: usize = s.runs.iter().map(|r| r.text.split_whitespace().count()).sum();
+                    println!("{:>7}  {}{}", words, "  ".repeat(s.depth), s.title);
+                }
+                report()?;
+                return Ok(ExitCode::SUCCESS);
+            }
+            let output = output.context("--output is needed unless --contents")?;
+            let title = title.unwrap_or_else(|| book.head.title.clone());
+            let authors = if authors.is_empty() { book.head.authors.clone() } else { authors };
+            let source = format!("https://github.com/textcreationpartnership/{tcp}");
+            let notes = tcp_book::license_notes(&book.head);
+            let mut meta: Vec<(String, String)> = [
+                ("resource.id", id.as_str()),
+                ("resource.version", &revision),
+                ("resource.title", &title),
+                ("resource.abbreviation", &abbrev),
+                ("resource.language", "en"),
+                ("license.spdx", "CC0-1.0"),
+                ("license.notes", &notes),
+                ("license.permitted_uses", "display,redistribute,modify,commercial,ai-ingest"),
+                ("provenance.source", &source),
+                ("provenance.revision", &revision),
+                ("provenance.converter", concat!("sheaf-import-commentary ", env!("CARGO_PKG_VERSION"))),
+                ("text.direction", "ltr"),
+                ("text.normalization", "source"),
+            ]
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .to_vec();
+            for (k, v) in [("book.author", authors.join("; ")), ("book.published", book.head.published.clone()), ("book.description", description.unwrap_or_default())] {
+                if !v.trim().is_empty() {
+                    meta.push((k.into(), v));
+                }
+            }
+            if output.exists() {
+                std::fs::remove_file(&output)?;
+            }
+            let slug = id.rsplit('.').next().unwrap_or(&id).to_ascii_lowercase();
+            let w = sheaf_import_commentary::write_book_with(&book.sections, &[], &meta, &slug, &output)?;
+            let size = std::fs::metadata(&output)?.len();
+            out!("wrote {} ({:.1} MB) in {:.1?}", output.display(), size as f64 / 1e6, t.elapsed());
+            out!("sections {}  runs {}  words {}  links {}  footnotes {} (marks in them {})", w.entries, w.runs, w.words, w.refs, w.footnotes, w.note_marks);
+            report()?;
         }
         Cmd::Import {
             source:

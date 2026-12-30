@@ -424,18 +424,13 @@ struct Out<'a> {
     numbers: HashMap<(String, String), ((u32, u32), bool)>,
 }
 
-fn wrap(c: &El) -> El {
+pub(crate) fn wrap(c: &El) -> El {
     El { name: "x".into(), attrs: vec![], kids: vec![Node::El(c.clone())], at: c.at }
 }
 
 impl Out<'_> {
-    fn par(&mut self, kind: Kind, mut pieces: Vec<Piece>) -> Par {
-        if !self.pages.is_empty() {
-            let mut p = std::mem::take(&mut self.pages);
-            p.append(&mut pieces);
-            pieces = p;
-        }
-        Par { kind, pieces }
+    fn par(&mut self, kind: Kind, pieces: Vec<Piece>) -> Par {
+        Blocks { rd: &mut self.rd, pages: &mut self.pages }.par(kind, pieces)
     }
 
     fn pieces(&mut self, c: &El) -> Result<Vec<Piece>> {
@@ -444,10 +439,7 @@ impl Out<'_> {
 
     /// A page break between paragraphs.
     fn page(&mut self, c: &El) -> Result<()> {
-        let mut x = Vec::new();
-        self.rd.inline(&wrap(c), Look::default(), &mut x, false)?;
-        self.pages.extend(x);
-        Ok(())
+        Blocks { rd: &mut self.rd, pages: &mut self.pages }.page(c)
     }
 
     /// A unique label for an entry without a passage.
@@ -459,105 +451,7 @@ impl Out<'_> {
 
     /// Headings, paragraphs, verses and the like, in order.
     fn blocks(&mut self, d: &El, pars: &mut Vec<Par>) -> Result<()> {
-        for k in &d.kids {
-            if let Node::Text(t) = k
-                && !t.trim().is_empty()
-            {
-                return bad(format!("byte {}: text in <{}> outside a paragraph: {:?}", d.at, d.name, short(t)));
-            }
-        }
-        for c in d.els() {
-            match c.name.as_str() {
-                "head" => {
-                    check_attrs(c, &["type"])?;
-                    let p = self.pieces(c)?;
-                    pars.push(self.par(Kind::Heading, p));
-                }
-                "p" | "trailer" | "closer" | "opener" | "salute" | "signed" | "dateline" | "byline" | "argument" => {
-                    check_attrs(c, &["n"])?;
-                    if c.els().any(|x| matches!(x.name.as_str(), "p" | "lg")) {
-                        self.blocks(c, pars)?;
-                    } else {
-                        let p = self.pieces(c)?;
-                        pars.push(self.par(Kind::Plain, p));
-                    }
-                }
-                "l" | "bibl" | "label" => {
-                    check_attrs(c, &["type"])?;
-                    let p = self.pieces(c)?;
-                    pars.push(self.par(Kind::Line, p));
-                }
-                // a quotation of running text, not of paragraphs or lines
-                "q" | "epigraph" if c.kids.iter().any(|k| match k {
-                    Node::Text(t) => !t.trim().is_empty(),
-                    Node::El(x) => matches!(x.name.as_str(), "hi" | "g" | "gap" | "note" | "expan" | "seg" | "abbr" | "bibl"),
-                }) =>
-                {
-                    check_attrs(c, &[])?;
-                    count(&mut self.rd.counts, "quotations set apart, as paragraphs", 1);
-                    let p = self.pieces(c)?;
-                    pars.push(self.par(Kind::Plain, p));
-                }
-                "lg" | "q" | "epigraph" | "div" | "floatingText" | "body" | "front" | "back" => {
-                    check_attrs(c, &["type", "n", "lang"])?;
-                    self.blocks(c, pars)?;
-                }
-                "list" => {
-                    check_attrs(c, &[])?;
-                    for it in c.els() {
-                        if it.name != "pb" {
-                            check_attrs(it, &[])?;
-                        }
-                        match it.name.as_str() {
-                            "item" | "label" => {
-                                // paragraphs in an item are breaks in its text
-                                let p = self.pieces(it)?;
-                                pars.push(self.par(Kind::Line, p));
-                            }
-                            "head" => {
-                                let p = self.pieces(it)?;
-                                pars.push(self.par(Kind::Heading, p));
-                            }
-                            "pb" => self.page(it)?,
-                            other => return bad(format!("byte {}: <{other}> in a list", it.at)),
-                        }
-                    }
-                }
-                "figure" => {
-                    check_attrs(c, &[])?;
-                    count(&mut self.rd.counts, "pictures, not in the transcription (their descriptions kept)", 1);
-                    for x in c.els() {
-                        check_attrs(x, &[])?;
-                        let p = self.pieces(x)?;
-                        if x.name == "figDesc" {
-                            // the transcribers' description of the picture
-                            let mut p2 = vec![Piece::Text("[A picture: ".into(), Look::default())];
-                            p2.extend(p);
-                            p2.push(Piece::Text("]".into(), Look::default()));
-                            pars.push(self.par(Kind::Plain, p2));
-                        } else {
-                            pars.push(self.par(Kind::Plain, p));
-                        }
-                    }
-                }
-                "pb" | "milestone" => {
-                    if c.name == "milestone" {
-                        check_attrs(c, &["n", "type", "unit"])?;
-                        count(&mut self.rd.counts, "the transcribers' milestones, left out", 1);
-                    } else {
-                        self.page(c)?;
-                    }
-                }
-                "note" | "gap" => {
-                    let p = self.pieces(&wrap(c))?;
-                    if !p.is_empty() {
-                        pars.push(self.par(Kind::Plain, p));
-                    }
-                }
-                other => return bad(format!("byte {}: <{other}> isn't known yet", c.at)),
-            }
-        }
-        Ok(())
+        Blocks { rd: &mut self.rd, pages: &mut self.pages }.blocks(d, pars)
     }
 
     fn front(&mut self, d: &El, label: String) -> Result<()> {
@@ -1221,6 +1115,173 @@ fn volume<'v>(out: &mut Out<'_>, txt: &El, v: &'v Volume, books: &mut std::slice
         }
     }
     Ok(())
+}
+
+/// The TEI's blocks read into paragraphs (shared with `tcp_book`): the
+/// reader, and the page numbers waiting for the next paragraph.
+pub(crate) struct Blocks<'a> {
+    pub(crate) rd: &'a mut Reader,
+    pub(crate) pages: &'a mut Vec<Piece>,
+}
+
+impl Blocks<'_> {
+    fn par(&mut self, kind: Kind, mut pieces: Vec<Piece>) -> Par {
+        if !self.pages.is_empty() {
+            let mut p = std::mem::take(self.pages);
+            p.append(&mut pieces);
+            pieces = p;
+        }
+        Par { kind, pieces }
+    }
+
+    fn pieces(&mut self, c: &El) -> Result<Vec<Piece>> {
+        self.rd.pieces(c, Look::default())
+    }
+
+    /// A page break between paragraphs.
+    pub(crate) fn page(&mut self, c: &El) -> Result<()> {
+        let mut x = Vec::new();
+        self.rd.inline(&wrap(c), Look::default(), &mut x, false)?;
+        self.pages.extend(x);
+        Ok(())
+    }
+
+    /// Headings, paragraphs, verses and the like, in order.
+    pub(crate) fn blocks(&mut self, d: &El, pars: &mut Vec<Par>) -> Result<()> {
+        for k in &d.kids {
+            if let Node::Text(t) = k
+                && !t.trim().is_empty()
+            {
+                return bad(format!("byte {}: text in <{}> outside a paragraph: {:?}", d.at, d.name, short(t)));
+            }
+        }
+        for c in d.els() {
+            match c.name.as_str() {
+                "head" => {
+                    check_attrs(c, &["type"])?;
+                    let p = self.pieces(c)?;
+                    pars.push(self.par(Kind::Heading, p));
+                }
+                "p" | "trailer" | "closer" | "opener" | "salute" | "signed" | "dateline" | "byline" | "argument" => {
+                    check_attrs(c, &["n"])?;
+                    if c.els().any(|x| matches!(x.name.as_str(), "p" | "lg")) {
+                        self.blocks(c, pars)?;
+                    } else {
+                        let p = self.pieces(c)?;
+                        pars.push(self.par(Kind::Plain, p));
+                    }
+                }
+                // a book's table between paragraphs
+                "table" if self.rd.book => {
+                    let p = self.pieces(&wrap(c))?;
+                    pars.push(self.par(Kind::Plain, p));
+                }
+                // a book's dialogue in verse (Flavel's): who speaks, and the lines
+                "sp" if self.rd.book => {
+                    check_attrs(c, &[])?;
+                    self.blocks(c, pars)?;
+                }
+                "l" | "bibl" | "label" | "speaker" => {
+                    check_attrs(c, if self.rd.book { &["type", "n"] } else { &["type"] })?;
+                    let p = self.pieces(c)?;
+                    pars.push(self.par(Kind::Line, p));
+                }
+                // a quotation of running text, not of paragraphs or lines
+                "q" | "epigraph" if c.kids.iter().any(|k| match k {
+                    Node::Text(t) => !t.trim().is_empty(),
+                    Node::El(x) => matches!(x.name.as_str(), "hi" | "g" | "gap" | "note" | "expan" | "seg" | "abbr" | "bibl"),
+                }) =>
+                {
+                    check_attrs(c, &[])?;
+                    count(&mut self.rd.counts, "quotations set apart, as paragraphs", 1);
+                    let p = self.pieces(c)?;
+                    pars.push(self.par(Kind::Plain, p));
+                }
+                "lg" | "q" | "epigraph" | "div" | "floatingText" | "body" | "front" | "back" => {
+                    check_attrs(c, &["type", "n", "lang"])?;
+                    self.blocks(c, pars)?;
+                }
+                "list" => {
+                    check_attrs(c, &[])?;
+                    for it in c.els() {
+                        match (it.name.as_str(), self.rd.book) {
+                            ("pb", _) => {}
+                            ("head" | "milestone" | "trailer" | "item", true) => check_attrs(it, &["type", "n", "unit"])?,
+                            ("gap", true) => {}
+                            _ => check_attrs(it, &[])?,
+                        }
+                        match it.name.as_str() {
+                            "item" | "label" => {
+                                // paragraphs in an item are breaks in its text
+                                let p = self.pieces(it)?;
+                                pars.push(self.par(Kind::Line, p));
+                            }
+                            "head" => {
+                                let p = self.pieces(it)?;
+                                pars.push(self.par(Kind::Heading, p));
+                            }
+                            "pb" => self.page(it)?,
+                            "gap" if self.rd.book => {
+                                let p = self.pieces(&wrap(it))?;
+                                if !p.is_empty() {
+                                    pars.push(self.par(Kind::Line, p));
+                                }
+                            }
+                            "trailer" if self.rd.book => {
+                                let p = self.pieces(it)?;
+                                pars.push(self.par(Kind::Plain, p));
+                            }
+                            // the printed number of the sermon the items after it are in
+                            "milestone" if self.rd.book && it.attr("type") == Some("tcpmilestone") && it.attr("unit").is_some_and(|u| u != "unspecified") => {
+                                let p = vec![Piece::Text(format!("{} {}", it.attr("unit").unwrap_or(""), it.attr("n").unwrap_or("")).trim().to_string(), Look::default())];
+                                count(&mut self.rd.counts, "the transcribers' milestones in a list, as headings", 1);
+                                pars.push(self.par(Kind::Heading, p));
+                            }
+                            other => return bad(format!("byte {}: <{other}> in a list", it.at)),
+                        }
+                    }
+                }
+                "figure" => {
+                    check_attrs(c, &[])?;
+                    count(&mut self.rd.counts, "pictures, not in the transcription (their descriptions kept)", 1);
+                    for x in c.els() {
+                        if self.rd.book && x.name != "figDesc" {
+                            // a book's engraved title page or portrait: the words on it
+                            self.blocks(&wrap(x), pars)?;
+                            continue;
+                        }
+                        check_attrs(x, &[])?;
+                        let p = self.pieces(x)?;
+                        if x.name == "figDesc" {
+                            // the transcribers' description of the picture
+                            let mut p2 = vec![Piece::Text("[A picture: ".into(), Look::default())];
+                            p2.extend(p);
+                            p2.push(Piece::Text("]".into(), Look::default()));
+                            pars.push(self.par(Kind::Plain, p2));
+                        } else {
+                            pars.push(self.par(Kind::Plain, p));
+                        }
+                    }
+                }
+                "pb" | "milestone" => {
+                    if c.name == "milestone" {
+                        check_attrs(c, &["n", "type", "unit"])?;
+                        count(&mut self.rd.counts, "the transcribers' milestones, left out", 1);
+                    } else {
+                        self.page(c)?;
+                    }
+                }
+                "note" | "gap" => {
+                    let p = self.pieces(&wrap(c))?;
+                    if !p.is_empty() {
+                        pars.push(self.par(Kind::Plain, p));
+                    }
+                }
+                other => return bad(format!("byte {}: <{other}> isn't known yet", c.at)),
+            }
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]

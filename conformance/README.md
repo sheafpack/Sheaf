@@ -481,6 +481,29 @@ Each verse Trapp writes on is an entry, its notes as printed: the verse's words 
 
 Not yet: the gaps, which could be filled by collating other scans (the 1656 New Testament, the 1662 *Annotations*, the 1865 New Testament for Acts, at the Internet Archive), and a `scan-words` baseline.
 
+## Books from the Text Creation Partnership (EEBO-TCP, books, 2026-12-30)
+
+Twenty-four Puritan books as printed in the seventeenth century, from the Text Creation Partnership's transcriptions (CC0), each fetched by `tools/fetch-tcp.sh ID` (Barley's) into `data/sources/tcp/<id>/<id>.xml` with its commit in `COMMIT`. The first printing wherever the TCP has it; Owen's *Mortification* (1668; first 1656), *Indwelling Sin* (1675; first 1667) and *Glory of Christ* (1691; first 1684) are later printings, the only ones transcribed. Barley's `tools/library-books.sh` lists them (`tcp` lines) with their titles and authors.
+
+```
+T=data/sources/tcp/A53715
+./target/release/sheaf import tcp-book $T/A53715.xml -o data/out/books/mortification.sheaf --id <your id> \
+  --abbrev Mortification --title "Of the Mortification of Sin in Believers" --author "John Owen" --revision $(cat $T/COMMIT)
+```
+
+Each division of the transcription is a section, titled by its heading; one without a heading is titled by the TCP's name for it in the front and back matter (`Title page`, `To the reader`) and by its opening words in the body. Tables' and indexes' parts (the letters of an index, the books of a table of Scriptures) stay in them. Text is read as Trapp's is (the shared TEI reader, `Reader { book: true }`): in its own spelling (long s as s), words broken at a line's end joined, margin notes and notes between the lines as footnotes, printed page numbers kept, references linked; and, for books, strokes over a letter kept as printed (a combining macron, `me̅t`), tables kept as tables (Flavel's braces, with the rows a cell spans), the words on engraved title pages and portraits, texts set inside a paragraph (Owen's rules, a letter quoted) as paragraphs, dialogues in verse with their speakers, and the sermon numbers the transcribers mark in a contents list as headings. The header must give the TCP's CC0 dedication and the file's own id, and the imprint a year (the licence notes give it), or the import fails; so does any element, attribute or gap not known yet.
+
+| | |
+|---|---|
+| books | Owen 7 (*Mortification*, *Temptation*, *Indwelling Sin*, *Communion*, *Glory of Christ*, *Spiritually Minded*, Psalm 130), Sibbes 4 (*Bruised Reed*, *Soul's Conflict*, *Bowels Opened*, *A Fountain Sealed*), Burroughs 3 (*Rare Jewel*, *Evil of Evils*, *Gospel Worship*), Flavel 6 (*A Saint Indeed*, *Divine Conduct*, *Fountain of Life*, *Method of Grace*, *A Token for Mourners*, *Husbandry Spiritualized*), Goodwin 4 (*Encouragements to Faith*, *Aggravation of Sin*, *Vanity of Thoughts*, *Return of Prayers*) |
+| words | 2,197,000 in 1,671 sections |
+| notes in the margin | 6,358, footnotes |
+| printed page numbers | 7,384 |
+| still unread | 927 words (〈…〉), about 5,000 letters (•) and 1,738 places of one or more letters (•…), 902 words of Greek and Hebrew (〈in Greek or Hebrew〉); pages missing from the scans the transcribers read: four in *Fountain of Life*, one in *Aggravation*, one or more in *Bowels Opened* |
+| pack / installed | 4.15 MB / 25.1 MB |
+
+Not yet: the gaps, which could be filled by collating other copies' scans as Poole's were (most in *Soul's Conflict*, *Bowels Opened*, *Divine Conduct* and *Fountain of Life*), and links for an index's lines that give only chapter and verse under a book's heading.
+
 ## Maclaren's *Expositions of Holy Scripture* (Project Gutenberg, a commentary, 2026-12-28)
 
 - Alexander Maclaren (1826–1910), *Expositions of Holy Scripture* (London: Hodder and Stoughton, 1904–10): Project Gutenberg's fifteen plain-text transcriptions (Distributed Proofreaders, 2004–08), downloaded into `data/sources/pg-maclaren/` as `pg<number>.txt`. In Bible order: 7069 (Genesis–Numbers), 8068 (Deuteronomy–2 Kings vii), 7883 (2 Kings viii–Ecclesiastes), 7925 (Psalms), 8069 (Isaiah, Jeremiah), 15836 (Ezekiel–Malachi, Matthew i–viii), 7351 (Matthew ix–xxviii), 8071 (Mark), 8200 (Luke), 8070 (John i–xiv), 8381 (John xv–xxi), 8397 (Acts), 13601 (Romans–2 Corinthians v), 21190 (2 Corinthians–1 Timothy) and 24674 (Ephesians, 1 and 2 Peter, 1 John). Gutenberg has no transcription of the volumes on 2 Timothy to Revelation. The revision is the first 12 hex digits of the sha256 of the files' `sha256sum` lines, in that order (`818586b5e4f1`).

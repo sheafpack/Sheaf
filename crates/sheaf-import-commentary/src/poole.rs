@@ -149,6 +149,13 @@ pub(crate) enum Piece {
     Line,
     /// A printed page begins (its number as printed).
     Page(String),
+    /// A table (a book's: Flavel's braces), its rows and cells (with the
+    /// columns and rows a cell spans, `2`, `1x3`, when more than one), and
+    /// its end.
+    Table,
+    Row,
+    Cell(Option<String>),
+    EndTable,
 }
 
 pub(crate) fn plain(pieces: &[Piece]) -> String {
@@ -177,6 +184,11 @@ pub(crate) struct Reader {
     join: bool,
     /// Notes with a letter are annotations (Poole's), not the margin's.
     pub(crate) letters: bool,
+    /// A book (`tcp_book`): a stroke over a letter kept as printed (a
+    /// combining macron: `me̅t`, ment), and the printed sermon numbers the
+    /// transcribers mark as milestones in a contents list kept as headings.
+    /// Poole's and Trapp's readers leave both out.
+    pub(crate) book: bool,
 }
 
 impl Reader {
@@ -255,6 +267,13 @@ impl Reader {
                             count(&mut self.counts, "words broken at a line's end without a hyphen, joined", 1);
                         }
                         // a stroke over a letter, as the transcribers saw it ("Fri̅end")
+                        Some("char:cmbAbbrStroke") if self.book => {
+                            count(&mut self.counts, "strokes over a letter, kept (a combining macron)", 1);
+                            match out.last_mut() {
+                                Some(Piece::Text(t, _)) if !t.ends_with(' ') && !t.is_empty() => t.push('\u{304}'),
+                                _ => return bad(format!("byte {}: a stroke over no letter", c.at)),
+                            }
+                        }
                         Some("char:cmbAbbrStroke") => count(&mut self.counts, "strokes over a letter, left out", 1),
                         Some("char:V") => {
                             count(&mut self.counts, "round capitals V printed as U", 1);
@@ -293,7 +312,7 @@ impl Reader {
                             count(&mut self.counts, "one or more letters the transcribers couldn't read (•…)", 1);
                             self.text("•…", look, out);
                         }
-                        (Some("illegible"), "〈◊〉" | "〈…〉") => {
+                        (Some("illegible"), "〈◊〉" | "〈…〉") | (Some("illegible: faint"), "〈…〉") => {
                             count(&mut self.counts, "words the transcribers couldn't read (〈…〉)", 1);
                             self.text("〈…〉", look, out);
                         }
@@ -336,11 +355,45 @@ impl Reader {
                             count(&mut self.counts, "blanks the printer left (_____)", 1);
                             self.text("_____", look, out);
                         }
+                        // the books' (tcp_book): letters, then more unread
+                        (Some(r), d) if self.book && r.starts_with("illegible") && d.ends_with('…') && d.len() > '…'.len_utf8() && d.trim_end_matches('…').chars().all(|ch| ch == '•') => {
+                            count(&mut self.counts, "one or more letters the transcribers couldn't read (•…)", 1);
+                            self.text(d, look, out);
+                        }
+                        // words, then more unread
+                        (Some(r), d) if self.book && r.starts_with("illegible") && d.starts_with('〈') && d.ends_with("…〉") && d.chars().filter(|ch| *ch == '◊').count() + 3 == d.chars().count() => {
+                            let n = d.chars().count() - 3;
+                            count(&mut self.counts, "words the transcribers couldn't read (〈…〉)", n);
+                            self.text(&(vec!["〈…〉"; n].join(" ") + " …"), look, out);
+                        }
+                        (Some(r), "〈…〉") if self.book && r.starts_with("illegible") => {
+                            count(&mut self.counts, "words the transcribers couldn't read (〈…〉)", 1);
+                            self.text("〈…〉", look, out);
+                        }
+                        (Some("missing"), d) if self.book && d.ends_with(" missing〉") => {
+                            let said = match d {
+                                "〈1 page missing〉" => "a page missing",
+                                "〈1… pages missing〉" => "one or more pages missing",
+                                "〈2 pages missing〉" => "two pages missing",
+                                "〈2… pages missing〉" => "two or more pages missing",
+                                "〈3 pages missing〉" => "three pages missing",
+                                "〈4 pages missing〉" => "four pages missing",
+                                _ => return bad(format!("byte {}: a gap (missing, {d:?}) isn't known yet", c.at)),
+                            };
+                            count(&mut self.counts, &format!("pages missing from the scan the transcribers read (〈{said}〉)"), 1);
+                            self.text(&format!(" 〈{said}〉 "), Look::default(), out);
+                        }
                         (r, d) => return bad(format!("byte {}: a gap ({r:?}, {d:?}) isn't known yet", c.at)),
                     }
                 }
                 "note" => {
-                    check_attrs(c, &["n", "place"])?;
+                    check_attrs(c, &["n", "place", "rend"])?;
+                    match (c.attr("rend"), c.attr("place")) {
+                        (None, _) => {}
+                        // written between the lines (Owen's references, A53715)
+                        (Some("inter"), None) if !self.letters => count(&mut self.counts, "notes between the lines, as the margin's", 1),
+                        (r, pl) => return bad(format!("byte {}: a note rend={r:?} place={pl:?} isn't known yet", c.at)),
+                    }
                     let join = std::mem::replace(&mut self.join, false);
                     let mut p = Vec::new();
                     self.inline(c, Look::default(), &mut p, true)?;
@@ -393,10 +446,22 @@ impl Reader {
                             self.inline(&El { name: "x".into(), attrs: vec![], kids: vec![Node::El(it.clone())], at: it.at }, look, out, note)?;
                             continue;
                         }
+                        // the printed number of the sermon the items after it are in (a book's contents)
+                        if self.book && it.name == "milestone" && it.attr("type") == Some("tcpmilestone") && it.attr("unit").is_some_and(|u| u != "unspecified") {
+                            check_attrs(it, &["type", "n", "unit"])?;
+                            count(&mut self.counts, "the transcribers' milestones in a list, as headings", 1);
+                            out.push(Piece::Line);
+                            self.text(&format!("{} {}", it.attr("unit").unwrap_or(""), it.attr("n").unwrap_or("")), Look { i: false, ..look }, out);
+                            continue;
+                        }
+                        if self.book && it.name == "gap" {
+                            self.inline(&El { name: "x".into(), attrs: vec![], kids: vec![Node::El(it.clone())], at: it.at }, look, out, note)?;
+                            continue;
+                        }
                         if !(it.name == "item" || (!self.letters && matches!(it.name.as_str(), "label" | "head"))) {
                             return bad(format!("byte {}: <{}> in a list", it.at, it.name));
                         }
-                        check_attrs(it, &[])?;
+                        check_attrs(it, if self.book { &["type", "n"] } else { &[] })?;
                         out.push(Piece::Line);
                         self.inline(it, look, out, note)?;
                     }
@@ -421,10 +486,15 @@ impl Reader {
                             self.text("]", Look::default(), out);
                             continue;
                         }
+                        if self.book && x.name != "head" {
+                            // a book's engraved title page or portrait: the words on it
+                            self.inline(&El { name: "x".into(), attrs: vec![], kids: vec![Node::El(x.clone())], at: x.at }, look, out, note)?;
+                            continue;
+                        }
                         if x.name != "head" {
                             return bad(format!("byte {}: <{}> in a figure", x.at, x.name));
                         }
-                        check_attrs(x, &[])?;
+                        check_attrs(x, if self.book { &["type"] } else { &[] })?;
                         out.push(Piece::Par);
                         self.inline(x, look, out, note)?;
                     }
@@ -467,6 +537,61 @@ impl Reader {
                 "milestone" if !self.letters => {
                     check_attrs(c, &["n", "type", "unit"])?;
                     count(&mut self.counts, "the transcribers' milestones, left out", 1);
+                }
+                // a book's (tcp_book): a text set inside a paragraph (a letter,
+                // Owen's rules), its paragraphs as paragraphs
+                "floatingText" | "body" | "div" | "front" | "back" if self.book => {
+                    check_attrs(c, &["type", "n", "lang"])?;
+                    if c.name == "floatingText" {
+                        count(&mut self.counts, "texts set inside a paragraph, as paragraphs", 1);
+                    }
+                    self.inline(c, look, out, note)?;
+                    out.push(Piece::Par);
+                }
+                "table" if self.book => {
+                    check_attrs(c, &[])?;
+                    count(&mut self.counts, "tables", 1);
+                    out.push(Piece::Table);
+                    for r in c.els() {
+                        if r.name != "row" {
+                            return bad(format!("byte {}: <{}> in a table", r.at, r.name));
+                        }
+                        check_attrs(r, &[])?;
+                        out.push(Piece::Row);
+                        for x in r.els() {
+                            if x.name != "cell" {
+                                return bad(format!("byte {}: <{}> in a table's row", x.at, x.name));
+                            }
+                            check_attrs(x, &["rows", "cols"])?;
+                            let n = |a: &str| -> Result<u32> {
+                                match x.attr(a) {
+                                    None => Ok(1),
+                                    Some(v) => v.trim().parse::<u32>().ok().filter(|n| (1..=100).contains(n)).ok_or_else(|| Error::Invalid(format!("byte {}: a cell's {a}={v:?}", x.at))),
+                                }
+                            };
+                            let span = match (n("cols")?, n("rows")?) {
+                                (1, 1) => None,
+                                (c, 1) => Some(c.to_string()),
+                                (c, r) => Some(format!("{c}x{r}")),
+                            };
+                            out.push(Piece::Cell(span));
+                            let join = std::mem::replace(&mut self.join, false);
+                            self.inline(x, look, out, note)?;
+                            self.join = join;
+                        }
+                    }
+                    out.push(Piece::EndTable);
+                }
+                // words the transcribers weren't sure of, kept
+                "unclear" if self.book => {
+                    check_attrs(c, &[])?;
+                    count(&mut self.counts, "words the transcribers weren't sure of, kept", 1);
+                    self.inline(c, look, out, note)?;
+                }
+                "byline" | "trailer" | "argument" if self.book => {
+                    check_attrs(c, &["n", "type"])?;
+                    out.push(Piece::Par);
+                    self.inline(c, look, out, note)?;
                 }
                 other => return bad(format!("byte {}: <{other}> inside text isn't known yet", c.at)),
             }
@@ -979,7 +1104,7 @@ pub(crate) fn texts_mut<'a>(pieces: &'a mut [Piece], out: &mut Vec<&'a mut Strin
         match p {
             Piece::Text(t, _) => out.push(t),
             Piece::Margin(x) | Piece::Bottom(_, x) => texts_mut(x, out),
-            Piece::Par | Piece::Line | Piece::Page(_) => {}
+            Piece::Par | Piece::Line | Piece::Page(_) | Piece::Table | Piece::Row | Piece::Cell(_) | Piece::EndTable => {}
         }
     }
 }
@@ -1112,6 +1237,9 @@ pub(crate) fn footnote(pieces: &[Piece], counts: &mut Counts) -> (String, Vec<cr
             }
             Piece::Par | Piece::Line => nb.text(" ", &[], &[], None),
             Piece::Page(_) => count(counts, "page breaks inside a note in the margin, left out", 1),
+            // a table in a margin's note: its cells as running text
+            Piece::Table => count(counts, "tables inside a note in the margin, as running text", 1),
+            Piece::Row | Piece::Cell(_) | Piece::EndTable => nb.text(" ", &[], &[], None),
             Piece::Margin(_) | Piece::Bottom(..) => unreachable!("refused when read"),
         }
     }
@@ -1186,6 +1314,17 @@ pub(crate) fn emit(b: &mut RunBuilder, pieces: &[Piece], block: Option<&'static 
             }
             Piece::Line => b.brk("line"),
             Piece::Page(n) => b.page(n),
+            Piece::Table => {
+                b.begin_table();
+                lemma.clear();
+                started = false;
+            }
+            Piece::Row => b.row(),
+            Piece::Cell(span) => b.cell(false, span.clone()),
+            Piece::EndTable => {
+                b.end_table();
+                started = false;
+            }
         }
     }
     if !pending.is_empty() {
