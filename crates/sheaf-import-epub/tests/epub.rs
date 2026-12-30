@@ -453,3 +453,55 @@ fn a_heading_with_nothing_under_it_is_kept_as_text() {
     assert_eq!(link.refs, ["section:0"]);
     let _ = std::fs::remove_dir_all(d);
 }
+
+#[test]
+fn lettered_notes_references_across_styles_and_contents_lines() {
+    let (p, d) = make("across", |f| {
+        for (name, body) in f.iter_mut() {
+            match *name {
+                "OEBPS/nav.xhtml" => *body = body.replace(
+                    r#"<li><a href="text/notes.xhtml">Endnotes</a></li>"#,
+                    r#"<li><a href="text/two.xhtml#line">Margin Notes</a></li><li><a href="text/notes.xhtml#x">Margin Notes</a></li>"#,
+                ),
+                "OEBPS/text/two.xhtml" => *body = page(
+                    r#"<section id="two"><h2>The Second Sermon</h2>
+<h3 id="line"><a href="notes.xhtml#x">Margin Notes</a></h3>
+<p>"The ploughman."—<span class="smcap">Isaiah</span> 28:24.</p>
+<p>Marry not, Deut. 7. 4, 5. <a id="citation80a"/><a class="citation pginternal" href="notes.xhtml#footnote80a">[80a]</a> 2. In the New Testament.</p>
+<p>From <span class="smcap">Psalm</span> 1 it is plain (<i>Ps.</i> 2:1 too).</p></section>"#,
+                ),
+                "OEBPS/text/notes.xhtml" => *body = page(r#"<h2 id="x">Margin Notes</h2><p><a id="footnote80a"/><a class="footnote pginternal" href="two.xhtml#citation80a">[80a]</a> Rules for those that are to marry.</p>"#),
+                _ => {}
+            }
+        }
+    });
+    // the contents line set as a heading must be named: it isn't guessed, and
+    // the sermon's text would be a section of margin notes
+    let plain = sheaf_import_epub::read(&p, &Options::default()).unwrap();
+    assert!(plain.sections.iter().any(|s| s.title == "Margin Notes"));
+    assert!(sheaf_import_epub::read(&p, &Options { not_sections: vec!["nowhere".into()], ..Options::default() }).is_err());
+    let o = Options { not_sections: vec!["line".into()], ..Options::default() };
+    let b = sheaf_import_epub::read(&p, &o).unwrap();
+    assert_eq!(b.stats.contents_lines, ["Margin Notes"]);
+    let titles: Vec<&str> = b.sections.iter().map(|s| s.title.as_str()).collect();
+    assert_eq!(titles, ["Part I", "The First Sermon", "Its Application", "The Second Sermon"]);
+    let two: Vec<&sheaf_import_commentary::Run> = b.sections[3].runs.iter().collect();
+    // the line stays, as a heading
+    assert!(two.iter().any(|r| (r.text.as_str(), r.block) == ("Margin Notes", Some("heading"))), "{two:?}");
+    // a page's note lettered after its number
+    let noted = two.iter().find(|r| !r.footnotes.is_empty()).unwrap();
+    assert_eq!(noted.footnotes, ["Rules for those that are to marry."]);
+    // a book's name in small capitals: the reference is linked across the
+    // style, the full stop after it left out
+    let isa: Vec<(&str, &[String])> = two.iter().filter(|r| r.refs == ["Isa.28.24"]).map(|r| (r.text.as_str(), r.refs.as_slice())).collect();
+    assert_eq!(isa.iter().map(|x| x.0).collect::<Vec<_>>(), ["Isaiah", "28:24"]);
+    let after = two.iter().position(|r| r.text == "28:24").unwrap();
+    assert_eq!((two[after + 1].text.as_str(), two[after + 1].refs.is_empty()), (".", true));
+    assert!(!two[after].space, "no space comes in before the full stop");
+    // a list goes on across no note: "2." after it is a point, not a verse
+    assert!(two.iter().all(|r| r.refs != ["Deut.7.2"]), "{two:?}");
+    assert!(two.iter().any(|r| r.refs == ["Deut.7.4"]));
+    assert_eq!(two.iter().filter(|r| r.refs == ["Ps.1"]).map(|r| r.text.as_str()).collect::<Vec<_>>(), ["Psalm", "1"]);
+    assert_eq!(two.iter().filter(|r| r.refs == ["Ps.2.1"]).map(|r| r.text.as_str()).collect::<Vec<_>>(), ["Ps.", "2:1"]);
+    let _ = std::fs::remove_dir_all(d);
+}

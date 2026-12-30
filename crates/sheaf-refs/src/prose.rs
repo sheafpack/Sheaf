@@ -27,7 +27,9 @@ pub fn find(text: &str) -> Vec<Found> {
     let mut i = 0;
     while i < text.len() {
         let starts_word = text[..i].chars().next_back().is_none_or(|c| !c.is_alphanumeric());
-        if starts_word && let Some((found, end)) = reference_at(text, i) {
+        // `Hist. Eccl. iii. 15`: Eusebius's Church History, not Ecclesiastes
+        let history = text[i..].starts_with("Eccl") && text[..i].trim_end().ends_with("Hist.");
+        if starts_word && !history && let Some((found, end)) = reference_at(text, i) {
             out.extend(found);
             i = end;
             continue;
@@ -156,6 +158,10 @@ fn resolve(num: Option<u32>, word: &str, dotted: bool) -> Option<(&'static Book,
 }
 
 fn resolve_as(num: Option<u32>, word: &str, dotted: bool) -> Option<(&'static Book, bool)> {
+    // two capitals that are a roman numeral (`LV. 2`, 1 Enoch's chapter 55)
+    if num.is_none() && word.chars().count() == 2 && word.chars().all(|c| "IVXLCDM".contains(c)) {
+        return None;
+    }
     let w = word.to_lowercase();
     let key = match num {
         Some(n) => format!("{n}{w}"),
@@ -515,6 +521,14 @@ mod tests {
 
     fn spans(s: &str) -> Vec<&str> {
         find(s).into_iter().map(|f| &s[f.start..f.end]).collect()
+    }
+
+    #[test]
+    fn roman_capitals_and_church_history() {
+        assert!(find("LIV. 7-LV. 2").is_empty());
+        assert!(find("Euseb. Hist. Eccl. iii. 15").is_empty());
+        assert_eq!(find("Eccl. iii. 15").len(), 1);
+        assert_eq!(find("Lv. 2. 3").len(), 1);
     }
 
     #[test]

@@ -52,6 +52,9 @@ pub struct Stats {
     pub files: usize,
     /// Bible references found in the text.
     pub scripture: usize,
+    /// Of them, references found only in a paragraph's text as a whole: across
+    /// a change of style (`<span class="smcap">Psalm</span> 147:16`).
+    pub scripture_across: usize,
     /// Notes attached to the text.
     pub notes: usize,
     /// Notes whose link came before any text of its section: left out.
@@ -97,6 +100,9 @@ pub struct Stats {
     /// headings kept as text at the start of the next section (the last ones
     /// at the end of the book).
     pub headings_kept: Vec<String>,
+    /// Contents entries `--not-a-section` names: no sections, their text kept
+    /// where it stands.
+    pub contents_lines: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -109,6 +115,9 @@ pub struct Options {
     pub start_at: Option<String>,
     /// Leave out the text from the element with this id on (publishers' lists).
     pub end_at: Option<String>,
+    /// Contents entries leading to these ids start no section: their headings
+    /// are no headings of the printed book (a contents line set as one).
+    pub not_sections: Vec<String>,
 }
 
 /// A converted book, before it is written.
@@ -128,9 +137,22 @@ pub fn read(path: &Path, opts: &Options) -> Result<Book> {
     let mut z = package::Zip::open(path)?;
     package::check_not_locked(&mut z)?;
     let p = package::package(&mut z)?;
-    let toc = package::toc(&mut z, &p)?;
+    let mut toc = package::toc(&mut z, &p)?;
+    // contents entries that are no heading of the printed book (Project
+    // Gutenberg's contents lines set as headings): no sections, their text
+    // kept where it stands
+    let mut contents_lines = Vec::new();
+    for id in &opts.not_sections {
+        let found: Vec<usize> = (0..toc.len()).filter(|&i| toc[i].target.as_ref().is_some_and(|t| t.1.as_deref() == Some(id.as_str()))).collect();
+        if found.is_empty() {
+            return Err(Error::Invalid(format!("--not-a-section {id}: no contents entry leads there")));
+        }
+        for &i in found.iter().rev() {
+            contents_lines.push(toc.remove(i).title);
+        }
+    }
     let skip: HashSet<String> = opts.skip_ids.iter().cloned().collect();
-    let mut stats = Stats { files: p.spine.len(), ..Stats::default() };
+    let mut stats = Stats { files: p.spine.len(), contents_lines, ..Stats::default() };
     if p.spine.is_empty() {
         return Err(Error::Invalid("the EPUB's reading order (spine) is empty".into()));
     }
@@ -171,7 +193,12 @@ pub fn read(path: &Path, opts: &Options) -> Result<Book> {
     let mut meta = p.meta;
     meta.rtl = p.rtl;
     let _ = &p.manifest;
-    let sections = finish(laid, &meta.title, &mut stats);
+    let mut sections = finish(laid, &meta.title, &mut stats);
+    if !opts.no_scripture {
+        for s in &mut sections {
+            stats.scripture_across += link_across(&mut s.runs);
+        }
+    }
     if sections.is_empty() {
         return Err(Error::Invalid("the book has no text".into()));
     }
@@ -417,6 +444,100 @@ fn finish(laid: html::Laid, title: &str, stats: &mut Stats) -> Vec<Section> {
         prev = s.depth;
     }
     out
+}
+
+/// Link the references a paragraph's text holds across its runs (a book's
+/// name in small capitals, its numbers not): the text is read a run at a
+/// time, so they aren't found there. A reference is linked only where none of
+/// its runs links anything yet and no note is marked inside it; the runs are
+/// cut at its ends. Returns how many were linked.
+fn link_across(runs: &mut Vec<sheaf_import_commentary::Run>) -> usize {
+    let mut out = Vec::with_capacity(runs.len());
+    let mut linked = 0;
+    let mut i = 0;
+    while i < runs.len() {
+        let mut j = i + 1;
+        while j < runs.len() && runs[j].break_before.is_none() && runs[j].block == runs[i].block && runs[j].table == runs[i].table && runs[j].cell.is_none() {
+            j += 1;
+        }
+        let para = &runs[i..j];
+        let mut text = String::new();
+        let mut at = Vec::with_capacity(para.len());
+        for (k, r) in para.iter().enumerate() {
+            at.push(text.len());
+            text.push_str(&r.text);
+            if r.space && k + 1 < para.len() {
+                text.push(' ');
+            }
+        }
+        let mut links: Vec<(usize, usize, String)> = Vec::new();
+        // where the reference a list's item belongs to starts (its book's name)
+        let mut named = 0;
+        for f in sheaf_refs::prose::find(&text) {
+            if !text[f.start..].starts_with(|c: char| c.is_ascii_digit()) {
+                named = f.start;
+            }
+            let run = |b: usize| at.partition_point(|&a| a <= b) - 1;
+            let (first, last) = (run(f.start), at.partition_point(|&a| a < f.end) - 1);
+            // nothing linked in it yet, and no note marked inside it, nor
+            // between it and its book's name (`Deut. 7. 4, 5.[note] 2. In the New…`)
+            let free = para[first..=last].iter().all(|r| r.refs.is_empty()) && para[run(named.min(f.start))..last].iter().all(|r| r.footnotes.is_empty());
+            if free {
+                links.push((f.start, f.end, f.osis));
+            }
+        }
+        if links.is_empty() {
+            out.extend_from_slice(para);
+        } else {
+            linked += links.len();
+            for (k, r) in para.iter().enumerate() {
+                let (a, b) = (at[k], at[k] + r.text.len());
+                // where this run is cut, in its own text
+                let mut cuts: Vec<usize> = links.iter().flat_map(|l| [l.0, l.1]).filter(|&c| c > a && c < b).map(|c| c - a).collect();
+                cuts.sort_unstable();
+                cuts.dedup();
+                let mut from = 0;
+                let n = cuts.len();
+                for (m, to) in cuts.into_iter().chain([r.text.len()]).enumerate() {
+                    let mut piece = r.clone();
+                    piece.text = r.text[from..to].to_string();
+                    if m > 0 {
+                        piece.break_before = None;
+                        piece.pages.clear();
+                        piece.cell = None;
+                    }
+                    if m < n {
+                        piece.space = false;
+                        piece.footnotes.clear();
+                        piece.note_marks.clear();
+                    }
+                    let (pa, pb) = (a + from, a + to);
+                    if let Some(l) = links.iter().find(|l| l.0 <= pa && pb <= l.1) {
+                        piece.refs = vec![l.2.clone()];
+                    }
+                    // a cut at a space: the space goes with the piece before
+                    if piece.text.ends_with(' ') {
+                        piece.text.pop();
+                        piece.space = true;
+                    }
+                    if piece.text.starts_with(' ') {
+                        piece.text.remove(0);
+                        if let Some(prev) = out.last_mut() {
+                            let prev: &mut sheaf_import_commentary::Run = prev;
+                            prev.space = true;
+                        }
+                    }
+                    if !piece.text.is_empty() {
+                        out.push(piece);
+                    }
+                    from = to;
+                }
+            }
+        }
+        i = j;
+    }
+    *runs = out;
+    linked
 }
 
 /// How a converted book may be used: never guessed.

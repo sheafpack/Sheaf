@@ -104,14 +104,16 @@ pub(crate) struct Marks {
     block_anchors: HashMap<(String, usize), Vec<Target>>,
 }
 
-/// Link text that marks a note: "1", "[12]", "(3)", "4.", "*", "†".
+/// Link text that marks a note: "1", "[12]", "(3)", "4.", "*", "†", and a
+/// page's notes lettered after its number ("[79a]", as in Gutenberg's Bunyan).
 fn is_marker(t: &str) -> bool {
     marker_core(t).is_some()
 }
 
 fn marker_core(t: &str) -> Option<&str> {
     let core = t.trim().trim_start_matches(['[', '(']).trim_end_matches([']', ')', '.', ':']);
-    let digits = !core.is_empty() && core.len() <= 3 && core.chars().all(|c| c.is_ascii_digit());
+    let num = core.strip_suffix(|c: char| c.is_ascii_lowercase()).unwrap_or(core);
+    let digits = !num.is_empty() && num.len() <= 3 && num.chars().all(|c| c.is_ascii_digit());
     (digits || matches!(core, "*" | "†" | "‡" | "§")).then_some(core)
 }
 

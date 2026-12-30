@@ -72,6 +72,11 @@ struct Args {
     /// Leave out the element with this id, and everything in it (repeatable)
     #[arg(long = "skip", value_name = "ID")]
     skip: Vec<String>,
+    /// A contents entry leading to the element with this id is no section:
+    /// its heading is none of the printed book's (a contents line set as a
+    /// heading); its text stays where it is. Repeatable.
+    #[arg(long = "not-a-section", value_name = "ID")]
+    not_sections: Vec<String>,
     /// Leave out the text before the element with this id
     #[arg(long, value_name = "ID")]
     start_at: Option<String>,
@@ -98,7 +103,7 @@ fn main() -> ExitCode {
 }
 
 fn run(a: Args) -> Result<(), String> {
-    let opts = Options { skip_ids: a.skip.clone(), no_scripture: a.no_scripture, start_at: a.start_at.clone(), end_at: a.end_at.clone() };
+    let opts = Options { skip_ids: a.skip.clone(), no_scripture: a.no_scripture, start_at: a.start_at.clone(), end_at: a.end_at.clone(), not_sections: a.not_sections.clone() };
     let mut book = sheaf_import_epub::read(&a.epub, &opts).map_err(|e| e.to_string())?;
     if !a.authors.is_empty() {
         book.meta.authors = a.authors.clone();
@@ -144,7 +149,10 @@ fn run(a: Args) -> Result<(), String> {
 
 fn report(b: &sheaf_import_epub::Book) {
     let s = &b.stats;
-    println!("Bible references linked: {}", s.scripture);
+    println!("Bible references linked: {}", s.scripture + s.scripture_across);
+    if s.scripture_across > 0 {
+        println!("  of them across a change of style (a book's name in small capitals): {}", s.scripture_across);
+    }
     println!("notes attached to the text: {}", s.notes);
     if s.corrections > 0 {
         println!("transcribers' corrections, their notes kept as footnotes: {}", s.corrections);
@@ -181,6 +189,9 @@ fn report(b: &sheaf_import_epub::Book) {
     }
     if !s.headings_kept.is_empty() {
         println!("headings with nothing under them, kept as text in the next section: {}", s.headings_kept.join("; "));
+    }
+    if !s.contents_lines.is_empty() {
+        println!("contents entries that are no sections (--not-a-section), their text kept in place: {}", s.contents_lines.join("; "));
     }
     if s.list_numbers + s.formulas > 0 {
         println!("numbered list items: {}  formulas given in text: {}", s.list_numbers, s.formulas);
