@@ -149,10 +149,11 @@ fn to_roman(mut n: u32) -> String {
 
 /// A book named in prose: (book, whether the name is a full name). The
 /// old printers' I for J (`Iohn`, `Ier.`, `Iude`) is read where the word
-/// names no book with its I.
+/// names no book with its I, and has three letters or more: `Ib.` is
+/// *ibidem*, not Job.
 fn resolve(num: Option<u32>, word: &str, dotted: bool) -> Option<(&'static Book, bool)> {
     resolve_as(num, word, dotted).or_else(|| {
-        let j = word.strip_prefix('I').filter(|r| r.chars().next().is_some_and(char::is_lowercase))?;
+        let j = word.strip_prefix('I').filter(|r| r.chars().count() >= 2 && r.chars().next().is_some_and(char::is_lowercase))?;
         resolve_as(num, &format!("J{j}"), dotted)
     })
 }
@@ -256,7 +257,18 @@ fn book_at(c: &mut Cur<'_>) -> Option<(&'static Book, bool, bool)> {
             }
         }
     };
-    let word = c.take_while(|ch| ch.is_alphabetic());
+    let mut word = c.take_while(|ch| ch.is_alphabetic());
+    // `1 St. John`, `1 S. Pet.`: the saint after the epistle's number
+    let mut saint_epistle = false;
+    if num.is_some() && !saint && matches!(word, "St" | "S") {
+        let after = c.i;
+        if c.eat('.') && c.spaces() > 0 {
+            word = c.take_while(|ch| ch.is_alphabetic());
+            saint_epistle = true;
+        } else {
+            c.i = after;
+        }
+    }
     if !word.chars().next().is_some_and(char::is_uppercase) {
         c.i = save;
         return None;
@@ -272,8 +284,9 @@ fn book_at(c: &mut Cur<'_>) -> Option<(&'static Book, bool, bool)> {
     }
     let dotted = c.eat('.');
     let (b, full) = resolve(num, word, dotted)?;
-    // `St.` goes only with the gospels
-    if saint && !matches!(b.osis, "Matt" | "Mark" | "Luke" | "John") {
+    // `St.` goes only with the gospels, and after a number with the
+    // epistles of St. John and St. Peter
+    if (saint && !matches!(b.osis, "Matt" | "Mark" | "Luke" | "John")) || (saint_epistle && !matches!(b.osis, "1John" | "2John" | "3John" | "1Pet" | "2Pet")) {
         c.i = save;
         return None;
     }
@@ -556,6 +569,9 @@ mod tests {
         assert_eq!(refs("Heb. XI. 6"), ["Heb.11.6"]);
         // the old printers' I for J, and their `Rom. 1. 19, 20` form
         assert_eq!(refs("Iohn 3. 16. Ier. 9. 23, 24. Iude 3."), ["John.3.16", "Jer.9.23", "Jer.9.24", "Jude.1.3"]);
+        assert_eq!(refs("Iob 3. 8. Ib. 9."), ["Job.3.8"]);
+        // the saint after an epistle's number
+        assert_eq!(refs("1 St. John iii. 2; 1 S. Pet. v. 9; 1 St. Cor. 2"), ["1John.3.2", "1Pet.5.9"]);
         assert_eq!(refs("Rom. 1. 19, 20, 21. &c. ch. 2. 14, 15. Psal. 19. 1."), ["Rom.1.19", "Rom.1.20", "Rom.1.21", "Rom.2.14", "Rom.2.15", "Ps.19.1"]);
         assert_eq!(refs("Rom. 14. 4. 10. 12. 23. Ps. 19. 7. and 119. 130."), ["Rom.14.4", "Rom.14.10", "Rom.14.12", "Rom.14.23", "Ps.19.7", "Ps.119.130"]);
         assert_eq!(refs("Col. 2. 14, 16, 17 Eph. 2. 14."), ["Col.2.14", "Col.2.16", "Col.2.17", "Eph.2.14"]);

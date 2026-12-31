@@ -267,7 +267,9 @@ impl RunBuilder {
         for part in s.split_inclusive(char::is_whitespace) {
             let word = part.trim_end();
             if !word.is_empty() {
+                // a page begun goes on a run of its own
                 let same = !self.fresh
+                    && self.pages.is_empty()
                     && self.runs.last().is_some_and(|r| r.styles == styles && r.refs == refs && r.block == block && r.footnotes.is_empty() && r.figure == self.figure && r.table == self.table && r.cell_head == self.head && r.spans == self.spans);
                 if same {
                     let r = self.runs.last_mut().expect("checked");
@@ -398,12 +400,12 @@ impl RunBuilder {
     }
 
     /// A printed page begins here (SPEC.md §12.2): `label` as printed
-    /// (`12`, `xiv`). It goes on the next run.
+    /// (`12`, `xiv`). It goes on the next run. White space around it is
+    /// kept: `religion<pb/> in` is two words.
     pub fn page(&mut self, label: &str) {
         let label = label.trim();
         if !label.is_empty() {
             self.pages.push(label.to_string());
-            self.fresh = true;
         }
     }
 
@@ -994,6 +996,22 @@ mod tests {
         let t: Vec<(&str, bool, Option<&str>)> = r.iter().map(|r| (r.text.as_str(), r.space, r.break_before)).collect();
         assert_eq!(t, [("In these verses,", true, Some("par")), ("v.", true, None), ("1,", true, None), ("we", false, None), ("Next", false, Some("par"))]);
         assert_eq!(r[2].footnotes, ["a note"]);
+    }
+
+    #[test]
+    fn a_page_break_keeps_the_space_after_it() {
+        let mut b = RunBuilder::default();
+        b.brk("par");
+        b.text("signs of religion", &[], &[], None);
+        b.page("2");
+        b.text("\nin the land; exam", &[], &[], None);
+        b.page("3");
+        b.text("ple ", &[], &[], None);
+        b.page("4");
+        b.text(" end", &[], &[], None);
+        let r = b.take();
+        let t: Vec<(&str, bool, &[String])> = r.iter().map(|r| (r.text.as_str(), r.space, r.pages.as_slice())).collect();
+        assert_eq!(t, [("signs of religion", true, &[][..]), ("in the land; exam", false, &["2".to_string()][..]), ("ple", true, &["3".to_string()][..]), ("end", false, &["4".to_string()][..])]);
     }
 
     #[test]
