@@ -352,7 +352,8 @@ print(" ".join(t.split()))' $T/$id/$id.xml > /tmp/savoy-$id.txt; done
 ./target/release/sheaf import thml-book data/sources/ccel-mcgarvey/gospels.xml -o data/out/books/ffg.sheaf --id org.ccel.mcgarvey.gospels \
     --title "The Fourfold Gospel" --abbrev FFG --author "J. W. McGarvey" --author "Philip Y. Pendleton" \
     --published "Cincinnati: The Standard Publishing Company, 1914" --source https://ccel.org/ccel/m/mcgarvey/gospels.xml --revision 7fadd2e48ab2 \
-    --license LicenseRef-public-domain --license-notes "$(cat data/out/books/ffg.license-notes.txt)" --corrections mappings/ccel-mcgarvey-gospels.tsv
+    --license LicenseRef-public-domain --license-notes "$(cat data/out/books/ffg.license-notes.txt)" --permitted-uses display,redistribute,modify,commercial,ai-ingest \
+    --corrections mappings/ccel-mcgarvey-gospels.tsv
 ./target/release/sheaf-conformance scan-words data/out/books/ffg.sheaf 330 data/sources/ia-fourfold/*.txt data/sources/ia-fourfold2/*.txt
 ```
 
