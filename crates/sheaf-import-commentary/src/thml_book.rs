@@ -190,6 +190,8 @@ struct Open {
     refs: bool,
     block: bool,
     breaks: bool,
+    /// A poem's line: the next line follows it with a line break, not a paragraph.
+    line: bool,
     note: bool,
     table: bool,
     skip: bool,
@@ -292,7 +294,7 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                     }
                     continue;
                 }
-                if !class.is_empty() && !matches!(class.as_str(), "Centered" | "footnote" | "Commentary" | "BlockQte" | "sc" | "ital") && !classes.contains_key(&(tag.clone(), class.clone())) && !classes.contains_key(&(String::new(), class.clone())) {
+                if !class.is_empty() && !matches!(class.as_str(), "Centered" | "footnote" | "Commentary" | "BlockQte" | "sc" | "ital") && !(tag == "l" && class == "indent") && !classes.contains_key(&(tag.clone(), class.clone())) && !classes.contains_key(&(String::new(), class.clone())) {
                     *book.stats.classes.entry(format!("{tag}.{class}")).or_default() += 1;
                 }
                 let mut css = attr(e, "style", &at)?;
@@ -332,9 +334,14 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                         }
                     }
                     "div" | "p" | "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "blockquote" | "li" | "ol" | "ul" | "verse" | "l" | "pre" => {
-                        let line = matches!(tag.as_str(), "l");
-                        b.brk(if line { "line" } else { "par" });
+                        // a poem's line, or one it sets in (`<l class="indent">`)
+                        b.brk(match tag.as_str() {
+                            "l" if class == "indent" => "indent",
+                            "l" => "line",
+                            _ => "par",
+                        });
                         o.breaks = true;
+                        o.line = tag == "l";
                         let block = match tag.as_str() {
                             t if t.starts_with('h') => Some("heading"),
                             "blockquote" => Some("quote"),
@@ -585,7 +592,7 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                     book.stats.notes += 1;
                 }
                 if o.breaks {
-                    b.brk("par");
+                    b.brk(if o.line { "line" } else { "par" });
                 }
             }
             Event::Text(_) | Event::GeneralRef(_) | Event::CData(_) => {
@@ -743,6 +750,22 @@ mod tests {
         let q = &b.sections[1].runs;
         assert!(q.iter().any(|r| r.text == "a" && r.styles == ["sup"] && r.block == Some("quote")));
         assert_eq!(b.stats.left_out, ["xi \"Indexes\""]);
+    }
+
+    #[test]
+    fn a_poems_indented_lines() {
+        let b = book(
+            r#"<div1 title="A" id="a"><verse><l>Upon a gloomy night,</l><l class="indent">With all my cares to loving ardours flushed,</l><l>O venture of delight!</l></verse><h4>II</h4><verse><l class="indent">Which to enjoy</l></verse><p>After.</p></div1>"#,
+            &Options::default(),
+        )
+        .unwrap();
+        let r = &b.sections[0].runs;
+        let at = |w: &str| r.iter().find(|r| r.text.starts_with(w)).unwrap();
+        assert_eq!((at("Upon").break_before, at("With").break_before, at("O venture").break_before), (Some("par"), Some("indent"), Some("line")));
+        // after its heading, a stanza may open with a line set in
+        assert_eq!((at("II").break_before, at("Which").break_before, at("After").break_before), (Some("par"), Some("indent"), Some("par")));
+        assert!(r.iter().filter(|r| r.text != "II" && r.text != "After.").all(|r| r.block == Some("verse")));
+        assert!(b.stats.classes.is_empty(), "{:?}", b.stats.classes);
     }
 
     #[test]

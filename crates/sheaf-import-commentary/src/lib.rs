@@ -258,7 +258,8 @@ impl RunBuilder {
     pub fn brk(&mut self, kind: &'static str) {
         self.space = false;
         self.fresh = true;
-        if self.brk != Some("par") {
+        // a line set in may open a poem's stanza after its heading, which parts it from the text before
+        if self.brk != Some("par") || (kind == "indent" && self.runs.last().is_some_and(|r| r.block == Some("heading"))) {
             self.brk = Some(kind);
         }
     }
