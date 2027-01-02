@@ -575,6 +575,13 @@ enum ImportSource {
         /// Link only CCEL's tagged references, not those found in the text
         #[arg(long)]
         no_prose: bool,
+        /// The text's references have a comma between chapter and verse, as
+        /// German printings and their translations do (`Rom. 3, 20`, `Mark 16, 15. 16`)
+        #[arg(long, conflicts_with = "no_prose")]
+        comma_verse: bool,
+        /// Words found as a reference that are not one, left unlinked (repeatable; each must be found once)
+        #[arg(long = "not-ref", value_name = "TEXT", conflicts_with = "no_prose")]
+        not_refs: Vec<String>,
         /// The transcription's slips mended from the printing: a TSV of
         /// `p.N|ID|*`, text, printed (and a count for `*`); each row must match as it says
         #[arg(long)]
@@ -1028,21 +1035,21 @@ fn run(cli: Cli) -> Result<ExitCode> {
         }
         Cmd::Import {
             source:
-                ImportSource::ThmlBook { file, output, id, title, abbrev, authors, published, description, source, revision, license, license_notes, attribution, permitted_uses, skip, pictures, no_prose, corrections, commentary_on, chapter_title, contents },
+                ImportSource::ThmlBook { file, output, id, title, abbrev, authors, published, description, source, revision, license, license_notes, attribution, permitted_uses, skip, pictures, no_prose, comma_verse, not_refs, corrections, commentary_on, chapter_title, contents },
         } => {
             let t = std::time::Instant::now();
             let corrections = match &corrections {
                 Some(p) => sheaf_import_commentary::corrections::read(p)?,
                 None => Vec::new(),
             };
-            let opt = sheaf_import_commentary::thml_book::Options { skip, pictures, no_prose, corrections };
+            let opt = sheaf_import_commentary::thml_book::Options { skip, pictures, no_prose, refs: sheaf_refs::prose::Style { comma_verse }, not_refs, corrections };
             let mut book = sheaf_import_commentary::thml_book::read(&file, &opt)?;
             if let Some(d) = description {
                 book.head.description = d;
             }
             let st = &book.stats;
             let report = || -> Result<()> {
-                out!("parts {}  links: tagged {}, found in the text {}  footnotes {}  printed pages {} (marked again after themselves, left out: {})  tables {}  pictures {}  other languages {} (in footnotes, marked in the note: {})", st.sections, st.tagged, st.found, st.notes, st.pages, st.pages_repeated, st.tables, st.pictures, st.langs, st.langs_in_notes);
+                out!("parts {}  links: tagged {}, found in the text {} (not references: {})  footnotes {}  printed pages {} (marked again after themselves, left out: {})  tables {}  pictures {}  other languages {} (in footnotes, marked in the note: {})", st.sections, st.tagged, st.found, st.not_refs, st.notes, st.pages, st.pages_repeated, st.tables, st.pictures, st.langs, st.langs_in_notes);
                 out!("the file says: title {:?}, authors {:?}, published {:?}, rights {:?}", book.head.title, book.head.authors, book.head.published, book.head.rights);
                 out!("the transcription's slips mended from the printing (--corrections): {}", st.corrected);
                 out!("left out: {}", if st.left_out.is_empty() { "nothing".to_string() } else { st.left_out.join("; ") });

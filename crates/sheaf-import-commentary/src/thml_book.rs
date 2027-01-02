@@ -30,6 +30,12 @@ pub struct Options {
     pub pictures: Option<std::path::PathBuf>,
     /// Don't look for references in the text outside `scripRef` tags.
     pub no_prose: bool,
+    /// How the text writes its references (`Rom. 3, 20`: [`sheaf_refs::prose::Style`]).
+    pub refs: sheaf_refs::prose::Style,
+    /// Words the prose finder would take for a reference that are not one,
+    /// left unlinked (`Revelation 7—9`, revelation on pages 7–9 in an index);
+    /// each must be found exactly once, or the import fails.
+    pub not_refs: Vec<String>,
     /// The transcription's slips mended from the printing
     /// ([`crate::corrections`]), applied before the file is read.
     pub corrections: Vec<crate::corrections::Correction>,
@@ -59,6 +65,8 @@ pub struct Stats {
     /// `scripRef` tags linked, and references found in the text by prose.
     pub tagged: usize,
     pub found: usize,
+    /// References found in the text but named in `not_refs`, left unlinked.
+    pub not_refs: usize,
     /// `scripRef` tags left without a link, with the reason.
     pub bad_refs: Vec<String>,
     pub notes: usize,
@@ -214,6 +222,7 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
     let mut css = String::new();
     let mut classes: HashMap<(String, String), Option<&'static str>> = HashMap::new();
     let mut refs: Vec<Vec<String>> = Vec::new();
+    let mut not_refs_used = vec![0usize; opt.not_refs.len()];
     let mut blocks: Vec<&'static str> = Vec::new();
     let mut note: Option<crate::NoteBuilder> = None;
     // languages open inside the note being read
@@ -622,7 +631,12 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                         None if opt.no_prose => n.text(&s, &st, &[], lang),
                         None => {
                             let mut from = 0;
-                            for f in sheaf_refs::prose::find(&s) {
+                            for f in sheaf_refs::prose::find_with(&s, opt.refs) {
+                                if let Some(k) = opt.not_refs.iter().position(|w| *w == s[f.start..f.end]) {
+                                    not_refs_used[k] += 1;
+                                    book.stats.not_refs += 1;
+                                    continue;
+                                }
                                 n.text(&s[from..f.start], &st, &[], lang);
                                 n.text(&s[f.start..f.end], &st, &[f.osis], lang);
                                 book.stats.found += 1;
@@ -651,7 +665,12 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
                     None if opt.no_prose => b.text(&s, &st, &[], block),
                     None => {
                         let mut from = 0;
-                        for f in sheaf_refs::prose::find(&s) {
+                        for f in sheaf_refs::prose::find_with(&s, opt.refs) {
+                            if let Some(k) = opt.not_refs.iter().position(|w| *w == s[f.start..f.end]) {
+                                not_refs_used[k] += 1;
+                                book.stats.not_refs += 1;
+                                continue;
+                            }
                             b.text(&s[from..f.start], &st, &[], block);
                             b.text(&s[f.start..f.end], &st, &[f.osis], block);
                             book.stats.found += 1;
@@ -671,6 +690,11 @@ pub fn read(path: &Path, opt: &Options) -> Result<Book> {
     }
     if book.sections.is_empty() {
         return Err(Error::Invalid(format!("{name}: no parts")));
+    }
+    for (w, n) in opt.not_refs.iter().zip(&not_refs_used) {
+        if *n != 1 {
+            return Err(Error::Invalid(format!("--not-ref {w:?}: found {n} times, not once")));
+        }
     }
     for s in &opt.skip {
         if !book.stats.left_out.iter().any(|l| l.split(' ').next() == Some(s.as_str())) {
@@ -843,6 +867,28 @@ p.Quote { margin-left:.25in; font-style:italic; color:blue } p { font-family:Hel
         assert_eq!(n.footnotes, ["See Ant. and John iii. 16."]);
         let marks: Vec<(&str, usize, usize, &str)> = n.note_marks[0].iter().map(|m| (m.layer, m.start, m.len, m.value.as_str())).collect();
         assert_eq!(marks, [("style", 4, 4, "i"), ("ref", 13, 12, "John.3.16")]);
+    }
+
+    #[test]
+    fn comma_verses_and_words_that_are_not_references() {
+        let body = r#"<div1 title="A" id="a"><p>Rom. 3, 20; Mark 16, 15. 16; Rev. 3, 20.</p><p>Made known by the Holy Spirit. Revelation 7—9.</p></div1>"#;
+        let refs = |b: &Book| -> Vec<(String, Vec<String>)> { b.sections[0].runs.iter().filter(|r| !r.refs.is_empty()).map(|r| (r.text.clone(), r.refs.clone())).collect() };
+        // the usual style: a comma after a chapter ends it, and the second verse is lost
+        let b = book(body, &Options::default()).unwrap();
+        let r = refs(&b);
+        assert!(r.iter().any(|(t, r)| t == "Rom. 3" && r == &["Rom.3"]), "{r:?}");
+        assert!(!r.iter().any(|(_, r)| r.iter().any(|r| r == "Mark.16.16")), "{r:?}");
+        let opt = Options { refs: sheaf_refs::prose::Style { comma_verse: true }, not_refs: vec!["Revelation 7—9".into()], ..Options::default() };
+        let b = book(body, &opt).unwrap();
+        let r = refs(&b);
+        assert!(r.iter().any(|(t, r)| t == "Rom. 3, 20" && r == &["Rom.3.20"]), "{r:?}");
+        assert!(r.iter().any(|(t, r)| t == "Mark 16, 15" && r == &["Mark.16.15"]) && r.iter().any(|(t, r)| t == "16" && r == &["Mark.16.16"]), "{r:?}");
+        assert!(r.iter().any(|(t, r)| t == "Rev. 3, 20" && r == &["Rev.3.20"]), "{r:?}");
+        assert!(!r.iter().any(|(t, _)| t.starts_with("Revelation")), "{r:?}");
+        assert_eq!(b.stats.not_refs, 1);
+        // a word named that isn't found once fails the import
+        let opt = Options { refs: sheaf_refs::prose::Style { comma_verse: true }, not_refs: vec!["Revelation 8".into()], ..Options::default() };
+        assert!(book(body, &opt).is_err());
     }
 
     #[test]

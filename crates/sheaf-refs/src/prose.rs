@@ -20,16 +20,31 @@ pub struct Found {
     pub osis: String,
 }
 
+/// How a book writes its references, where that is not the usual way.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Style {
+    /// A comma between chapter and verse, as German printings and their
+    /// translations have it: `Rom. 3, 20`, `Mark 16, 15. 16` (verses of one
+    /// chapter after full stops), `2 Cor. 3, 5—8; 4, 6` (another chapter
+    /// after a semicolon). A comma after a verse then ends the reference.
+    pub comma_verse: bool,
+}
+
 /// Every reference in `text`, in order. A list (`Matt. 5:3, 5, 7`) gives one
 /// [`Found`] per item, each covering its own numbers.
 pub fn find(text: &str) -> Vec<Found> {
+    find_with(text, Style::default())
+}
+
+/// [`find`] for a book that writes its references in another [`Style`].
+pub fn find_with(text: &str, style: Style) -> Vec<Found> {
     let mut out = Vec::new();
     let mut i = 0;
     while i < text.len() {
         let starts_word = text[..i].chars().next_back().is_none_or(|c| !c.is_alphanumeric());
         // `Hist. Eccl. iii. 15`: Eusebius's Church History, not Ecclesiastes
         let history = text[i..].starts_with("Eccl") && text[..i].trim_end().ends_with("Hist.");
-        if starts_word && !history && let Some((found, end)) = reference_at(text, i) {
+        if starts_word && !history && let Some((found, end)) = reference_at(text, i, style) {
             out.extend(found);
             i = end;
             continue;
@@ -298,7 +313,8 @@ fn by_name(osis: &str) -> Option<&'static Book> {
 }
 
 /// A reference starting at byte `i`, with its items and where it ends.
-fn reference_at(s: &str, i: usize) -> Option<(Vec<Found>, usize)> {
+fn reference_at(s: &str, i: usize, style: Style) -> Option<(Vec<Found>, usize)> {
+    let comma = style.comma_verse;
     let mut c = Cur { s, i };
     let (book, full, dotted) = book_at(&mut c)?;
     let gap = c.spaces();
@@ -322,10 +338,11 @@ fn reference_at(s: &str, i: usize) -> Option<(Vec<Found>, usize)> {
         // the old form `1. 19`
         let verse = {
             let dot = c.peek() == Some('.');
-            let sep = c.eat(':') || c.eat('.') || (roman && c.eat(','));
+            let comma_sep = comma && !roman && c.peek() == Some(',');
+            let sep = c.eat(':') || c.eat('.') || ((roman || comma_sep) && c.eat(','));
             let spaced = c.spaces() > 0;
             match sep {
-                true if !spaced || roman => c.number(),
+                true if !spaced || roman || comma_sep => c.number(),
                 true if dot && !roman => {
                     let at = c.i;
                     let v = c.number();
@@ -382,6 +399,9 @@ fn reference_at(s: &str, i: usize) -> Option<(Vec<Found>, usize)> {
         let after = c.i;
         let end = if c.dash() {
             match c.number() {
+                // in the comma style a colon after the range brings the
+                // words quoted: `Luke 12, 42—44: Who then`
+                Some(n) if comma && c.peek() == Some(':') && !c.s[c.i + 1..].starts_with(|d: char| d.is_ascii_digit()) => Some((chapter, n)),
                 Some(n) if c.eat(':') => c.number().map(|v2| (n, v2)),
                 Some(n) => Some((chapter, n)),
                 None => None,
@@ -399,11 +419,13 @@ fn reference_at(s: &str, i: usize) -> Option<(Vec<Found>, usize)> {
     // more items: `, 5`, `, 7–9`, `; 14:1`, `, 9:1`
     loop {
         let save = c.i;
-        let semi = if c.eat(',') {
+        // in the comma style a comma after a verse is the sentence's, and
+        // verses of the chapter follow full stops
+        let semi = if !comma && c.eat(',') {
             false
         } else if c.eat(';') {
             true
-        } else if old_form && c.eat('.') {
+        } else if (old_form || comma) && c.eat('.') {
             false
         } else {
             break;
@@ -460,7 +482,16 @@ fn reference_at(s: &str, i: usize) -> Option<(Vec<Found>, usize)> {
         // `, 1 John 4:8` starts another reference (only 1–3 can)
         let look = c.i;
         c.spaces();
-        if n <= 3 && c.peek().is_some_and(char::is_alphabetic) {
+        // (in the comma style only a book's name: `1 John 2, 1. 2 the apostle says`)
+        let another = if comma {
+            let at = c.i;
+            let named = n <= 3 && c.peek().is_some_and(char::is_alphabetic) && book_at(&mut Cur { s: c.s, i: save_num(c.s, save) }).is_some();
+            c.i = at;
+            named
+        } else {
+            n <= 3 && c.peek().is_some_and(char::is_alphabetic)
+        };
+        if another {
             c.i = save;
             break;
         }
@@ -471,7 +502,9 @@ fn reference_at(s: &str, i: usize) -> Option<(Vec<Found>, usize)> {
             c.i = at;
             ok
         };
-        let next = if c.peek() == Some(':') || (old_form && new_chapter && dotted_pair) {
+        // in the comma style a colon after a verse brings the words quoted (`Rom. 16, 25. 26: To him`)
+        let colon_verse = comma && !semi && c.peek() == Some(':') && !c.s[c.i + 1..].starts_with(|d: char| d.is_ascii_digit());
+        let next = if (c.peek() == Some(':') && !colon_verse) || (old_form && new_chapter && dotted_pair) || (comma && semi && c.peek() == Some(',')) {
             item(&mut c, n, false, false, &mut old_form)
         } else if old_form && new_chapter && !one_chapter {
             // `ch. 2` alone: a whole chapter
@@ -497,6 +530,16 @@ fn reference_at(s: &str, i: usize) -> Option<(Vec<Found>, usize)> {
     }
     let end = c.i;
     Some((out, end))
+}
+
+/// Where the number after a list's separator begins (`save` is just before
+/// the separator), for reading it as a book's number.
+fn save_num(s: &str, save: usize) -> usize {
+    let mut i = save;
+    while let Some(ch) = s[i..].chars().next().filter(|c| !c.is_ascii_digit()) {
+        i += ch.len_utf8();
+    }
+    i
 }
 
 fn osis_verses(book: &Book, chapter: u32, verse: u32, end: Option<(u32, u32)>) -> Option<String> {
@@ -588,6 +631,31 @@ mod tests {
         // a Roman numeral that isn't a chapter with its verse ends the list
         assert_eq!(refs("Rom. viii. 28; i. e. the elect"), ["Rom.8.28"]);
         assert_eq!(refs("Rom. viii. 28; vi and more"), ["Rom.8.28"]);
+    }
+
+    #[test]
+    fn comma_style() {
+        let style = Style { comma_verse: true };
+        let refs = |s: &str| find_with(s, style).into_iter().map(|f| f.osis).collect::<Vec<_>>();
+        let spans = |s: &str| find_with(s, style).into_iter().map(|f| s[f.start..f.end].to_string()).collect::<Vec<_>>();
+        assert_eq!(refs("Rom. 3, 20 says."), ["Rom.3.20"]);
+        assert_eq!(refs("Mark 16, 15. 16 we read: Go ye"), ["Mark.16.15", "Mark.16.16"]);
+        assert_eq!(spans("Mark 16, 15. 16 we read"), ["Mark 16, 15", "16"]);
+        assert_eq!(refs("2 Cor. 3,5.6 Paul writes"), ["2Cor.3.5", "2Cor.3.6"]);
+        assert_eq!(refs("Ezek. 13, 18—22. Luke 12, 42-44: Who"), ["Ezek.13.18-Ezek.13.22", "Luke.12.42-Luke.12.44"]);
+        assert_eq!(refs("1 Cor. 15, 3 Paul writes; Ps. 68, 18: “Thou"), ["1Cor.15.3", "Ps.68.18"]);
+        // a comma after the verse is the sentence's
+        assert_eq!(refs("Gal. 3, 19, Luther says (St. L. Ed. IX, 161)"), ["Gal.3.19"]);
+        assert_eq!(refs("Rom. 3, 20; 4, 5. 6 and Ps. 51"), ["Rom.3.20", "Rom.4.5", "Rom.4.6", "Ps.51"]);
+        // a sentence's full stop, and another book's number, end the list
+        assert_eq!(refs("Matt. 5, 3. In the"), ["Matt.5.3"]);
+        assert_eq!(refs("John 3, 16. 1 John 4, 8."), ["John.3.16", "1John.4.8"]);
+        assert_eq!(refs("For in 1 John 2, 1. 2 the apostle says"), ["1John.2.1", "1John.2.2"]);
+        assert_eq!(refs("Rom. 16, 25. 26: To him that is of power"), ["Rom.16.25", "Rom.16.26"]);
+        // the usual forms still read
+        assert_eq!(refs("John 3:16 and Rom. viii. 28"), ["John.3.16", "Rom.8.28"]);
+        // without the style, `3, 20` is not chapter and verse
+        assert_ne!(find("1 Cor. 15, 3 Paul").into_iter().map(|f| f.osis).collect::<Vec<_>>(), ["1Cor.15.3"]);
     }
 
     #[test]
